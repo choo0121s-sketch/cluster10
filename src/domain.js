@@ -54,9 +54,10 @@ globalThis.ClusterDomain = (() => {
   return {value:(target-actual)/remainingTarget,status:'ok'};
  }
  // 월요일 시작 주차. 월 경계를 넘는 주는 조회 월에 포함된 날짜만 집계하고 범위를 함께 돌려준다.
- function weeks(month,rows,asOf=today()){
+ function weekStartOf(d,start=1){return plus(d,-((new Date(d+'T00:00:00Z').getUTCDay()-start+7)%7));}
+ function weeks(month,rows,asOf=today(),start=1){
   const list=dates(month),byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r])),out=[];
-  for(const d of list){const m=monday(d);let w=out.at(-1);if(!w||w.monday!==m){w={monday:m,sunday:plus(m,6),index:out.length+1,days:[]};out.push(w);}w.days.push({date:d,...byDate.get(d)});}
+  for(const d of list){const m=weekStartOf(d,start);let w=out.at(-1);if(!w||w.monday!==m){w={monday:m,sunday:plus(m,6),index:out.length+1,days:[]};out.push(w);}w.days.push({date:d,...byDate.get(d)});}
   return out.map(w=>{const from=w.days[0].date,to=w.days.at(-1).date,entered=w.days.filter(r=>r.date<=asOf&&finite(actual(r))),last=entered.at(-1)?.date||'',gaps=last?w.days.filter(r=>r.date<=last&&!finite(actual(r))).length:0;
    const k=metrics(entered),fullTarget=complete(w.days,'target')?sum(w.days,'target'):null;
    return {...w,from,to,partial:from!==w.monday||to!==w.sunday,last,gaps,done:!!last&&last===to&&!gaps,started:!!last,fullTarget,...k};});
@@ -102,5 +103,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {requiredRatio,weeks,channels:['마트','백화점','가두점'],roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();

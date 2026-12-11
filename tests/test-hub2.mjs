@@ -26,3 +26,6 @@ const a=D.aggregate([{actual:100,target:200},{actual:300,target:200}]);assert.eq
 // 기준일 컷: 기준일 이후 입력은 비교에서 제외
 const late=D.monthly(mk('2026-12',11),'2026-12','2026-12-10');assert.equal(late.latest,'2026-12-10');assert.equal(late.actual,1200);
 console.log('PASS hub2: 잔여기간 필요 목표비(예시 120%, 달성/누락/목표 누락/분모 0/입력 없음/남은 날 없음), 월요일 주차·월 경계·연말연초·윤년 합계 일치, 진행 주 누계 목표 분리, 합계 기준 비율, 기준일 컷.');
+const sun=D.weeks('2026-12',mk('2026-12',10),'2026-12-11',0);assert.equal(sun[0].monday,'2026-11-29');assert.equal(sun[1].monday,'2026-12-06');assert.equal(sun.reduce((a,x)=>a+x.days.length,0),31);
+assert.equal(D.normalizeChannel('하나로마트'),'마트');assert.equal(D.normalizeChannel('NC'),null);assert.equal(D.normalizeChannel('롯데백화점'),'백화점');
+console.log('PASS hub2: 주 시작 요일 변경(일요일), 유통 원문 정규화');
