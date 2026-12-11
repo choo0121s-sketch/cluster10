@@ -1,0 +1,22 @@
+# CLUSTER 10 — 내 Cloudflare 계정 배포 설정 (비밀값 없음)
+# D1·KV는 id 없이 두면 첫 배포 때 Cloudflare가 자동으로 만들어 연결합니다.
+# DB 표는 Worker가 첫 요청 때 스스로 만듭니다(scripts/build.mjs가 drizzle/*.sql을 내장).
+name = "cluster10"
+main = "dist/server/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+[build]
+command = "node scripts/build.mjs"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "cluster10-db"
+migrations_dir = "drizzle"
+
+[[kv_namespaces]]
+binding = "FILES"
+
+[observability]
+enabled = true

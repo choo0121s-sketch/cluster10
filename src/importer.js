@@ -1,0 +1,91 @@
+'use strict';
+globalThis.ClusterImport=(()=>{
+ const D=globalThis.ClusterDomain;
+ const norm=v=>String(v??'').replace(/[\s\n▼■▣▶]/g,'');
+ const val=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+ const codeRE=/^[A-Z]{3}\d{3}$/;
+ const textRows=rows=>rows.flat().map(norm).join('|');
+ function fail(message){throw Error(message);}
+ function rowsOf(X,sheet){return X.utils.sheet_to_json(sheet,{header:1,range:0,raw:true,defval:null,blankrows:true});}
+ function sheets(X,bytes,options={}){return X.read(bytes,{type:'array',dense:true,cellFormula:false,cellHTML:false,cellText:false,...options});}
+ function nonempty(v){return v!==undefined&&v!==null&&v!=='';}
+ function number(v,label,required=true){if(v===null||v===undefined||v===''){if(required)fail(label+' 값이 누락되었습니다.');return null;}if(typeof v==='string'&&/^-?[\d,]+(?:\.\d+)?$/.test(v.trim()))v=Number(v.replaceAll(',',''));if(!Number.isFinite(v))fail(label+' 셀을 숫자로 확인해 주세요.');return v;}
+ function findPeriod(heads,options={}){
+  for(const s of heads)for(const row of s.rows)for(const cell of row){const m=String(cell??'').match(/(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2}).*?~.*?(20\d{2})[.\-/](\d{1,2})[.\-/](\d{1,2})/);if(m){const f=(y,mo,d)=>y+'-'+mo.padStart(2,'0')+'-'+d.padStart(2,'0');const start=f(m[1],m[2],m[3]),end=f(m[4],m[5],m[6]);if(!D.validDate(start)||!D.validDate(end)||D.plus(start,6)!==end)fail('원본 보고기간이 7일 범위가 아닙니다.');return {start,end,yearSource:'원본 보고기간'};}}
+  for(const s of heads)for(const row of s.rows)for(const cell of row){const m=String(cell??'').match(/(\d{1,2})\/(\d{1,2})주.*시즌/);if(m){if(!options.year)fail('시즌 재고 원본에 보고 연도가 없습니다. 보고 연도를 확인해 선택해 주세요.');const start=String(options.year)+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0');if(!D.validDate(start)||D.monday(start)!==start)fail('선택한 연도와 원본 주차의 월요일이 일치하지 않습니다.');return {start,end:D.plus(start,6),yearSource:'AM 확인 연도 + 원본 월/일'};}}
+  return null;
+ }
+ function pickRows(rows,codes,codeIndex){const map=new Map();for(let i=0;i<rows.length;i++){const code=String(rows[i][codeIndex]??'').trim();if(!codes.includes(code))continue;if(map.has(code))fail(code+' 중복 원본 행이 있습니다. 양식을 확인해 주세요.');map.set(code,{r:rows[i],row:i+1});}return map;}
+ function requiredHeaders(rows,expected){for(const label of expected)if(!textRows(rows).includes(norm(label)))fail('양식 변경 감지: '+label+' 열을 찾을 수 없습니다.');}
+ function readFpos(X,bytes,head,options){
+  const wb=sheets(X,bytes,{sheets:[head.name]});const rows=rowsOf(X,wb.Sheets[head.name]);
+  const hi=rows.findIndex(r=>r.some(v=>norm(v)==='날짜')&&r.some(v=>norm(v)==='누계목표'));if(hi<0||hi>12)fail('FPOS 날짜·누계목표 열을 확인해 주세요.');
+  const header=rows[hi].map(norm);const col=(s)=>{const n=header.findIndex(v=>s.test(v));if(n<0)fail('FPOS 필수 열이 없습니다: '+s.source);return n;};
+  const ix={day:col(/^날짜$/),weekday:col(/^요일$/),target:col(/^목표$/),actual:col(/^실적$/),prior:col(/^전년\(동요일\)실적$/)};
+  const top=rows.slice(0,hi).flat();const codes=[...new Set(top.filter(v=>codeRE.test(String(v))))];if(codes.length!==1)fail('FPOS 매장코드를 하나로 확인할 수 없습니다.');const code=codes[0];
+  if(options.code&&options.code!==code)fail('매장코드 불일치: '+code+' 자료는 '+options.code+' 매장에 등록할 수 없습니다.');
+  if(options.codes&&!options.codes.includes(code))fail(code==='MBM016'?'부산 경성대점(MBM016)은 참고·테스트 매장으로 운영 등록 대상에서 제외됩니다.':'담당 매장코드가 아닙니다: '+code);
+  const months=[...new Set(top.map(v=>String(v??'').match(/^(20\d\d)[-./년 ]+(\d{1,2})(?:월)?$/)).filter(Boolean).map(m=>m[1]+'-'+m[2].padStart(2,'0')))];if(months.length!==1||!D.validMonth(months[0]))fail('FPOS 조회 연월을 하나로 확인할 수 없습니다.');const month=months[0];
+  const codeCell=top.indexOf(code),name=String(top[codeCell+1]||'');const parsed=[];const seen=new Set();
+  for(let i=hi+1;i<rows.length;i++){const r=rows[i],n=Number(r[ix.day]);if(!/^\d{1,2}$/.test(String(r[ix.day]??''))||n<1||n>31)continue;if(n>D.days(month)){if([ix.target,ix.actual,ix.prior].some(c=>nonempty(r[c])))fail('해당 월에 없는 날짜에 수치가 있습니다: '+n+'일');continue;}if(seen.has(n))fail('FPOS 날짜가 중복됩니다: '+n+'일');seen.add(n);
+   const date=month+'-'+String(n).padStart(2,'0');const weekday=D.weekday(date);if(nonempty(r[ix.weekday])&&!String(r[ix.weekday]).includes(weekday))fail(date+'의 요일이 원본과 맞지 않습니다.');
+   const target=number(r[ix.target],n+'일 목표'),prior=number(r[ix.prior],n+'일 전년 동요일 실적'),fposActual=number(r[ix.actual],n+'일 실적',false);if(target<0||!Number.isInteger(target)||!Number.isInteger(prior))fail('목표·전년 실적의 원 단위 숫자를 확인해 주세요.');parsed.push({code,date,weekday,target,prior,fposActual,sourceRow:i+1});
+  }
+  if(parsed.length!==D.days(month))fail('일별 행이 부족합니다. '+D.days(month)+'일 중 '+parsed.length+'일을 확인했습니다.');
+  return {type:'fpos',code,name,month,period:month,start:month+'-01',end:month+'-'+D.days(month),days:parsed.sort((a,b)=>a.date.localeCompare(b.date)),targetTotal:D.sum(parsed,'target'),priorSameWeekdayTotal:D.sum(parsed,'prior'),priorMonth:null,basis:'전년 동요일 · 전년 동월 전체와 구분',sourceSheets:[head.name],warnings:['전년 동월 전체 매출은 이 파일의 전년 동요일 합계로 대체하지 않습니다.']};
+ }
+ function readInventory(X,bytes,heads,options){
+  const head=heads.find(s=>/연간.*전년/.test(textRows(s.rows))&&textRows(s.rows).includes('조회합계')&&textRows(s.rows).includes('대비합계'));if(!head)fail('수불 매출 원본 표를 찾을 수 없습니다.');
+  const master=heads.find(s=>textRows(s.rows).includes('매장ID')&&textRows(s.rows).includes('키즈면적'));
+  const wb=sheets(X,bytes,{sheets:[head.name,...master?[master.name]:[]]});const rows=rowsOf(X,wb.Sheets[head.name]);const period=findPeriod(heads,options);if(!period)fail('수불 원본 보고기간이 없습니다.');
+  const blocks=rows[0].map((v,c)=>({v:norm(v),c})).filter(x=>/^(연간|월간|주간)/.test(x.v));if(blocks.length!==3)fail('수불 연간·월간·주간 원본 블록이 변경되었습니다.');const output=new Map(options.codes.map(code=>[code,{code,periods:{}}])),company={},channels={};
+  for(const b of blocks){const slice=rows.slice(0,3).map(r=>r.slice(b.c,b.c+16));requiredHeaders(slice,['매장','목표금액','조회합계','대비합계']);const kind=b.v.startsWith('연간')?'year':b.v.startsWith('월간')?'month':'week';const firstHeader=rows[1].slice(b.c,b.c+16).map(norm),second=rows[2].slice(b.c,b.c+16).map(norm);const ci=b.c+firstHeader.indexOf('매장'),ti=b.c+second.indexOf('목표금액'),ai=b.c+second.indexOf('조회합계'),pi=b.c+second.indexOf('대비합계');
+   const measure=(r,i)=>({target:val(r[ti]),actual:val(r[ai]),prior:val(r[pi]),sourceRow:i+1,basis:kind==='week'?'전년 동요일':'전년 동일 기간',start:kind==='year'?period.start.slice(0,4)+'-01-01':kind==='month'?period.start.slice(0,7)+'-01':period.start,end:period.end});
+   const matched=pickRows(rows,options.codes,ci);for(const [code,{r,row}]of matched){output.get(code).periods[kind]=measure(r,row-1);output.get(code).name=String(r[ci+1]||'');}
+   company[kind]=measure(rows[3],3);channels[kind]=[];for(let i=4;i<rows.length;i++)if(norm(rows[i][ci])==='전체'&&typeof rows[i][b.c+1]==='string'&&rows[i][b.c+1].trim())channels[kind].push({name:rows[i][b.c+1].trim(),...measure(rows[i],i)});
+  }
+  const storeMeta=[];if(master){const mr=rowsOf(X,wb.Sheets[master.name]),hi=mr.findIndex(r=>r.some(v=>norm(v)==='매장ID'));if(hi>=0){const labels=mr[hi].map(norm),ci=labels.indexOf('매장ID'),get=(r,s)=>r[labels.indexOf(s)];for(const r of mr.slice(hi+1))if(options.codes.includes(r[ci]))storeMeta.push({code:r[ci],type:get(r,'대구분'),market:get(r,'지역(상세)'),area:val(get(r,'영업면적')),kidsArea:val(get(r,'키즈면적')),kids:val(get(r,'키즈면적'))!==null?get(r,'키즈면적')>0:null});}}
+  const out=[...output.values()].filter(r=>Object.keys(r.periods).length);if(out.length!==options.codes.length)fail('수불 담당 매장 누락: '+options.codes.filter(c=>!out.some(r=>r.code===c)).join(', '));return {type:'inventory',period:period.start,...period,rows:out,company,channels,storeMeta,sourceSheets:[head.name,...master?[master.name]:[]],basis:'주간 전년 동요일 / 월·연간 전년 동일 기간',warnings:[]};
+ }
+ function weekFromName(name){const m=name.match(/(\d+)월(\d+)일주\((20\d\d)\)/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):null;}
+ function readKpi(X,bytes,heads,options){
+  const candidates=heads.filter(s=>weekFromName(s.name)&&textRows(s.rows).includes('구매건수')&&textRows(s.rows).includes('판매수량')).sort((a,b)=>weekFromName(b.name).localeCompare(weekFromName(a.name)));if(!candidates.length)fail('핵심지표 원본 주차와 연도 시트를 확인해 주세요.');const current=candidates[0],start=weekFromName(current.name),priorDate=D.plus(start,-364),prior=candidates.find(s=>weekFromName(s.name)===priorDate);const monthly=heads.find(s=>s.name===Number(start.slice(5,7))+'월('+start.slice(0,4)+')');const names=[current.name,...prior?[prior.name]:[],...monthly?[monthly.name]:[]];const wb=sheets(X,bytes,{sheets:names});
+  function extract(name){const rows=rowsOf(X,wb.Sheets[name]);requiredHeaders(rows.slice(0,3),['매장코드','매장명','판매수량','판매금액','구매건수']);const ci=rows[0].map(norm).indexOf('매장코드'),ni=rows[0].map(norm).indexOf('매장명');const h=rows[1].map(norm),ui=h.indexOf('판매수량'),ai=h.findIndex(x=>x.startsWith('판매금액')),ti=h.indexOf('구매건수');const all=rows.flatMap((r,i)=>codeRE.test(String(r[ci]))?[{code:r[ci],name:r[ni],units:number(r[ui],'판매수량'),actual:number(r[ai],'판매금액'),transactions:number(r[ti],'구매건수'),sourceRow:i+1}]:[]);const company={units:D.sum(all,'units'),actual:D.sum(all,'actual'),transactions:D.sum(all,'transactions'),scope:'원본 매장코드가 있는 '+all.length+'개점 합계'};if(val(rows[2][ai])!==null&&Math.abs(company.actual-rows[2][ai])>1)fail('핵심지표 원본 합계와 매장별 합계가 일치하지 않습니다.');return {all,company};}
+  const a=extract(current.name),p=prior?extract(prior.name):null,m=monthly?extract(monthly.name):null;
+  const output=a.all.filter(r=>options.codes.includes(r.code)).map(r=>({...r,prior:p?.all.find(x=>x.code===r.code)||null,monthly:m?.all.find(x=>x.code===r.code)||null}));if(new Set(output.map(r=>r.code)).size!==options.codes.length)fail('핵심지표 담당 매장코드가 누락되거나 중복되었습니다.');
+  return {type:'kpi',period:start,start,end:D.plus(start,6),rows:output,company:a.company,companyPrior:p?.company||null,companyMonthly:m?.company||null,sourceSheets:names,basis:'주간 전년 동요일 · 원본 합계로 KPI 재계산',warnings:prior?[]:['비교 가능한 전년 동요일 원본 시트가 없어 전년 KPI는 미표시합니다.']};
+ }
+ function readKids(X,bytes,heads,options){
+  const summary=heads.find(s=>textRows(s.rows).includes('TOPTENKIDS복합점매출한판'));const raw=heads.find(s=>textRows(s.rows).includes('키즈PY')&&textRows(s.rows).includes('PY비중'));if(!raw||!summary)fail('키즈 원본의 면적·주차 구조를 확인해 주세요.');const wb=sheets(X,bytes,{sheets:[summary.name,raw.name]});const sr=rowsOf(X,wb.Sheets[summary.name]),rr=rowsOf(X,wb.Sheets[raw.name]);
+  let excelDay;for(const r of sr){const i=r.findIndex(x=>norm(x)==='TODAY');if(i>=0)excelDay=r[i+1];}const parsed=X.SSF.parse_date_code(excelDay);if(!parsed)fail('키즈 원본 기준 날짜가 없습니다.');const date=parsed.y+'-'+String(parsed.m).padStart(2,'0')+'-'+String(parsed.d).padStart(2,'0');const year=parsed.y;
+  const periodRow=sr.findIndex(r=>r.filter(v=>/^\d\d?\/\d\d?주$/.test(String(v))).length>=4);if(periodRow<0)fail('키즈 주차 열을 찾을 수 없습니다.');const currentRow=sr.slice(periodRow+1,periodRow+6).find(r=>norm(r[2])==='당해'&&norm(r[3])==='매출');if(!currentRow)fail('키즈 당해 주간 매출 행이 없습니다.');const actualPeriods=sr[periodRow].map((v,i)=>({v,i})).filter(x=>/^\d\d?\/\d\d?주$/.test(String(x.v))&&val(currentRow[x.i])!==null);if(!actualPeriods.length)fail('키즈 실적이 있는 주차가 없습니다.');const last=actualPeriods.at(-1),mmdd=String(last.v).replace('주','').split('/');let start=year+'-'+mmdd[0].padStart(2,'0')+'-'+mmdd[1].padStart(2,'0');if(start>date)start=(year-1)+start.slice(4);
+  const hi=rr.findIndex(r=>r.some(v=>norm(v)==='키즈PY'));const h=rr[hi].map(norm),ci=h.indexOf('코드'),namei=h.indexOf('매장명');const periodHeader=rr[hi-2].map(norm);const previous=periodHeader.indexOf('전주');if(previous<0)fail('키즈 전주 실적 블록이 변경되었습니다.');const t=previous+3;if(!['전체','키즈','비중'].every((v,j)=>h[t+j]===v))fail('키즈 금년 실적 열 순서가 변경되었습니다.');
+  const rows=[];const all=[];for(let i=hi+2;i<rr.length;i++){const r=rr[i];if(!codeRE.test(String(r[ci])))continue;const item={code:r[ci],name:r[namei],actual:val(r[t]),kids:val(r[t+1]),prior:val(r[previous]),priorKids:val(r[previous+1]),area:val(r[h.indexOf('영업PY')]),kidsArea:val(r[h.indexOf('키즈PY')]),sourceRow:i+1};all.push(item);if(options.codes.includes(item.code))rows.push(item);}
+  if(!rows.length)fail('키즈 원본에서 담당 복합점이 확인되지 않습니다.');const missing=options.codes.filter(c=>!rows.some(r=>r.code===c));return {type:'kids',period:start,start,end:D.plus(start,6),rows,company:{actual:D.sum(all,'actual'),kids:D.sum(all,'kids'),prior:D.sum(all,'prior'),priorKids:D.sum(all,'priorKids'),scope:'키즈 원본 복합점 '+all.length+'개점 합계'},sourceSheets:[raw.name,summary.name],basis:'원본 전주·금년 열 · 전년 동요일 비교',warnings:missing.length?['복합점 원본에 없는 '+missing.length+'개점은 미해당/원본 없음으로 표시하며 0으로 채우지 않습니다.']:[],missing};
+ }
+ function readSeason(X,bytes,heads,options){const selected=heads.filter(s=>textRows(s.rows).includes('시즌별재고모니터링')&&textRows(s.rows).includes('재고주수'));if(!selected.length)fail('시즌 재고 표를 찾을 수 없습니다.');const p=findPeriod(selected,options);if(!p)fail('시즌 보고기간이 없습니다.');const wb=sheets(X,bytes,{sheets:selected.map(s=>s.name)});const byCode=new Map(options.codes.map(c=>[c,{code:c,seasons:[]}])),company=[];
+  for(const s of selected){const rows=rowsOf(X,wb.Sheets[s.name]);const hi=rows.findIndex(r=>r.some(x=>norm(x)==='매장코드'));const h=rows[hi].map(norm),ci=h.indexOf('매장코드'),ni=h.indexOf('매장명'),di=h.indexOf('유통구분');const blocks=h.map((v,i)=>({v,i})).filter(x=>/^[A-Z][1-5]$/.test(x.v));if(!blocks.length)fail('시즌별 열을 확인해 주세요.');requiredHeaders(rows.slice(hi,hi+2),['재고수량','재고비중','판매비중','2주평균판매수량']);const transform=(r,i)=>blocks.map(b=>({season:b.v,stock:val(r[b.i]),stockShare:val(r[b.i+1]),averageUnits:val(r[b.i+2]),salesShare:val(r[b.i+3]),weeks:val(r[b.i+4]),note:typeof r[b.i+4]==='string'?r[b.i+4]:'',sheet:s.name,sourceRow:i+1}));for(let i=hi+2;i<rows.length;i++){const r=rows[i];if(byCode.has(r[ci])){const item=byCode.get(r[ci]);item.name=r[ni];item.channel=r[di];item.seasons.push(...transform(r,i));}if(r.some(x=>norm(x).startsWith('전사(')))company.push(...transform(r,i));}}
+  const out=[...byCode.values()];if(out.some(r=>!r.seasons.length))fail('시즌 원본에 담당 매장이 누락되었습니다.');return {type:'season',period:p.start,...p,rows:out,company,sourceSheets:selected.map(s=>s.name),basis:'원본 재고 및 2주 평균 판매수량',warnings:p.yearSource.includes('AM')?['원본에 연도가 없어 AM이 확인한 보고 연도를 적용했습니다.']:[]};}
+ function readTop(X,bytes,heads,options){const selected=heads.filter(s=>textRows(s.rows).includes('주별톱에리어')&&textRows(s.rows).includes('상품정보'));const p=findPeriod(selected,options);if(!p)fail('주별 TOP 보고기간이 없습니다.');const wb=sheets(X,bytes,{sheets:selected.map(s=>s.name)}),output=new Map(options.codes.map(c=>[c,{code:c,products:[]}]));const company=new Map();
+  for(const s of selected){const rows=rowsOf(X,wb.Sheets[s.name]);const hi=rows.findIndex(r=>r.some(v=>norm(v)==='상품정보')&&r.some(v=>codeRE.test(String(v))));if(hi<0)fail('주별 TOP 매장코드 헤더가 없습니다.');const locations=rows[hi].map((v,i)=>({code:v,i})).filter(x=>options.codes.includes(x.code));const co=rows[hi].findIndex(v=>norm(v)==='전점평균');if(co<0)fail('주별 TOP 전점 평균 열이 없습니다.');
+   for(let i=hi+1;i<rows.length;i++){const row=rows[i],label=row.findIndex(v=>norm(v)==='품번');if(label<0)continue;const sku=row[label+1];if(!/^[A-Z0-9]{7,20}$/.test(String(sku)))fail('주별 TOP 품번 형식을 확인해 주세요.');if(norm(rows[i+1]?.[8])!=='판매액'||norm(rows[i+2]?.[8])!=='판매수량')fail('주별 TOP 판매액·수량 행 구조가 변경되었습니다.');const common={sku,name:rows[i+1][label+1],rank:val(row[1]),companyAmount:val(rows[i+1][co]),companyUnits:val(rows[i+2][co]),companyStock:val(rows[i+6]?.[co]),companyWeeks:val(rows[i+7]?.[co])};if(!company.has(sku))company.set(sku,common);
+    for(const loc of locations){const item=output.get(loc.code);if(item.products.some(p=>p.sku===sku))fail('동일 매장·품번이 두 시트에 중복되어 있습니다.');item.products.push({...common,rank:val(row[loc.i]),amount:val(rows[i+1][loc.i]),units:val(rows[i+2][loc.i]),priorAmount:val(rows[i+4]?.[loc.i]),priorUnits:val(rows[i+5]?.[loc.i]),stock:val(rows[i+6]?.[loc.i]),weeks:val(rows[i+7]?.[loc.i]),sheet:s.name,sourceRow:i+1});}
+   }
+  }
+  const rows=[...output.values()];if(rows.some(r=>!r.products.length))fail('주별 TOP에서 담당 매장코드가 누락되었습니다.');return {type:'top',period:p.start,...p,rows,company:[...company.values()],sourceSheets:selected.map(s=>s.name),basis:'전사 원본 평균 / 새 담당 11개점은 매장코드로 재구성',warnings:[]};}
+ function parse(X,bytes,options={}){
+  if(!bytes||bytes.byteLength<64)fail('유효한 엑셀 파일이 아닙니다.');if(bytes.byteLength>40*1024*1024)fail('40MB 이하 엑셀 파일을 등록해 주세요.');const o={codes:D.roster.map(s=>s.code),...options};
+  let wb;try{wb=sheets(X,bytes,{sheetRows:14});}catch{fail('엑셀 파일을 읽을 수 없습니다. 암호화 여부와 파일 형식을 확인해 주세요.');}
+  const heads=wb.SheetNames.map(name=>({name,rows:rowsOf(X,wb.Sheets[name])}));const all=heads.map(s=>textRows(s.rows)).join('|');let out;
+  const fpos=heads.find(s=>textRows(s.rows).includes('월별판매리포트')&&textRows(s.rows).includes('누계목표'));
+  if(fpos)out=readFpos(X,bytes,fpos,o);
+  else if(all.includes('시즌별재고모니터링'))out=readSeason(X,bytes,heads,o);
+  else if(all.includes('주별톱에리어'))out=readTop(X,bytes,heads,o);
+  else if(all.includes('TOPTENKIDS복합점매출한판'))out=readKids(X,bytes,heads,o);
+  else if(all.includes('수불에리어'))out=readInventory(X,bytes,heads,o);
+  else if(heads.some(s=>weekFromName(s.name)))out=readKpi(X,bytes,heads,o);
+  else fail('지원 양식이 아닙니다. FPOS 판매리포트 또는 본사 주간자료 5종인지 확인해 주세요. 성인 주간수치는 제외됩니다.');
+  out.schema=1;out.originalBytes=bytes.byteLength;return out;
+ }
+ return {parse};
+})();

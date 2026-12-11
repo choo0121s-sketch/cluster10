@@ -1,0 +1,6 @@
+dist/
+site.tar.gz
+tests/.app-check.js
+.preview/
+.wrangler/
+node_modules/

@@ -1,0 +1,85 @@
+'use strict';
+globalThis.ClusterDomain = (() => {
+ const roster=[['U01','MBL019','업스퀘어 울산','울산'],['U02','MCL034','이마트 울산점','울산'],['U03','MBL024','북울산점','울산'],['U04','MCL047','울산원예농협','울산'],['U05','MCL052','롯데 울산','울산'],['B01','MBM021','롯데 동래','부산'],['B02','MCM029','NC 덕천점','부산'],['B03','MCM035','롯데마트 화명점','부산'],['B04','MCM018','신세계 센텀','부산'],['B05','MCM020','NC 해운대','부산'],['B06','MBM030','이마트 해운대','부산']].map(([alias,code,name,region])=>({alias,code,name,region,active:true,kids:null}));
+ const aliases=Object.fromEntries(roster.map(s=>[s.alias,s.code]));
+ const hqTypes={inventory:'수불',kpi:'핵심지표',kids:'복합점 키즈 매출 실적',season:'성인 시즌 재고 모니터링',top:'주별 TOP'};
+ const present=x=>x!==null&&x!==undefined&&x!=='';
+ const finite=x=>typeof x==='number'&&Number.isFinite(x);
+ const ratio=(a,b)=>finite(a)&&finite(b)&&b>0?a/b:null;
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const plus=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);
+ const validDate=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
+ const validMonth=m=>typeof m==='string'&&/^20\d\d-(0[1-9]|1[012])$/.test(m);
+ const days=m=>validMonth(m)?new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).getUTCDate():0;
+ const dates=m=>Array.from({length:days(m)},(_,i)=>m+'-'+String(i+1).padStart(2,'0'));
+ const monday=d=>plus(d,-((new Date(d+'T00:00:00Z').getUTCDay()+6)%7));
+ const weekday=d=>'일월화수목금토'[new Date(d+'T00:00:00Z').getUTCDay()];
+ const code=c=>aliases[c]||c;
+ const actual=r=>finite(r.manualActual)?r.manualActual:finite(r.fposActual)?r.fposActual:null;
+ const sum=(rows,key)=>rows.reduce((a,r)=>a+(finite(r[key])?r[key]:0),0);
+ const complete=(rows,key)=>rows.length>0&&rows.every(r=>finite(r[key]));
+ function metrics(rows){
+  const r=rows.filter(x=>finite(actual(x))).map(x=>({...x,actual:actual(x)}));
+  const total=sum(r,'actual');
+  const get=k=>complete(r,k)?sum(r,k):null;
+  const target=get('target'),prior=get('prior'),units=get('units'),transactions=get('transactions'),visitors=get('visitors'),kids=get('kids');
+  return {actual:r.length?total:null,target,prior,units,transactions,visitors,kids,achievement:ratio(total,target),yoy:ratio(total,prior),conversion:ratio(transactions,visitors),upt:ratio(units,transactions),atv:ratio(total,transactions),asp:ratio(total,units),kidsShare:ratio(kids,total),entered:r.length};
+ }
+ function monthly(rows,month,asOf=today(),meta={}){
+  const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r]));
+  const all=dates(month).map(date=>({date,...byDate.get(date)}));
+  const observed=all.filter(r=>r.date<=asOf&&finite(actual(r)));
+  const latest=observed.at(-1)?.date||'';
+  const elapsed=latest?all.filter(r=>r.date<=latest):[];
+  const target=complete(all,'target')?sum(all,'target'):null;
+  const missing=elapsed.filter(r=>!finite(actual(r))).length;
+  const stats=metrics(observed);
+  const forecast=target!==null&&elapsed.length&&!missing&&complete(elapsed,'target')?((rate)=>rate===null?null:rate*target)(ratio(sum(observed.map(r=>({actual:actual(r)})),'actual'),sum(elapsed,'target'))):null;
+  const fc=Number.isFinite(forecast)?forecast:null;
+  const remaining=finite(target)&&finite(stats.actual)?Math.max(0,target-stats.actual):null;
+  const remainderDays=latest?all.filter(r=>r.date>latest).length:all.length;
+  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,remainderDays),missing,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>{const to=all.filter(d=>d.date<=r.date);return {date:r.date,value:target!==null&&to.every(d=>finite(actual(d))&&finite(d.target))?((rate)=>rate===null?null:rate*target)(ratio(to.reduce((s,d)=>s+actual(d),0),sum(to,'target'))):null};})};
+ }
+ function aggregate(items){
+  const sums={};for(const k of ['actual','target','prior','units','transactions','visitors','kids','targetTotal','forecast','remaining','priorMonth']){const subset=items.filter(s=>finite(s[k]));sums[k]=subset.length?sum(subset,k):null;sums[k+'Count']=subset.length;}
+  const weighted=(num,den)=>{const pair=items.filter(s=>finite(s[num])&&finite(s[den]));return ratio(sum(pair,num),sum(pair,den));};
+  return {...sums,achievement:weighted('actual','target'),yoy:weighted('actual','prior'),conversion:weighted('transactions','visitors'),upt:weighted('units','transactions'),atv:weighted('actual','transactions'),asp:weighted('actual','units'),kidsShare:weighted('kids','actual'),forecastAchievement:weighted('forecast','targetTotal'),forecastYoy:weighted('forecast','priorMonth'),count:items.length};
+ }
+ function seed(){return {stores:roster.map(s=>({...s,id:s.code,_v:'1'})),sales:[],weeklySales:[],actions:[],cases:[],weeks:[],links:[],events:[],routines:[],visits:[],people:[],notes:[],comments:[],photos:{},periods:{},requests:{},through:today(),routineStart:today(),defaultMonth:'2027-01',today:today(),mode:'shared',schemaVersion:2};}
+ function migrateLegacy(input){
+  if(!input||typeof input!=='object'||!Array.isArray(input.stores))throw Error('기존 매장 데이터를 확인할 수 없습니다.');
+  const result=structuredClone(input),changes=[],conflicts=[];
+  const remap=v=>typeof v==='string'?v.replace(/(^|\|)(U0[1-5]|B0[1-6])(?=$|\|)/g,(_,sep,a)=>sep+aliases[a]):v;
+  for(const [kind,list] of Object.entries(result)){
+   if(!Array.isArray(list))continue;
+   const ids=new Set();for(const r of list){if(!r||typeof r!=='object')continue;const old=r.code;r.code=old===undefined?undefined:code(old);if(old&&old!==r.code)changes.push({kind,from:old,to:r.code});
+    for(const key of ['id','action','target','store','storeCode'])if(typeof r[key]==='string')r[key]=remap(r[key]);
+    if(kind!=='events'&&r.id&&ids.has(r.id)){conflicts.push({kind,id:r.id,incoming:structuredClone(r),current:structuredClone(list.find(x=>x.id===r.id))});r.__migrationDuplicate=true;}if(r.id)ids.add(r.id);
+   }
+  }
+  for(const [kind,list]of Object.entries(result))if(Array.isArray(list))result[kind]=list.filter(r=>!r?.__migrationDuplicate);
+  for(const s of roster){const old=result.stores.find(r=>r.code===s.code);if(old)Object.assign(old,{id:s.code,code:s.code,name:s.name,region:s.region,active:old.active!==false});else result.stores.push({...s,id:s.code,_v:'1'});}
+  const defaults=seed();for(const [k,v] of Object.entries(defaults))if(result[k]===undefined)result[k]=v;
+  result.stores.forEach(s=>{if(s.code==='MBM016')s.active=false;});result.migrationConflicts=[...(result.migrationConflicts||[]),...conflicts];result.schemaVersion=2;result.mode='shared';return {state:result,changes,conflicts};
+ }
+ function mergeLegacy(current,incoming){
+  const state=structuredClone(current),conflicts=[];for(const [k,list]of Object.entries(incoming)){
+   if(!Array.isArray(list)){if(!present(state[k]))state[k]=list;continue;}
+   if(!Array.isArray(state[k]))state[k]=[];
+   for(const row of list){if(k==='events'){if(!state[k].some(e=>JSON.stringify(e)===JSON.stringify(row)))state[k].push(row);continue;}const existing=state[k].find(r=>r.id&&r.id===row.id);if(!existing)state[k].push(row);else if(JSON.stringify(existing)!==JSON.stringify(row)){
+    const populated=Object.entries(existing).some(([f,v])=>!['id','code','name','region','alias','active','kids','_v','month'].includes(f)&&present(v));
+    if(!populated)Object.assign(existing,row);else {conflicts.push({kind:k,id:row.id,incoming:row,current:existing});}
+   }}
+  }
+  state.migrationConflicts=[...(state.migrationConflicts||[]),...conflicts];return {state,conflicts};
+ }
+ function validateDaily(row){
+  if(!validDate(row.date))throw Error('올바른 날짜를 선택해 주세요.');
+  for(const k of ['manualActual','units','transactions','visitors','kids'])if(present(row[k])&&(!finite(row[k])||row[k]<0||row[k]>1e12||!Number.isInteger(row[k])))throw Error('매출·수량은 0 이상의 정수로 입력해 주세요.');
+  if(!finite(row.manualActual))throw Error('매출을 입력해 주세요.');
+  if(!finite(row.units)||!finite(row.transactions))throw Error('판매수량과 구매건수를 입력해 주세요.');
+  if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
+  if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
+ }
+ return {roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+})();

@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import worker from '../dist/server/index.js';
+import {harness} from './helpers.mjs';
+// 짧은 숫자 비밀번호 정책: 화면 설정 경로로만 저장, 앞자리 0 유지, AM/HUB 분리, 변경 시 세션 해제
+const h=await harness(worker);
+const am=await h.login('AM',h.initial);
+const post=(p,cookie,data)=>h.post(p,{cookie,data});
+assert.equal((await post('/auth/password',am,{current:h.initial,next:'1'})).status,400);
+assert.equal((await post('/auth/password',am,{current:h.initial,next:' 0121'})).status,400);
+assert.equal((await post('/auth/password',am,{current:h.initial,next:'0121'})).status,200);
+const am2=await h.login('AM','0121');
+assert.equal((await h.post('/auth/login',{form:{account:'AM',password:'121'}})).status,401);
+const hubOld=await h.login('HUB',h.hubInitial);
+assert.equal((await post('/api/am/hub-password',am2,{next:'1'})).status,400);
+assert.equal((await post('/api/am/hub-password',am2,{next:'10'})).status,200);
+assert.equal((await h.call('/auth/session',{cookie:hubOld})).status,401,'hub sessions revoked');
+const hub=await h.login('HUB','10');
+assert.equal((await h.post('/auth/login',{form:{account:'AM',password:'10'}})).status,401,'hub password does not open AM');
+assert.equal((await h.post('/auth/login',{form:{account:'HUB',password:'0121'}})).status,401,'AM password does not open hub');
+assert.equal((await h.call('/api/am/state',{cookie:hub})).status,403,'hub cannot read AM data');
+assert.equal((await post('/api/am/hub-password',hub,{next:'99'})).status,403,'only AM changes hub password');
+assert.equal((await h.call('/auth/session',{cookie:am2})).status,200,'AM session unaffected by hub change');
+console.log('PASS password policy: 2+ chars incl. numeric-only with leading zero (0121), hub=10 via settings API, separation, revocation, AM-only change.');

@@ -1,0 +1,2 @@
+importScripts('/assets/domain.js','/assets/xlsx.js','/assets/importer.js');
+self.onmessage=async event=>{try{const {bytes,options,id}=event.data;const parsed=ClusterImport.parse(XLSX,bytes,options);parsed.hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');postMessage({id,result:parsed});}catch(e){postMessage({id:event.data.id,error:e.message||'파일을 읽을 수 없습니다.'});}};

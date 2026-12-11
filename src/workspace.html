@@ -1,0 +1,1220 @@
+<!doctype html>
+<html lang="ko" data-access="checking"><head><base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="same-origin"><title>AM WORKSPACE · CLUSTER 10</title>
+<style>
+:root{color-scheme:light;--ink:#182333;--sub:#526379;--muted:#607184;--nav:#243245;--active:#3b5275;--bg:#f5f7fa;--blue:#4787dd;--blue-ink:#2866ab;--green:#269564;--amber:#c58a35;--red:#dc2626;--edge:#dce3ec;--pale:#edf4fd;--shadow:0 2px 6px #152e4f08;font-family:Pretendard,"Noto Sans KR","Noto Sans CJK KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;font-size:16px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);line-height:1.55;word-break:keep-all}button,input,select,textarea{font:inherit}button,.btn,select,input[type=file]{cursor:pointer}button,a{touch-action:manipulation}button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #74aaf0;outline-offset:2px}button:disabled{cursor:wait;opacity:.55}a{color:var(--blue-ink);text-decoration:none}a:hover{text-decoration:underline}button{background:white;color:var(--ink);border:1px solid var(--edge);border-radius:8px;min-height:44px;padding:8px 14px;font-weight:650}button:hover{border-color:#aabdd3;background:#f7faff}svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,2.4vw,35px);line-height:1.23;letter-spacing:-.055em;font-weight:780}h2{font-size:20px;line-height:1.4;letter-spacing:-.045em}h3{font-size:17px;letter-spacing:-.03em}.wrap{width:min(1280px,calc(100% - 80px));margin-inline:auto}.mast{background:var(--ink);color:white;box-shadow:0 2px 6px #14243920}.brandline{height:78px;display:flex;align-items:center;justify-content:space-between}.brand,.tools,.brandline,.inline,.btn,.buttons,.navitem,.section-head,.field-row,.quick,.titleline,.pill,.tags,.store-title,.pagination{display:flex;align-items:center}.brand{gap:13px}.brand b{font-family:Arial,sans-serif;letter-spacing:.025em;font-size:23px;line-height:1.2}.brand small{display:block;color:#afc4e0;letter-spacing:.15em;font:600 10px/1.7 system-ui,sans-serif}.brandmark{width:34px;height:34px;display:grid;grid-template-columns:1fr 1fr;gap:4px}.brandmark i{display:block;border:2px solid #83b2f3;border-radius:3px}.brandmark i:nth-child(2){background:#83b2f3}.tools{gap:7px}.tools #today{color:#d1dbe7;font-size:14px;margin-right:12px;white-space:nowrap}.tools button{color:#d9e6f5;background:var(--nav);border-color:#39485d;display:grid;place-items:center;width:44px;padding:0}.mast nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 11px;scrollbar-width:thin;scrollbar-color:#536b88 transparent}.navitem{flex:none;background:transparent;color:#c6d3e2;border:1px solid transparent;gap:8px;padding:0 16px;font:680 13px/1.2 system-ui,sans-serif;letter-spacing:.04em}.navitem .ic{width:16px;height:16px}.navitem:hover{color:white;background:var(--nav);border-color:transparent}.navitem[aria-current=page]{color:white;background:var(--active);border-color:#50678a}
+main{padding-block:30px 25px;min-height:66vh}.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:21px}.context{margin-top:7px;font-size:14px;color:var(--sub)}.buttons,.inline,.tags,.pagination{gap:8px;flex-wrap:wrap}.buttons{justify-content:flex-end}.btn{display:inline-flex;gap:7px;justify-content:center;font-size:14px}.btn .ic{width:16px;height:16px}.primary{background:var(--blue-ink);color:white;border-color:var(--blue-ink);box-shadow:0 2px 3px #124a8120}.primary:hover{background:#205b9d;color:#fff}.soft{background:var(--pale);color:var(--blue-ink);border-color:#d7e6fa}.danger{color:#b52c2c}.text-btn{border:0;color:var(--blue-ink);background:transparent;padding:6px 8px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:19px}.metric,.panel,.case-card,.link-card{background:#fff;border:1px solid var(--edge);border-radius:11px;box-shadow:var(--shadow)}.metric{padding:18px 20px}.met-top{display:flex;align-items:center;gap:9px;color:#405166;font-weight:650;font-size:14px}.tile{width:34px;height:34px;border-radius:9px;display:inline-grid;place-items:center;color:var(--blue-ink);background:#eaf2fe;flex:none}.tile .ic{width:18px;height:18px}.tile.orange{color:#996517;background:#fcf2df}.tile.red{color:#bd403e;background:#fceeee}.tile.green{color:#168056;background:#e8f5ee}.met-value{margin-top:8px;font-variant-numeric:tabular-nums;line-height:1.18;font-size:36px;font-weight:760;letter-spacing:-.055em}.met-value small{font-size:14px;color:var(--sub);font-weight:550;letter-spacing:0;margin-left:6px}.met-value.blue{color:var(--blue-ink)}.met-value.red{color:#be3434}.met-value.green{color:#19764f}.metric p,.micro{font-size:13px;color:var(--muted)}.metric p{margin-top:6px}.panel{padding:21px 23px;margin-bottom:18px;min-width:0}.panel.tight{padding:0;overflow:hidden}.section-head{justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}.section-head .inline{gap:9px}.section-head h2+.count,.count{padding:2px 8px;border-radius:6px;background:#eef2f7;color:#526883;font-size:13px;font-weight:700}.home-top{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(255px,1fr);gap:17px}.home-top>.panel{display:flex;flex-direction:column}.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.quick{justify-content:flex-start;gap:8px;text-align:left;min-height:50px;font-size:14px;padding:8px 12px;background:#f9fbfd}.quick .ic{color:var(--blue-ink);width:17px}.empty{padding:25px 12px;display:grid;justify-items:center;align-content:center;text-align:center;gap:5px;color:var(--sub);min-height:110px;flex:1}.empty strong{font-size:15px;font-weight:650}.empty small{font-size:13px;color:var(--muted)}.empty .tile{margin-bottom:3px;background:#f0f4f9;color:#778aa2}.store-grid,.two,.links-grid,.case-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.store-card{display:block;text-align:left;border:1px solid #dbe4ed;border-radius:9px;padding:13px 16px;min-width:0}.store-title{gap:10px}.store-title strong{font-size:16px;flex:1}.store-title .chev{width:16px;color:#92a1b2}.store-code{font-size:12px;color:var(--sub);font-weight:600}.store-meta{display:flex;justify-content:space-between;border-top:1px solid #e6ebf1;margin-top:10px;padding-top:9px;gap:8px;color:var(--muted);font-weight:500;font-size:13px}.store-meta b{color:#46596f;font-weight:650;margin-left:5px}.filterbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:15px}.filterbar label{min-width:100px}.filterbar label.wide{flex:1;min-width:160px}label,.flabel{font-size:14px;color:#405166;display:block;font-weight:640}label>span:first-child,.flabel>span:first-child{display:block;margin-bottom:5px}select,input:not([type=checkbox]):not([type=file]),textarea{border:1px solid #cdd7e3;border-radius:7px;background:#fff;color:var(--ink);min-height:44px;padding:9px 11px;width:100%;font:inherit;font-size:16px;font-weight:450;min-width:0}select{appearance:none;padding-right:31px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23556679' stroke-width='1.8' fill='none'/%3E%3C/svg%3E");background-position:right 10px center;background-repeat:no-repeat}textarea{resize:vertical;min-height:76px}.twrap{overflow:auto;max-width:100%;border:1px solid var(--edge);border-radius:8px}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e7ecf1}th{background:#f3f6f9;color:#536579;font-weight:650}tr:last-child td{border-bottom:0}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}td .text-btn{padding:2px 1px;min-height:36px}td.hot,.hot{color:#b52c2c;font-weight:700}.muted,.emptyval{color:var(--muted)}.two{align-items:start}.two>.panel{margin-bottom:6px}.rowbtn,.task-row,.routine-row{width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 5px;border:0;border-radius:0;border-bottom:1px solid #e5eaf0;background:transparent}.rowbtn:last-child,.task-row:last-child,.routine-row:last-child{border-bottom:0}.rowbtn strong,.task-row strong{display:block;font-size:16px;overflow-wrap:anywhere}.task-row>div:first-child,.rowbtn>div:first-child{min-width:0}.rowbtn small,.task-row small{display:block;color:var(--sub);font-weight:500;margin-top:3px}.pill{display:inline-flex;white-space:nowrap;background:#eff3f7;color:#4b5d72;padding:3px 8px;border-radius:6px;font-size:13px;font-weight:650;line-height:1.5}.pill.good{background:#e9f5ee;color:#176d48}.pill.warn{background:#fbf1dd;color:#865b16}.pill.bad{background:#fcebea;color:#b52727}.pill.blue{background:#e8f1fc;color:#2760a1}.task-row .tags{justify-content:flex-end}.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pbox{border:1px solid var(--edge);border-top:3px solid #7198c9;border-radius:8px;padding:15px}.pbox:nth-child(2){border-top-color:#73a293}.pbox:nth-child(3){border-top-color:#ab8cbd}.subline{color:var(--sub);font-size:14px;margin:5px 0 10px}.details-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}.kv{border-bottom:1px solid #e7ecf1;padding:9px 0;min-width:0}.kv small{display:block;color:var(--muted);font-size:13px}.kv div{margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}.chart-row{display:grid;grid-template-columns:105px minmax(50px,1fr) 70px;align-items:center;gap:10px;margin:11px 0;font-size:14px}.bar-track{height:9px;background:#eef2f7;border-radius:5px;overflow:hidden}.bar-val{display:block;background:#6899d7;height:100%;border-radius:5px}.bar-val.warn{background:#c59550}.chart-row b{text-align:right;font-variant-numeric:tabular-nums}.case-card,.link-card{padding:15px}.photo-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.photo{display:flex;flex-direction:column;align-items:stretch;min-width:0}.photo>strong{font:700 11px/1.5 system-ui,sans-serif;font-variant:all-small-caps;letter-spacing:.14em;color:var(--sub);margin-bottom:4px}.frame{width:100%;aspect-ratio:4/3;border-radius:8px;overflow:hidden;background:#f2f5f8;display:grid;align-items:center;justify-items:center;padding:0;color:#788798;border:1px solid var(--edge)}.frame img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}.frame small{font-size:13px}.big-photo{width:100%;max-height:68vh;object-fit:contain}.link-footer{margin-top:10px;display:flex;gap:4px;flex-wrap:wrap}.routine-row input{width:20px;height:20px;accent-color:var(--green)}.routine-row label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.routine-row small{color:var(--muted)}.report{width:100%;min-height:200px;background:#f7f9fc}.note{font-size:14px;color:var(--sub);margin:8px 0 14px}.notice{border:1px solid #d6e5f9;background:#f0f6fd;border-radius:8px;padding:12px 15px;margin:10px 0;color:#30577e;font-size:14px}.warnbox{border-color:#eed8b2;background:#fff9ed;color:#80591c}.foot{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #dbe3ec;padding-block:15px 25px;font-size:12px;color:var(--muted)}.foot i{display:inline-block;height:10px;border-left:1px solid #aab8c7;margin:0 7px}.skip{position:fixed;left:10px;top:-100px;background:white;padding:10px;z-index:15}.skip:focus{top:10px}.loading{padding:55px;text-align:center;color:var(--sub)}dialog{width:min(760px,calc(100% - 26px));max-height:91dvh;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);box-shadow:0 20px 70px #152b4938}dialog::backdrop{background:#14233770}.modal-head,.modal-foot{background:#fff;position:sticky;z-index:2;padding:15px 22px;display:flex;justify-content:space-between;align-items:center;gap:10px}.modal-head{top:0;border-bottom:1px solid var(--edge)}.modal-foot{bottom:0;border-top:1px solid var(--edge);justify-content:flex-end}.modal-body{padding:18px 22px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 15px}.span2{grid-column:1/-1}.close{width:44px;padding:0;display:grid;place-items:center}.error{background:#fff0ef;color:#9e2825;border:1px solid #ecc4bf;padding:10px 14px;border-radius:7px;margin:8px 0;font-size:14px}.error:empty{display:none}.filebox{padding:10px;border:1px dashed #a8bcd3;border-radius:8px;font-weight:500;background:#f6f9fd}.filebox input{max-width:100%;font-size:14px}details{margin-top:15px}summary{padding:8px 0;min-height:42px;cursor:pointer;font-weight:650}.closing{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.pre{white-space:pre-wrap}.sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}#toast{position:fixed;z-index:10;bottom:17px;left:50%;transform:translateX(-50%);background:#25374c;color:white;padding:10px 16px;border-radius:8px;max-width:min(540px,90vw);box-shadow:var(--shadow);font-size:14px}#toast:empty{display:none}.photo-review{width:100%;max-height:140px;object-fit:contain}.group-title{font-size:14px;color:var(--sub);margin:15px 0 4px}button.act-link{font-weight:650;color:var(--blue-ink);background:transparent}
+@media(max-width:1180px){.wrap{width:calc(100% - 40px)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.home-top{grid-template-columns:minmax(0,1.45fr) minmax(235px,1fr)}.navitem{padding:0 13px}}
+@media(max-width:720px){.wrap{width:calc(100% - 28px)}.brandline{height:64px}.brand b{font-size:19px}.brandmark{width:29px;height:29px}.tools #today{font-size:12px;margin:0}.tools button{width:40px;min-height:44px}.mast nav{gap:3px;padding-bottom:7px}.navitem{padding:0 11px}.navitem .ic{display:none}main{padding-top:20px}.page-head{align-items:flex-start;flex-direction:column;gap:10px}.page-head .buttons{justify-content:flex-start}.home-top,.two,.pgrid,.links-grid,.case-grid{grid-template-columns:1fr}.panel{padding:16px;margin-bottom:13px}.home-top{gap:0}.metrics{gap:8px;margin-bottom:13px}.metric{padding:13px 14px}.met-value{font-size:30px}.details-grid{grid-template-columns:1fr 1fr}.store-grid{gap:8px}.store-card{padding:10px}.store-title{gap:7px}.store-title strong{font-size:14px}.store-code{display:none}.task-row{align-items:flex-start;flex-direction:column;gap:5px}.task-row .tags{justify-content:flex-start}.section-head{margin-bottom:11px}.filterbar label{flex:1 1 105px}.filterbar select{max-width:100%}.modal-head,.modal-foot,.modal-body{padding:12px 15px}.form-grid{gap:11px}.foot{flex-wrap:wrap}}
+@media(max-width:460px){.tools #today{display:none}.brand{gap:9px}.store-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}.met-top{gap:6px;font-size:13px}.metric p{font-size:12px}.details-grid{gap:0 9px}.modal-foot{flex-wrap:wrap}.store-code{display:inline}.quick{padding:8px}.titleline{flex-wrap:wrap}.tools{gap:4px}.section-head h2{font-size:18px}.met-top .tile{width:29px;height:29px}}
+#app-scope{font-size:12px;font-weight:630;border:1px solid #58718b;color:#d4e5f7;border-radius:6px;padding:3px 7px;line-height:1.45} .met-value{overflow-wrap:anywhere}
+@media(max-width:460px){#app-scope{font-size:11px;padding:2px 5px}.tools{display:grid;grid-template-columns:auto 40px 40px;grid-template-rows:18px 18px;column-gap:4px;row-gap:2px}.tools #today{display:block;font-size:10px;grid-row:2;grid-column:1;justify-self:center}.tools #app-scope{grid-column:1;grid-row:1;width:max-content;justify-self:center}.tools button{grid-row:1/3;align-self:center}.tools [data-do=refresh]{grid-column:2}.tools [data-do=settings]{grid-column:3}}
+.period-tabs{display:inline-flex;margin:0 0 16px;padding:4px;gap:3px;border:1px solid var(--edge);border-radius:9px;background:#fff}
+.period-tabs button{border:0;background:transparent;color:var(--sub);font-weight:650;padding:9px 18px;border-radius:6px;min-height:42px}
+.period-tabs button[aria-pressed=true]{background:var(--active);color:#fff}
+.week-focus{padding:12px 0;border-top:1px solid var(--edge)}
+.week-focus .text-btn{padding-left:0}.week-focus p{margin:2px 0 4px;font-weight:600}.week-focus small,.week-comment small{color:var(--sub)}
+.week-flag{font-size:.8rem;margin-left:8px;padding:3px 8px;border-radius:5px;background:#fbf0df;color:#825517}
+.week-comment{min-width:13rem;max-width:26rem;white-space:normal;line-height:1.5;overflow-wrap:anywhere}
+.week-comment small{display:block;font-size:.77rem;margin-bottom:2px}
+.week-help{margin-top:12px}.week-help summary,.week-paste-label{font-weight:650}.week-paste-label{display:block;margin:8px 0}
+#week-paste,#week-template{width:100%;max-width:100%;box-sizing:border-box;white-space:pre;overflow:auto;tab-size:6}
+#week-paste{min-height:136px}.week-help p{font-size:.9rem;color:var(--sub)}
+.week-stat-label{display:none}
+@media(max-width:850px){
+  .week-compare .twrap{border:0;overflow:visible}
+  .week-compare table,.week-compare tbody{display:block;min-width:0;width:100%}
+  .week-compare thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .week-compare tbody{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px}
+  .week-compare tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;align-items:start;gap:8px 5px;border:1px solid var(--edge);border-radius:8px;padding:12px}
+  .week-compare td{display:block;padding:0;border:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+  .week-compare td:nth-child(1){grid-area:1/1/2/3}.week-compare td:nth-child(9){grid-area:1/3/2/4;text-align:right}
+  .week-compare td:nth-child(3){grid-area:2/1}.week-compare td:nth-child(5){grid-area:2/2}.week-compare td:nth-child(6){grid-area:2/3}
+  .week-compare td:nth-child(8){grid-area:3/1/4/4;padding:8px 0;border-top:1px solid var(--edge)}
+  .week-compare td:nth-child(2){grid-area:4/1}.week-compare td:nth-child(4){grid-area:4/2}.week-compare td:nth-child(7){grid-area:4/3}
+  .week-compare .text-btn{min-height:36px}.week-compare td:first-child .text-btn{padding-left:0}
+  .week-compare .week-comment{min-width:0;max-width:none}.week-stat-label{display:block;font-size:.78rem;color:var(--sub)}
+}
+</style>
+
+<style>
+#am-access-status{display:none}
+html[data-access=checking]{background:#101c2e}
+html[data-access=checking] body{background:#101c2e}
+html[data-access=checking] body>:not(#am-access-status){visibility:hidden!important}
+html[data-access=checking] dialog[open]{display:none}
+html[data-access=checking] #am-access-status{display:grid;position:fixed;inset:0;z-index:10000;place-content:center;justify-items:center;gap:14px;text-align:center;padding:28px;background:#101c2e;color:#e0eafa}
+#am-logout{margin:0}
+.tools #am-logout button{display:flex;align-items:center;justify-content:center;width:auto;gap:6px;padding:0 10px;min-height:44px;line-height:1.2;font-size:14px}
+.tools #am-logout button .ic{width:18px;height:18px}
+@media(max-width:600px){.tools #am-logout button{width:40px;padding:0}.tools #am-logout span{display:none}}
+@media(max-width:460px){
+  .brandline{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,44px);grid-template-rows:auto auto;gap:3px 2px;height:auto;padding:6px 0}
+  .brand{grid-column:1;grid-row:1}.tools{display:contents}
+  .tools button,.tools #am-logout button{width:44px}
+  .tools [data-do=refresh]{grid-column:2;grid-row:1}.tools [data-do=settings]{grid-column:3;grid-row:1}
+  .tools #am-logout{grid-column:4;grid-row:1;align-self:center}
+  .tools #app-scope{grid-column:1;grid-row:2;justify-self:start}
+  .tools #today{grid-column:2/5;grid-row:2;justify-self:end}
+}
+@media(max-width:360px){.brand b{font-size:17px}.brand{gap:6px}.brandmark{width:25px;height:25px}}
+</style>
+</head><body>
+<div id="am-access-status" role="status"><p id="am-access-message">로그인 상태를 확인하고 있습니다.</p><button id="am-access-retry" type="button" hidden>다시 시도</button></div>
+<a class="skip" href="#main">본문으로 이동</a>
+<header class="mast"><div class="wrap"><div class="brandline"><div class="brand"><span class="brandmark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><div><b><a href="/" style="color:inherit">AM WORKSPACE</a></b><small>CLUSTER 10 · AM2 · 2027</small></div></div><div class="tools"><span id="app-scope"></span><span id="today"></span><button data-do="refresh" title="데이터 새로고침" aria-label="데이터 새로고침"></button><button data-do="settings" title="설정" aria-label="설정"></button><form id="am-logout" method="post" action="/auth/logout"><button type="submit" title="로그아웃" aria-label="로그아웃"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5m3-12 4 4-4 4m-4-4h11"/></svg><span>로그아웃</span></button></form></div></div><nav id="nav" aria-label="업무 메뉴"></nav></div></header>
+<main class="wrap" id="main" tabindex="-1"><p class="loading">매장 정보를 불러오는 중입니다…</p></main>
+<footer class="wrap foot"><span>AM WORKSPACE <i></i> 부산·울산</span><span id="mode"></span></footer>
+<dialog id="dialog" aria-labelledby="modal-title"><div id="modal"></div></dialog><div id="toast" role="status" aria-live="polite"></div>
+<script src="/assets/legacy-migration.js"></script>
+<script src="/workspace/access.js"></script>
+<script>function AMModel_() {
+  const schema = {
+  "stores": {
+    "sheet": "01_매장정보",
+    "last": 15,
+    "keys": [
+      "code",
+      "name",
+      "region",
+      "manager",
+      "type",
+      "market",
+      "area",
+      "staff",
+      "note",
+      "onenote",
+      "file",
+      "updated"
+    ],
+    "headers": [
+      "매장코드",
+      "매장명",
+      "권역",
+      "점장",
+      "매장 유형",
+      "상권 특성",
+      "면적(평)",
+      "인력 현황",
+      "주요 특이사항",
+      "OneNote 링크",
+      "업무파일 링크",
+      "최종수정일"
+    ],
+    "fixed": [
+      "code",
+      "name",
+      "region"
+    ],
+    "extra": [
+      "audience",
+      "round"
+    ],
+    "formulas": []
+  },
+  "sales": {
+    "sheet": "02_매출인건비",
+    "last": 136,
+    "keys": [
+      "month",
+      "code",
+      "name",
+      "asof",
+      "target",
+      "actual",
+      "prior",
+      "achieve",
+      "index",
+      "labor",
+      "forecast",
+      "gap",
+      "note",
+      "file"
+    ],
+    "headers": [
+      "월",
+      "매장코드",
+      "매장명",
+      "실적 기준일",
+      "월 목표매출(원)",
+      "누계매출(원)",
+      "전년 동기간(원)",
+      "월 목표 달성률",
+      "전년비 지수",
+      "인건비 목표율",
+      "예상 착지율",
+      "차이(%p)",
+      "업데이트 메모",
+      "원본 링크"
+    ],
+    "fixed": [
+      "month",
+      "code",
+      "name",
+      "achieve",
+      "index",
+      "gap"
+    ],
+    "extra": [],
+    "formulas": [
+      "name",
+      "achieve",
+      "index",
+      "gap"
+    ]
+  },
+  "actions": {
+    "sheet": "03_개선과제",
+    "last": 304,
+    "keys": [
+      "id",
+      "found",
+      "code",
+      "name",
+      "p",
+      "sub",
+      "problem",
+      "instruction",
+      "owner",
+      "due",
+      "priority",
+      "status",
+      "alert",
+      "report",
+      "verified",
+      "criterion",
+      "result",
+      "follow",
+      "file"
+    ],
+    "headers": [
+      "과제 ID",
+      "발견일",
+      "매장코드",
+      "매장명",
+      "3P",
+      "세부 분류",
+      "문제점",
+      "개선 지시",
+      "담당자",
+      "완료기한",
+      "우선순위",
+      "진행 상태",
+      "기한 경보",
+      "완료보고일",
+      "검증일",
+      "검증 기준",
+      "실행 결과",
+      "후속 확인일",
+      "사진·원본 링크"
+    ],
+    "fixed": [
+      "id",
+      "name",
+      "alert"
+    ],
+    "extra": [
+      "title",
+      "rework"
+    ],
+    "formulas": [
+      "name",
+      "alert"
+    ]
+  },
+  "cases": {
+    "sheet": "04_개선사례",
+    "last": 154,
+    "keys": [
+      "id",
+      "date",
+      "code",
+      "name",
+      "action",
+      "p",
+      "title",
+      "before",
+      "after",
+      "execution",
+      "metric",
+      "beforeValue",
+      "afterValue",
+      "evidence",
+      "transfer",
+      "share"
+    ],
+    "headers": [
+      "사례 ID",
+      "등록일",
+      "매장코드",
+      "매장명",
+      "연결 과제 ID",
+      "3P",
+      "사례 제목",
+      "개선 전 사진 링크",
+      "개선 후 사진 링크",
+      "개선 내용",
+      "성과 지표",
+      "개선 전 수치",
+      "개선 후 수치",
+      "측정 기간·근거",
+      "타점 적용 포인트",
+      "공유 상태"
+    ],
+    "fixed": [
+      "id",
+      "name"
+    ],
+    "extra": [
+      "improved",
+      "problem",
+      "result",
+      "portable",
+      "star"
+    ],
+    "formulas": [
+      "name"
+    ]
+  },
+  "weeks": {
+    "sheet": "05_주간계획",
+    "last": 204,
+    "keys": [
+      "id",
+      "week",
+      "code",
+      "name",
+      "p",
+      "goal",
+      "plan",
+      "owner",
+      "due",
+      "priority",
+      "status",
+      "alert",
+      "review"
+    ],
+    "headers": [
+      "계획 ID",
+      "주 시작일",
+      "대상 코드",
+      "대상 매장",
+      "3P/구분",
+      "금주 핵심 목표",
+      "실행 계획",
+      "담당",
+      "기한",
+      "우선순위",
+      "상태",
+      "기한 경보",
+      "성과·차주 확인"
+    ],
+    "fixed": [
+      "id",
+      "name",
+      "alert"
+    ],
+    "extra": [
+      "outcome"
+    ],
+    "formulas": [
+      "name",
+      "alert"
+    ]
+  },
+  "routines": {
+    "sheet": "06_업무루틴",
+    "last": 254,
+    "keys": [
+      "id",
+      "cycle",
+      "task",
+      "target",
+      "due",
+      "status",
+      "finished",
+      "alert",
+      "note"
+    ],
+    "headers": [
+      "루틴 ID",
+      "주기",
+      "업무",
+      "대상",
+      "예정일",
+      "상태",
+      "완료일",
+      "기한 경보",
+      "확인 내용·링크"
+    ],
+    "fixed": [
+      "id",
+      "alert"
+    ],
+    "extra": [],
+    "formulas": [
+      "alert"
+    ]
+  }
+};
+  const roster = [{"code": "MBL019", "name": "업스퀘어 울산", "region": "울산"}, {"code": "MCL034", "name": "이마트 울산점", "region": "울산"}, {"code": "MBL024", "name": "북울산점", "region": "울산"}, {"code": "MCL047", "name": "울산원예농협", "region": "울산"}, {"code": "MCL052", "name": "롯데 울산", "region": "울산"}, {"code": "MBM021", "name": "롯데 동래", "region": "부산"}, {"code": "MCM029", "name": "NC 덕천점", "region": "부산"}, {"code": "MCM035", "name": "롯데마트 화명점", "region": "부산"}, {"code": "MCM018", "name": "신세계 센텀", "region": "부산"}, {"code": "MCM020", "name": "NC 해운대", "region": "부산"}, {"code": "MBM030", "name": "이마트 해운대", "region": "부산"}];
+  const templates = [{"id": "R-0001", "cycle": "일간", "task": "긴급·기한 초과 과제 확인", "target": "전체"}, {"id": "R-0002", "cycle": "일간", "task": "당일 집중 업무 확인", "target": "전체"}, {"id": "R-0003", "cycle": "주간", "task": "매출·전년비 현황 갱신", "target": "전체"}, {"id": "R-0004", "cycle": "주간", "task": "인건비 예상 착지 확인", "target": "전체"}, {"id": "R-0005", "cycle": "주간", "task": "개선과제 이행·검증 확인", "target": "전체"}, {"id": "R-0006", "cycle": "주간", "task": "차주 운영계획 수립", "target": "전체"}, {"id": "R-0007", "cycle": "월간", "task": "월 목표·인건비 기준 갱신", "target": "전체"}, {"id": "R-0008", "cycle": "월간", "task": "개선사례 및 반복 문제 회고", "target": "전체"}];
+  schema.links = {keys:['label','category','code','url','note'], fixed:[], extra:[]};
+  const options = {
+    p:['People','Product','Place'],
+    sub:{People:['CS','인력운영','점장역량','OJT·육성','브리핑','CRM','기타'],Product:['재고','결품','사이즈·SKU','주력상품','프로모션','판매계획','기타'],Place:['레이아웃','VM·진열','POP','청결','창고','시설','기타']},
+    priority:['긴급','상','중','하'], actionStatus:['미착수','진행 중','검증 대기','검증 완료','취소'],
+    planStatus:['미착수','진행 중','완료','취소'], cycle:['일간','주간','월간','수시'],
+    type:['단독점','복합점','백화점','아울렛','마트','쇼핑몰','기타'],
+    share:['비공개','검토 중','공유 승인'], portable:['검토 중','가능','조건부 가능','어려움'],
+    category:['본사 시스템','WWS','MWS','라운딩 이력','통합관리 시트','OneNote','Google Drive','기타']
+  };
+  const dates = {stores:['updated','round'],sales:['asof'],actions:['found','due','report','verified','follow'],cases:['date','improved'],weeks:['week','due'],routines:['due','finished'],links:[]};
+  const numbers = {stores:['area'],sales:['target','actual','prior','labor','forecast'],actions:[],cases:[],weeks:[],routines:[],links:[]};
+  function fail(msg){throw new Error(msg);}
+  function has(x){return x!==null && x!==undefined && x!=='';}
+  function dateOK(x){return typeof x==='string' && /^\d{4}-\d\d-\d\d$/.test(x) && Number.isFinite(Date.parse(x+'T00:00:00Z')) && new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;}
+  function plus(x,n){return new Date(Date.parse(x+'T00:00:00Z')+86400000*n).toISOString().slice(0,10);}
+  function monday(x){return plus(x,-((new Date(x+'T00:00:00Z').getUTCDay()+6)%7));}
+  function period(c,d){return c==='월간'?d.slice(0,7)+'-01':c==='주간'?monday(d):d;}
+  function safeURL(s){return typeof s==='string' && s.length<=2048 && /^https:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:[/?#][^\s\\<>"']*)?$/i.test(s);}
+  function driveID(s){const m=typeof s==='string' && s.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=)([a-zA-Z0-9_-]{10,})(?:[/?&#].*)?$/);return m?m[1]:'';}
+  function alert(k,r,t){
+    if(k==='actions' && r.status==='검증 완료' && r.verified)return '검증 완료';
+    if(k==='weeks' && r.status==='완료' || k==='routines' && r.status==='완료' && r.finished)return '완료';
+    if(r.status==='취소')return '취소';
+    if(r.due && r.due<t)return '기한 초과';
+    if(k!=='routines' && r.priority==='긴급')return '긴급';
+    if(!r.due)return '기한 미설정';
+    return r.due<=plus(t,2)?'임박':'정상';
+  }
+  function open(r,t){return !['검증 완료','취소'].includes(alert('actions',r,t));}
+  function ratio(x,y){return has(x)&&has(y)&&Number(y)>0?Number(x)/Number(y):null;}
+  function rates(r){return {achieve:ratio(r.actual,r.target),index:ratio(r.actual,r.prior),gap:has(r.labor)&&has(r.forecast)?(r.forecast-r.labor)*100:null};}
+  function weighted(rows,den){
+    const pairs=rows.filter(r=>has(r.actual)&&has(r[den])&&r[den]>0);
+    return {n:pairs.length,value:ratio(pairs.reduce((a,r)=>a+r.actual,0),pairs.reduce((a,r)=>a+r[den],0))};
+  }
+  const weekFields=['target','actual','prior','labor','forecast','comment'];
+  const weekHeaders=['주 시작일','매장코드','주 목표매출(원)','주 실적(원)','전년 동주 매출(원)','인건비 목표율','인건비 예상 착지율','한 줄 코멘트'];
+  function weekRecord(week,code,fields,old){
+    if(!dateOK(week)||monday(week)!==week)fail('주 시작일은 월요일 날짜로 입력해 주세요.');
+    if(!roster.some(s=>s.code===code))fail('담당 매장코드를 확인해 주세요.');
+    if(!fields||typeof fields!=='object'||Array.isArray(fields)||Object.keys(fields).some(k=>!weekFields.includes(k)))fail('주간 실적의 입력 열을 확인해 주세요.');
+    const out={id:week+'|'+code,week,code};
+    for(const k of weekFields){
+      let v=Object.prototype.hasOwnProperty.call(fields,k)?fields[k]:old?.[k];
+      if(!has(v)){out[k]='';continue;}
+      if(k==='comment'){
+        if(typeof v!=='string'||v.trim().length>300||/[\r\n\t]/.test(v.trim()))fail('코멘트는 한 줄, 최대 300자로 입력해 주세요.');
+        out[k]=v.trim();continue;
+      }
+      if(typeof v!=='number'&&!(typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v.trim())))fail('주간 실적에 유효한 숫자를 입력해 주세요.');
+      out[k]=normalize('sales',{[k]:v})[k];
+    }
+    if(!weekFields.some(k=>has(out[k])))fail('주간 수치 또는 한 줄 코멘트를 한 항목 이상 입력해 주세요.');
+    return out;
+  }
+  function weekBatch(week,entries,existing){
+    if(!Array.isArray(entries)||entries.length<1||entries.length>roster.length)fail('한 번에 1~11개 매장을 입력할 수 있습니다.');
+    const seen=new Set(), byCode=new Map(existing.filter(r=>r.week===week).map(r=>[r.code,r]));
+    return entries.map(entry=>{
+      const code=entry?.code;
+      if(seen.has(code))fail('같은 주에 매장이 두 번 포함되어 있습니다 · '+code);
+      seen.add(code);
+      const old=byCode.get(code);
+      if((entry?.version||'')!==(old?._v||''))fail('다른 창이나 시트에서 변경된 기록입니다 · '+code+' · 새로고침 후 확인해 주세요.');
+      return weekRecord(week,code,entry?.fields,old);
+    });
+  }
+  function weekInsight(row,previous){
+    const {achieve,index,gap}=rates(row);
+    const percent=n=>(n*100).toFixed(1)+'%';
+    let text='',attention=false;
+    if(has(gap)&&gap>0.000001){
+      attention=true;
+      text='인건비 목표보다 '+gap.toFixed(1)+'%p 높습니다. 피크 시간대별 인력 배치를 확인하세요.';
+    }else if(has(index)&&index<1){
+      attention=true;
+      text='전년비 '+percent(index)+'입니다. 입점객·구매율 중 어느 지표가 달라졌는지 확인하세요.';
+    }else if(has(achieve)&&achieve<1){
+      attention=true;
+      text='주 목표 달성률 '+percent(achieve)+'입니다. 목표 차이가 큰 요일과 주력상품 판매를 확인하세요.';
+    }else if(previous&&ratio(row.actual,previous.actual)!==null&&row.actual<previous.actual){
+      attention=true;
+      text='직전 주보다 주 매출이 '+percent(1-row.actual/previous.actual)+' 줄었습니다. 행사와 영업일 차이를 확인하세요.';
+    }else if(has(achieve))text='주 목표 달성률 '+percent(achieve)+'입니다. 이번 주에 효과가 있었던 실행을 확인하세요.';
+    else if(has(index))text='전년비 '+percent(index)+'입니다. 지난 라운딩의 개선 효과를 확인하세요.';
+    else if(has(row.actual))text='주 매출 '+Number(row.actual).toLocaleString('ko-KR')+'원입니다. 주 목표나 전년 동주 매출을 입력하면 비교할 수 있습니다.';
+    else if(has(gap))text='인건비 예상 착지율 '+percent(row.forecast)+'입니다. 목표 범위에서 마감하는지 확인하세요.';
+    else text='비교할 수치가 더 필요합니다.';
+    return {attention,text:row.comment||text,manual:!!row.comment};
+  }
+  function priorityList(arr,t){
+    const rank={'기한 초과':0,'긴급':1,'임박':2,'기한 미설정':3,'정상':4};
+    return arr.filter(r=>open(r,t)).slice().sort((a,b)=>rank[alert('actions',a,t)]-rank[alert('actions',b,t)] || (a.due||'9999').localeCompare(b.due||'9999') || a.id.localeCompare(b.id));
+  }
+  function periodDue(c,p){
+    if(c==='주간')return plus(p,6);
+    if(c==='월간'){const month=new Date(p+'T00:00:00Z');month.setUTCMonth(month.getUTCMonth()+1,0);return month.toISOString().slice(0,10);}
+    return p;
+  }
+  function normalize(kind,fields){
+    const sc=schema[kind] || fail('알 수 없는 데이터 유형입니다.');
+    const writable=sc.keys.filter(k=>!sc.fixed.includes(k)).concat(sc.extra);
+    const out={};
+    Object.keys(fields||{}).forEach(k=>{
+      if(!writable.includes(k))fail('수정할 수 없는 항목입니다 ('+k+').');
+      const v=fields[k];
+      if(numbers[kind].includes(k)){
+        if(!has(v)){out[k]='';return;}
+        const n=Number(v);
+        if(typeof v==='boolean'||!Number.isFinite(n)||n<0||n>1e15)fail('수치 범위를 확인해 주세요.');
+        if(['target','actual','prior'].includes(k) && !Number.isSafeInteger(n))fail('매출은 원 단위 정수로 입력해 주세요.');
+        if(['labor','forecast'].includes(k)&&n>1)fail('인건비율은 0~100% 범위로 입력해 주세요.');
+        out[k]=n;return;
+      }
+      if(v!==null && !['string','number'].includes(typeof v))fail('입력 형식을 확인해 주세요.');
+      const str=String(v==null?'':v).trim();
+      if(str.length>2400)fail('한 항목은 2,400자까지 입력할 수 있습니다.');
+      if(dates[kind].includes(k) && str && !dateOK(str))fail('날짜를 연-월-일 형식으로 입력해 주세요.');
+      if(['url','file','onenote','before','after'].includes(k)&&str&&!safeURL(str))fail('링크는 유효한 https 주소로 입력해 주세요.');
+      out[k]=str;
+    });
+    return out;
+  }
+  function change(kind,old,fields,ctx){
+    const r=Object.assign({},old||{},normalize(kind,fields));
+    const t=ctx.today,intent=ctx.intent||'save', codes=ctx.codes;
+    function req(keys){keys.forEach(k=>{if(!has(r[k]))fail('필수 항목을 확인해 주세요 ('+(schema[kind].headers?.[schema[kind].keys.indexOf(k)]||({label:'링크명',url:'주소',result:'실행 결과',title:'제목'})[k]||k)+').');});}
+    function choice(k,list){if(r[k] && !list.includes(r[k]))fail('목록에 없는 값입니다 ('+r[k]+').');}
+    if(kind==='stores'){choice('type',options.type);r.updated=t;}
+    if(kind==='sales' && r.asof && r.asof.slice(0,7)!==r.month)fail('실적 기준일을 조회 월 안에서 선택해 주세요.');
+    if(['actions','cases','weeks','links'].includes(kind)){
+      req(['code']);const all=kind==='weeks'||kind==='links';
+      if(!codes.includes(r.code)&&!(all&&r.code==='ALL'))fail('담당 매장을 선택해 주세요.');
+    }
+    if(kind==='actions'){
+      if(old&&old.code!==r.code && ctx.linked)fail('연결 사례가 있는 과제는 매장을 유지해 주세요.');
+      req(['found','p','sub','problem','instruction','priority','status']);
+      choice('p',options.p);choice('priority',options.priority);choice('status',options.actionStatus);
+      const kept=old&&old.sub===r.sub&&old.p===r.p;
+      if(!kept&&!options.sub[r.p].includes(r.sub))fail('3P에 맞는 세부 분류를 선택해 주세요.');
+      const prev=old?.status||'미착수';
+      if(!old&&!['미착수','진행 중'].includes(r.status))fail('새 과제는 미착수 또는 진행 중으로 시작합니다.');
+      if(intent==='report'){
+        if(!old||!['미착수','진행 중',''].includes(prev))fail('완료 보고를 할 수 있는 상태인지 확인해 주세요.');
+        req(['result']);r.status='검증 대기';r.report=r.report||t;r.verified='';r.rework='';
+      }else if(intent==='verify'){
+        if(prev!=='검증 대기'&&!(prev==='검증 완료'&&!old?.verified))fail('점장 완료 보고 후 AM 검증을 진행해 주세요.');
+        req(['report','result','criterion']);r.status='검증 완료';r.verified=r.verified||t;r.rework='';
+      }else if(intent==='rework'){
+        if(!old||!['검증 대기','검증 완료'].includes(prev)||!ctx.reason?.trim())fail('재개선 대상과 사유를 확인해 주세요.');
+        r.status='진행 중';r.verified='';r.report='';r.rework=ctx.reason.trim().slice(0,1000);r.result='';
+      }else{
+        if(old&&r.status!==prev && !(['','미착수','진행 중'].includes(prev)&&['미착수','진행 중','취소'].includes(r.status) || prev==='검증 대기'&&r.status==='취소'))fail('완료 보고·AM 검증·재개선은 상세 화면의 전용 버튼을 이용해 주세요.');
+        if((r.report||'')!==(old?.report||'')||(r.verified||'')!==(old?.verified||'')||(r.rework||'')!==(old?.rework||''))fail('보고일과 검증일은 상태 처리 시 기록합니다.');
+      }
+      if(r.due&&r.due<r.found || r.report&&(r.report<r.found||r.report>t) || r.verified&&(r.verified<r.report||r.verified>t))fail('발견일·기한·보고일·검증일의 순서를 확인해 주세요.');
+    }
+    if(kind==='cases'){
+      req(['date','p','title','share']);choice('p',options.p);choice('share',options.share);choice('portable',options.portable);choice('star',['Y','']);
+      if(r.action && !ctx.actions.some(a=>a.id===r.action&&a.code===r.code))fail('동일 매장에 등록된 연결 과제를 선택해 주세요.');
+    }
+    if(kind==='weeks'){
+      req(['week','p','goal','plan','status','priority']);choice('status',options.planStatus);choice('priority',options.priority);choice('p',options.p.concat(['매출','인건비','기타']));
+      if(monday(r.week)!==r.week)fail('주 시작일은 월요일로 선택해 주세요.');
+    }
+    if(kind==='routines'){
+      req(['cycle','task','status']);choice('cycle',options.cycle);choice('status',options.planStatus);
+      if(r.status==='완료')r.finished=r.finished||t;else r.finished='';
+      if(r.finished && r.finished>t)fail('완료일을 오늘까지의 날짜로 입력해 주세요.');
+    }
+    if(kind==='links'){req(['label','url','category']);choice('category',options.category);}
+    return r;
+  }
+  function summary(db,w,t){
+    const end=plus(w,6), next=plus(w,7);
+    const inWeek=d=>d&&w<=d&&d<=end;
+    const verifiedById=new Map();
+    for(const rec of db.events||[]){
+      if(rec.intent!=='verify'||!inWeek(rec.event?.verified))continue;
+      const a=db.actions.find(x=>x.id===rec.id);
+      if(a)verifiedById.set(a.id,Object.assign({},a,{result:rec.event.result||a.result}));
+    }
+    db.actions.filter(a=>inWeek(a.verified)&&alert('actions',a,t)==='검증 완료').forEach(a=>verifiedById.set(a.id,a));
+    const verified=Array.from(verifiedById.values());
+    const opened=db.actions.filter(a=>open(a,t)&&(!a.found||a.found<=end));
+    const plans=db.weeks.filter(r=>r.week===w);
+    const carry=opened.filter(a=>a.due&&a.due<=end);
+    const planCarry=plans.filter(r=>!['완료','취소'].includes(r.status));
+    const names=Object.fromEntries(db.stores.map(s=>[s.code,s.name]));
+    function line(a){return (names[a.code]||'전체')+' · '+(a.title||a.problem||a.plan||a.id);}
+    return ['CL 주간 업무 보고  |  '+w+' ~ '+end,'AM2 부산·울산  ·  추장헌','',
+      '금주 AM 검증 완료 '+verified.length+'건',...verified.map(a=>'• '+line(a)+(a.result?' / '+a.result:'')),
+      '미완료 '+opened.length+'건 · 기한 초과 '+opened.filter(a=>a.due&&a.due<t).length+'건 (조회일 '+t+' 현재)',
+      '차주 이월 대상 '+carry.length+'건 · 미완료 주간계획 '+planCarry.length+'건',...carry.map(a=>'• '+line(a)),...planCarry.map(a=>'• [주간계획] '+line(a)),
+      '', '주요 개선 성과', ...db.cases.filter(c=>inWeek(c.improved||c.date)).map(c=>'• '+line(c)+(c.result?' / '+c.result:'')+(c.metric?' / '+c.metric+' '+(c.beforeValue||'—')+' → '+(c.afterValue||'—'):'')),
+      ...plans.filter(p=>p.outcome).map(p=>'• '+p.outcome),'','차주 확인사항',...plans.filter(p=>p.review).map(p=>'• '+p.review),...db.actions.filter(a=>a.follow>=next&&a.follow<=plus(next,6)).map(a=>'• '+a.follow+' '+line(a))].join('\n');
+  }
+  return {schema,roster,templates,options,dates,numbers,has,dateOK,plus,monday,period,periodDue,safeURL,driveID,alert,open,ratio,rates,weighted,priorityList,change,summary,weekFields,weekHeaders,weekRecord,weekBatch,weekInsight};
+}
+
+const AM = AMModel_(); const APP_MODE = 'preview';</script>
+<script>
+const Demo = (()=>{
+  let storage=null, volatile=null, memory=false;
+  const day=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  function seed(){
+    const sales=[];for(let n=1;n<=12;n++)for(const s of AM.roster){
+      const month='2027-'+String(n).padStart(2,'0');sales.push({id:month+'|'+s.code,month,code:s.code,_v:'0'});
+    }
+    return {stores:AM.roster.map(s=>({...s,id:s.code,_v:'0'})),sales,actions:[],cases:[],weeks:[],links:[],events:[],routines:AM.templates.map(r=>({...r,_v:'0'})),periods:{},requests:{},photos:{},through:AM.plus(day(),-1),routineStart:day(),defaultMonth:'2027-01',bookURL:'',mode:'preview'};
+  }
+  function routineTick(d){
+    const t=day();let curr=AM.plus(d.through,1);
+    while(curr<=t){
+      for(const template of AM.templates){
+        const root=d.routines.find(r=>r.id===template.id);
+        if(!root||!['일간','주간','월간'].includes(root.cycle))continue;
+        const p=AM.period(root.cycle,curr),key=root.id+'|'+root.cycle+'|'+p;
+        if(d.periods[key])continue;
+        const due=AM.periodDue(root.cycle,p);
+        if(root.due&&due<root.due)continue;
+        let r;
+        if(root.due&&AM.period(root.cycle,root.due)===p)r=root;
+        else if(!root.due&&!root.finished&&root.status!=='취소'){r=root;Object.assign(r,{due,status:r.status||'미착수',_v:String(Number(r._v)+1)});}
+        else {const id=nextID('routines',d);r={id,cycle:root.cycle,task:root.task,target:root.target,due,status:'미착수',_v:'1'};d.routines.push(r);}
+        d.periods[key]=r.id;
+      }
+      d.through=curr;curr=AM.plus(curr,1);
+    }
+    d.today=t;
+  }
+  function nextID(k,d){
+    const pref={actions:'AM2',weeks:'W',cases:'CASE',routines:'R',links:'LINK'}[k];
+    const cap={actions:300,cases:150,weeks:200}[k];if(cap&&d[k].length>=cap)throw Error('원본 예약 행을 모두 사용했습니다.');
+    let n=1;while(d[k].some(r=>r.id===pref+'-'+String(n).padStart(4,'0')))n++;return pref+'-'+String(n).padStart(4,'0');
+  }
+  function open(){
+    if(storage)return storage;
+    storage=new Promise(resolve=>{try{const r=indexedDB.open('am-workspace-2027-preview-1',1);r.onupgradeneeded=()=>r.result.createObjectStore('workspace');r.onsuccess=()=>resolve(r.result);r.onerror=()=>{memory=true;resolve(null);};}catch(e){memory=true;resolve(null);}});return storage;
+  }
+  async function transaction(fn, needsWrite=()=>true){
+    const db=await open();
+    return WorkspaceAccess.transaction(db,seed,fn,needsWrite);
+  }
+  function exportState(d){routineTick(d);const {photos,periods,requests,...out}=d;return {...structuredClone(out),weeklyEnabled:true,weeklySales:structuredClone(d.weeklySales||[]),weeklyError:'',memory};}
+  function save(d,rq,signature){
+    routineTick(d);
+    if(d.requests[rq.token]){if(d.requests[rq.token].signature!==signature)throw Error('같은 요청 번호로 입력 내용이 변경되었습니다.');return {id:d.requests[rq.token].id};}
+    if(rq.kind==='weeklySales'){
+      const existing=d.weeklySales||[];
+      const updates=AM.weekBatch(rq.week,rq.entries,existing);
+      const byId=new Map(existing.map(r=>[r.id,r]));
+      updates.forEach(r=>{r._v=String(Number(byId.get(r.id)?._v||0)+1);byId.set(r.id,r);});
+      d.weeklySales=Array.from(byId.values());
+      d.requests[rq.token]={id:rq.week,signature};
+      return {week:rq.week,count:updates.length};
+    }
+    const {kind:k,intent}=rq;const old=d[k].find(r=>r.id===rq.id);
+    if(rq.id&&!old||old&&old._v!==rq.version)throw Error('다른 창에서 수정한 기록입니다. 새로고침해 주세요.');
+    let id=old?.id||nextID(k,d);
+    if(intent==='delete'){if(k!=='links'||!old)throw Error('삭제할 링크를 확인해 주세요.');d.links=d.links.filter(r=>r.id!==id);}
+    else{
+      const ctx={today:d.today,intent,reason:rq.reason,codes:d.stores.map(s=>s.code),actions:d.actions,linked:d.cases.some(c=>c.action===id)};
+      const r=AM.change(k,old,rq.fields,ctx);r.id=id;
+      if(!old&&k==='actions'&&d.actions.some(a=>a.code===r.code&&a.found===r.found&&a.problem===r.problem&&a.instruction===r.instruction))throw Error('동일 과제가 이미 등록되어 있습니다.');
+      if(k==='links'&&d.links.some(a=>a.id!==id&&a.code===r.code&&a.url===r.url))throw Error('같은 주소가 이미 등록되어 있습니다.');
+      if(k==='cases')for(const side of ['before','after']){
+        if(rq.photos?.[side]){const url='https://drive.google.com/file/d/DEMO-'+id+'-'+side+'/view';r[side]=url;d.photos[id+side]=rq.photos[side];}
+        else if(r[side]!==old?.[side]){if(r[side]&&!AM.driveID(r[side]))throw Error('비공개 Drive 이미지 주소를 입력해 주세요.');delete d.photos[id+side];}
+      }
+      if(k==='actions')d.events.push({id,kind:k,at:new Date().toISOString(),intent,event:{from:old?.status||'',to:r.status,reason:rq.reason||'',previousReport:old?.report||'',previousVerified:old?.verified||'',previousResult:intent==='rework'?old?.result||'':'',report:r.report||'',verified:r.verified||'',result:r.result||''}});
+      r._v=String(Number(old?._v||0)+1);if(old)d[k][d[k].indexOf(old)]=r;else d[k].push(r);
+    }
+    // Do not retain a second copy of image bytes in the request ledger.
+    d.requests[rq.token]={id,signature};return {id};
+  }
+  return {read:()=>transaction(exportState,d=>d.through!==day()||d.today!==day()),save:async rq=>{const bytes=new TextEncoder().encode(JSON.stringify(rq));const hash=crypto.subtle?await crypto.subtle.digest('SHA-256',bytes):null;const signature=hash?Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join(''):JSON.stringify(rq);return transaction(d=>save(d,rq,signature));},photo:async(id,side)=>{const x=await transaction(d=>d.photos[id+side],()=>false);if(!x)throw Error('사진이 없습니다.');if(x.startsWith('/api/')){const r=await fetch(x);if(!r.ok)throw Error('사진 접근 권한을 확인해 주세요.');const blob=await r.blob();return new Promise(resolve=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.readAsDataURL(blob);});}return x;},reset:()=>transaction(d=>{Object.keys(d).forEach(k=>delete d[k]);Object.assign(d,seed());})};
+})();
+</script>
+
+<script>
+'use strict';
+const names={home:'HOME',store:'STORE',sales:'SALES',action:'ACTION',gallery:'GALLERY',weekly:'WEEKLY',links:'LINKS'};
+const paths={
+ home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
+ store:'M3 9 5 4h14l2 5 M3 9h18v2a3 3 0 0 1-5 2 3 3 0 0 1-4 0 3 3 0 0 1-4 0 3 3 0 0 1-5-2z M5 14v6h14v-6 M9 20v-5h5v5',
+ sales:'M3 3v17h18 M7 16v-4 M12 16V8 M17 16V5',
+ action:'M9 4H6a2 2 0 0 0-2 2v14h16V6a2 2 0 0 0-2-2h-3 M9 3h6v4H9z M8 13l3 3 5-6',
+ gallery:'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 5 M15 9h.01',
+ weekly:'M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18 M7 15h3 M14 15h3',
+ links:'M10 14l4-4 M8 15l-1 1a3.5 3.5 0 0 1-5-5l4-4a3.5 3.5 0 0 1 5 0 M16 9l1-1a3.5 3.5 0 0 1 5 5l-4 4a3.5 3.5 0 0 1-5 0',
+ refresh:'M20 7v5h-5 M4 17v-5h5 M5 9a7.5 7.5 0 0 1 12-4l3 3 M4 16l3 3a7.5 7.5 0 0 0 12-4',
+ settings:'M9 3h6l1 3 3 1 2 4-2 2 1 3-3 3-3-1-2 3-4-1-1-3-3-1-1-4 2-2-1-3 3-2z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+ clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2',
+ check:'M12 3l8 3v5c0 5-3 8-8 11-5-3-8-6-8-11V6z M8 12l3 3 5-6',
+ plus:'M12 5v14 M5 12h14',camera:'M3 7h4l2-3h6l2 3h4v13H3z M15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+ arrow:'m9 5 7 7-7 7',close:'m6 6 12 12 M18 6 6 18',copy:'M8 8h12v13H8z M16 8V3H3v13h5',
+ edit:'m4 16-1 5 5-1L20 8l-4-4z M13 7l4 4',note:'M5 3h14v18H5z M8 8h8 M8 12h8 M8 16h5',
+ flag:'M5 21V4 M5 5c5-4 9 4 15 0v9c-6 4-10-4-15 0',trash:'M3 6h18 M6 6l1 14h10l1-14 M9 6V3h6v3',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12 M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0'
+};
+const $=sel=>document.querySelector(sel);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=(name,cl='')=>'<svg class="ic '+cl+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[name]||paths.note)+'"/></svg>';
+const num=n=>AM.has(n)?Number(n).toLocaleString('ko-KR'):'미입력';
+const pct=(v,empty='미입력')=>AM.has(v)?(Number(v)*100).toFixed(1)+'%':empty;
+const gap=v=>AM.has(v)?(v>0?'+':'')+Number(v).toFixed(1)+'%p':'미입력';
+const dateText=s=>s?esc(s.replace(/-/g,'. ')):'미입력';
+const money=v=>AM.has(v)?num(v)+'원':'미입력';
+const btn=(label,op,icon='',a={},cl='')=>'<button type="button" class="btn '+cl+'" data-do="'+op+'" '+Object.entries(a).map(([k,v])=>'data-'+k+'="'+esc(v)+'"').join(' ')+'>'+(icon?ic(icon):'')+esc(label)+'</button>';
+const link=(url,label)=>AM.safeURL(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'';
+const empty=(head,sub='',icon='action')=>'<div class="empty"><span class="tile">'+ic(icon)+'</span><strong>'+esc(head)+'</strong>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>';
+const section=(title,body,right='',cls='')=>'<section class="panel '+cls+'"><div class="section-head"><h2>'+esc(title)+'</h2>'+right+'</div>'+body+'</section>';
+const head=(title,sub,buttons='')=>'<div class="page-head"><div><h1>'+esc(title)+'</h1><p class="context">'+esc(sub)+'</p></div><div class="buttons">'+buttons+'</div></div>';
+const pill=s=>{if(!s)return '';const cl=['검증 완료','완료','정상'].includes(s)?'good':['기한 초과','긴급'].includes(s)?'bad':['임박','기한 미설정','검증 대기','재개선'].includes(s)?'warn':['진행 중','우수 사례'].includes(s)?'blue':'';return '<span class="pill '+cl+'">'+esc(s)+'</span>';};
+const kv=(label,html)=>'<div class="kv"><small>'+esc(label)+'</small><div>'+(html||'<span class="emptyval">미입력</span>')+'</div></div>';
+const metric=(label,value,unit,desc,icon,color='')=>'<div class="metric"><div class="met-top"><span class="tile '+color+'">'+ic(icon)+'</span>'+esc(label)+'</div><div class="met-value '+color+'">'+esc(value)+'<small>'+esc(unit)+'</small></div><p>'+esc(desc)+'</p></div>';
+const table=(headers,rows)=>'<div class="twrap" tabindex="0" role="region" aria-label="'+esc(headers.slice(0,3).join(' · '))+'"><table><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const optionHTML=(vs,cur)=>vs.map(v=>{const key=Array.isArray(v)?v[0]:v,lab=Array.isArray(v)?v[1]:v;return '<option value="'+esc(key)+'" '+(key===cur?'selected':'')+'>'+esc(lab)+'</option>';}).join('');
+const selectFilter=(key,label,vs,value)=>'<label><span>'+esc(label)+'</span><select data-filter="'+key+'">'+optionHTML(vs,value)+'</select></label>';
+const inputFilter=(key,label,type,value,cls='')=>'<label class="'+cls+'"><span>'+esc(label)+'</span><input type="'+type+'" data-filter="'+key+'" value="'+esc(value)+'"></label>';
+const all=(vals,label='전체')=>[['',label],...vals];
+let db=null,page='home',storeCode='MBL019',month='',region='',week='',lastSync='',photoCache=new Map(),pendingPhotos=new Map(),loading=false,formState=null,lastFocus=null,galleryObserver=null;
+let salesPeriod='month',salesWeek='';
+let f={actionStore:'',actionP:'',actionStatus:'',actionPriority:'',query:'',actionSort:'due',caseStore:'',caseP:'',from:'',to:'',best:'',salesSort:'original',chart:'achieve',trend:'MBL019',weekStore:'',routinePeriod:'current',linkStore:''};
+function storeName(code){return code==='ALL'?'전체':db?.stores.find(s=>s.code===code)?.name||code;}
+function storeOpts(){return db.stores.map(s=>[s.code,s.name]);}
+function sale(s,mo=month){return db.sales.find(r=>r.month===mo&&r.code===s)||{};}
+function selectedStores(){return db.stores.filter(s=>!region||s.region===region);}
+function record(kind,id){return db[kind]?.find(r=>r.id===id);}
+function actionsOf(code){return db.actions.filter(a=>!code||a.code===code);}
+function api(name,...args){
+  if(APP_MODE==='preview'){
+    if(name==='saveWeeklySales')return Demo.save({...args[0],kind:'weeklySales'});
+    const fn={getWorkspace:'read',saveRecord:'save',getPhoto:'photo'}[name];return Demo[fn](...args);
+  }
+  return new Promise((resolve,reject)=>{
+    if(!window.google?.script?.run){reject(Error('Apps Script 배포 주소에서 다시 열어 주세요.'));return;}
+    google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(Error(e.message||'서버 요청에 실패했습니다.')))[name](...args);
+  });
+}
+function message(s){$('#toast').textContent=s;clearTimeout(message.t);message.t=setTimeout(()=>$('#toast').textContent='',4000);}
+function failure(e){const m=e?.message||String(e);if($('#dialog').open){let box=$('#form-error')||$('#modal-error');if(box){box.textContent=m;box.scrollIntoView({block:'nearest'});return;}}message(m);}
+function dialog(title,body,foot=''){
+  const d=$('#dialog');if(!d.open){lastFocus=document.activeElement;d.showModal();}
+  $('#modal').innerHTML='<div class="modal-head"><h2 id="modal-title">'+esc(title)+'</h2><button type="button" class="close" aria-label="닫기" data-do="close">'+ic('close')+'</button></div><div class="modal-body"><div id="modal-error" role="alert" class="error"></div>'+body+'</div>'+(foot?'<div class="modal-foot">'+foot+'</div>':'');
+  d.scrollTop=0;hydratePhotos();
+}
+function closeDlg(){if(formState?.saving)return;$('#dialog').close();formState=null;lastFocus?.focus?.();}
+function safeRoute(hash){
+  const parts=String(hash||'').replace(/^#/,'').split('/');
+  page=Object.hasOwn(names,parts[0])?parts[0]:'home';
+  if(page==='sales')salesPeriod=parts[1]==='weekly'?'week':'month';
+  if(page==='store'&&db?.stores.some(s=>s.code===parts[1]))storeCode=parts[1];
+}
+function go(p,code){
+  if($('#dialog').open)closeDlg();
+  if(p==='store'&&code)storeCode=code;
+  const dest=p+(p==='store'?'/'+storeCode:'');
+  if(location.hash==='#'+dest){safeRoute(location.hash);render();}else location.hash=dest;
+  window.scrollTo(0,0);
+}
+function render(){
+  if(!db)return;
+  const renderers={home:homeView,store:storeView,sales:salesView,action:actionView,gallery:galleryView,weekly:weeklyView,links:linksView};
+  $('#nav').innerHTML=Object.entries(names).map(([k,v])=>'<button class="navitem" data-do="go" data-page="'+k+'" '+(page===k?'aria-current="page"':'')+'>'+ic(k)+v+'</button>').join('');
+  $('#main').innerHTML=renderers[page]();hydratePhotos();
+  $('#app-scope').textContent=APP_MODE==='preview'?'테스트 미리보기':'AM 전용';
+  $('#today').textContent=new Intl.DateTimeFormat('ko-KR',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Seoul',...(window.innerWidth<461?{}:{year:'numeric'})}).format(new Date(db.today+'T12:00:00+09:00'));
+  $('#mode').textContent=APP_MODE==='preview'?(db.memory?'미리보기 · 이 창에서만 테스트':'미리보기 · 이 기기에 테스트 저장'):'AM 전용 · Google Sheets 연결';
+}
+async function reload(show=false){
+  if(loading)return;loading=true;
+  const b=$('[data-do=refresh]');b.disabled=true;b.setAttribute('aria-busy','true');
+  try{
+    const d=await api('getWorkspace');db=d;photoCache.clear();pendingPhotos.clear();
+    if(!salesWeek)salesWeek=(d.weeklySales||[]).map(r=>r.week).sort().at(-1)||AM.monday(d.today);
+    if(!month){const current=d.today.slice(0,7);month=d.sales.some(r=>r.month===d.defaultMonth)?d.defaultMonth:d.sales.some(r=>r.month===current)?current:d.sales[0]?.month||'2027-01';week=AM.monday(d.today);}
+    lastSync=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'}).format(new Date());
+    safeRoute(location.hash);render();if(show)message('최신 데이터를 불러왔습니다.');
+    if(d.through&&d.routineStart&&d.through<d.today&&d.routineStart<=d.today)setTimeout(()=>reload(),500);
+  }catch(e){if(!db)$('#main').innerHTML=section('연결을 확인해 주세요','<p class="error">'+esc(e.message)+'</p>'+btn('다시 연결','refresh','refresh'));else throw e;}
+  finally{loading=false;b.disabled=false;b.removeAttribute('aria-busy');}
+}
+function openSettings(){
+  const mode=APP_MODE==='preview';
+  dialog('워크스페이스 설정','<div class="details-grid">'+kv('사용 모드',mode?'이 기기 테스트':'AM 본인 전용')+kv('시간대','서울 · KST')+kv('최근 새로고침',esc(lastSync))+kv('조회 기준일',esc(db?.today||''))+'</div><div class="notice">'+(mode?'이 미리보기에는 테스트 기록을 입력해 주세요. 업무용 시트 연결은 ZIP의 배포 안내에서 설정합니다.':'데이터는 지정한 Google 시트에 저장됩니다. 계정·사진 폴더 변경은 Apps Script의 프로젝트 설정에서 진행합니다.')+'</div>'+(db?.routineStart?'<p class="note">반복 루틴 시작일 '+esc(db.routineStart)+'</p>':'')+(mode?btn('이 기기의 테스트 기록 초기화','reset','','','danger'):link(db?.bookURL,'연결된 구글 시트 열기')));
+}
+function setFilter(k,v){
+  if(k==='month')month=v;
+  else if(k==='salesYear'||k==='salesMonth'){const yr=k==='salesYear'?v:month.slice(0,4),mo=k==='salesMonth'?v:month.slice(5);month=yr+'-'+mo;}
+  else if(k==='region')region=v;else if(k==='store'){go('store',v);return;}
+  else if(k==='week'){if(!AM.dateOK(v))return;week=AM.monday(v);}
+  else if(k==='salesWeek'){if(!AM.dateOK(v))return;salesWeek=AM.monday(v);}
+  else if(Object.hasOwn(f,k))f[k]=v;
+  render();
+}
+window.addEventListener('hashchange',()=>{safeRoute(location.hash);render();});
+document.addEventListener('DOMContentLoaded',()=>{for(const k of ['refresh','settings'])$('[data-do='+k+']').innerHTML=ic(k);reload().catch(failure);});
+document.addEventListener('input',e=>{if(e.target.dataset.filter==='query'){const pos=e.target.selectionStart;setFilter('query',e.target.value);const el=$('[data-filter=query]');el.focus();el.setSelectionRange(pos,pos);}});
+document.addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.filter&&t.dataset.filter!=='query')setFilter(t.dataset.filter,t.value);
+  if(t.dataset.check)toggleRoutine(t.dataset.check,t.checked).catch(failure);
+  if(t.closest('#entry-form'))formChange(t);
+});
+document.addEventListener('click',e=>{
+  const n=e.target.closest('[data-do]');if(!n)return;
+  const {do:op,kind,id,code,page:p,intent,side}=n.dataset;
+  const action=async()=>{
+    if(op==='go')go(p,code);
+    else if(op==='refresh')await reload(true);
+    else if(op==='settings')openSettings();
+    else if(op==='close')closeDlg();
+    else if(op==='new'||op==='edit')openForm(kind,id,code,n.dataset);
+    else if(op==='detail')details(kind,id);
+    else if(op==='workflow')openForm('actions',id,'',{intent});
+    else if(op==='caseFor')openForm('cases','',code,{action:id});
+    else if(op==='photo')await enlarge(id,side);
+    else if(op==='routine'){go('weekly');setTimeout(()=>$('#routines')?.scrollIntoView({behavior:'auto'}),85);}
+    else if(op==='checklist'){f.routinePeriod='current';go('weekly');setTimeout(()=>$('#routines')?.scrollIntoView(),85);}
+    else if(op==='copy')await copyReport();
+    else if(op==='remove')confirmLink(id);
+    else if(op==='deleteLink')await deleteLink(id);
+    else if(op==='reset')dialog('테스트 기록을 초기화할까요?','이 기기에 입력한 테스트 과제·사진·실적이 모두 삭제됩니다.',btn('돌아가기','settings')+btn('초기화','resetYes','','','danger'));
+    else if(op==='resetYes'&&APP_MODE==='preview'){await Demo.reset();closeDlg();await reload();message('테스트 기록을 초기화했습니다.');}
+    else if(op==='weekStep'){week=AM.plus(week,Number(n.dataset.n)*7);render();}
+  };action().catch(failure);
+});
+$('#dialog').addEventListener('cancel',e=>{if(formState?.saving)e.preventDefault();else formState=null;});
+</script>
+
+<script>
+const newTask=(code='')=>btn('개선과제 등록','new','plus',{kind:'actions',code},'primary');
+const newPhoto=(code='')=>btn('사진 등록','new','camera',{kind:'cases',code});
+const months=()=>[...new Set(db.sales.map(r=>r.month))].sort();
+const regionBar=()=>selectFilter('region','권역',[['','전체'],'부산','울산'],region);
+const monthBar=()=>selectFilter('month','조회 월',months().map(m=>[m,m.slice(0,4)+'년 '+Number(m.slice(5))+'월']),month);
+const groupStore=(code)=>btn(storeName(code),'go','',{page:'store',code},'text-btn');
+function taskRows(arr,no='등록된 과제가 없습니다.'){
+  if(!arr.length)return empty(no,'','action');
+  return arr.map(a=>'<button type="button" class="task-row" data-do="detail" data-kind="actions" data-id="'+esc(a.id)+'"><div><strong>'+esc(a.title||a.problem||a.id)+'</strong><small>'+esc(storeName(a.code))+' · '+esc(a.p||'3P 미입력')+' · '+esc(a.id)+' · 기한 '+esc(a.due||'미설정')+'</small></div><div class="tags">'+pill(a.priority)+pill(a.status||'상태 미입력')+(a.rework?pill('재개선'):'')+pill(AM.alert('actions',a,db.today))+'</div></button>').join('');
+}
+function homeView(){
+  const a=db.actions,t=db.today,prior=AM.priorityList(a,t),complete=a.filter(x=>AM.alert('actions',x,t)==='검증 완료').length,den=a.filter(x=>x.status!=='취소').length;
+  const metrics=metric('담당 매장',db.stores.length,'개점','울산 5개점 · 부산 6개점','store','blue')+metric('미완료 과제',prior.length,'건','검증 대기 '+a.filter(r=>r.status==='검증 대기').length+'건 포함','action','orange')+metric('기한 초과',prior.filter(x=>AM.alert('actions',x,t)==='기한 초과').length,'건','완료기한이 지난 미검증 과제','clock','red')+metric('검증 완료율',den?Math.round(complete/den*1000)/10:'—',den?'%':'','검증 완료 '+complete+'건 / 취소 제외 '+den+'건','check','green');
+  const cards=db.stores.map(s=>{
+    const r=AM.rates(sale(s.code));return '<button type="button" class="store-card" data-do="go" data-page="store" data-code="'+esc(s.code)+'"><span class="store-title"><span class="tile">'+ic('store')+'</span><strong>'+esc(s.name)+'</strong><span class="store-code">'+esc(s.region)+' · '+esc(s.code)+'</span>'+ic('arrow','chev')+'</span><span class="store-meta"><span>달성률 <b>'+pct(r.achieve,'—')+'</b></span><span>전년비 <b>'+pct(r.index,'—')+'</b></span></span></button>';
+  }).join('');
+  const rows=selectedStores().map(s=>{const y=sale(s.code),r=AM.rates(y),un=prior.filter(x=>x.code===s.code);return [groupStore(s.code),pct(r.achieve),pct(r.index),pct(y.forecast),num(un.length),num(un.filter(x=>x.due&&x.due<t).length)];});
+  return head('종합 업무 현황','부산·울산 권역  /  추장헌 AM',newPhoto()+newTask())+'<div class="metrics">'+metrics+'</div><div class="home-top">'+section('우선 확인할 업무',prior.length?taskRows(prior.slice(0,4)):empty('먼저 확인할 과제가 없습니다.','개선과제를 등록하면 기한과 우선순위에 따라 표시됩니다.','action'),btn('전체 보기','go','',{page:'action'},'text-btn'))+section('빠른 실행','<div class="quick-grid">'+btn('개선과제 등록','new','plus',{kind:'actions'},'quick')+btn('사진 등록','new','camera',{kind:'cases'},'quick')+btn('주간 업무 등록','new','weekly',{kind:'weeks'},'quick')+btn('업무 루틴 확인','checklist','check',{},'quick')+'</div>')+'</div>'+
+    weeklyHomePanel()+section('담당 매장 바로가기','<div class="store-grid">'+cards+'</div>','<span class="micro">'+esc(month)+' 기준 · 11개점</span>')+
+    section('11개 매장 종합 현황','<div class="filterbar">'+monthBar()+regionBar()+'</div>'+table(['매장명','매출 달성률','전년비 지수','인건비 예상 착지율','미완료 과제','기한 초과'],rows));
+}
+function storeView(){
+  const s=record('stores',storeCode)||db.stores[0],code=s.code,y=sale(code),r=AM.rates(y),a=actionsOf(code),cases=db.cases.filter(c=>c.code===code);
+  const grid=Object.entries({매장명:s.name,매장코드:code,권역:s.region,점장:s.manager,'매장 유형':s.type,'면적(평)':s.area,'상권 특성':s.market,'주요 고객층':s.audience,'인력 현황':s.staff,'주요 특이사항':s.note,'최근 라운딩 일자':s.round,'최종수정일':s.updated}).map(([k,v])=>kv(k,esc(v))).join('');
+  const pCards=AM.options.p.map(p=>{
+    const rows=a.filter(x=>x.p===p),active=rows.filter(x=>AM.open(x,db.today));
+    return '<div class="pbox"><h3>'+p+'</h3><p class="subline">미착수 '+rows.filter(x=>!x.status||x.status==='미착수').length+' · 진행 중 '+rows.filter(x=>x.status==='진행 중').length+' · 검증 대기 '+rows.filter(x=>x.status==='검증 대기').length+'</p><div class="tags">'+pill('검증 완료 '+rows.filter(x=>AM.alert('actions',x,db.today)==='검증 완료').length)+pill('기한 초과 '+active.filter(x=>x.due&&x.due<db.today).length)+'</div><div class="subline">'+(rows.length?rows.slice(-3).reverse().map(x=>btn(x.title||x.problem||x.id,'detail','',{kind:'actions',id:x.id},'text-btn')).join(''):'등록된 개선사항이 없습니다.')+'</div></div>';
+  }).join('');
+  const follow=a.filter(x=>x.follow&&x.status!=='취소').sort((a,b)=>a.follow.localeCompare(b.follow));
+  const oneLink=db.links.find(l=>l.code===code&&l.category==='OneNote');
+  const related=db.links.filter(l=>(l.code===code||l.code==='ALL')&&(s.onenote||l!==oneLink));
+  return head(s.name,s.region+' 권역  /  '+code,newPhoto(code)+newTask(code))+'<div class="filterbar">'+selectFilter('store','담당 매장',storeOpts(),code)+monthBar()+'</div>'+
+    section('핵심 운영 지표','<div class="details-grid">'+[['월 목표매출',money(y.target)],['누계매출',money(y.actual)],['매출 달성률',pct(r.achieve)],['전년비 지수',pct(r.index)],['인건비 목표율',pct(y.labor)],['예상 착지율',pct(y.forecast)],['실적 기준일',dateText(y.asof)],['최근 라운딩',dateText(s.round)]].map(x=>kv(x[0],x[1])).join('')+'</div>',btn('실적 수정','edit','edit',{kind:'sales',id:y.id||''}))+
+    weeklyStorePanel(code)+section('3P 개선 현황','<div class="pgrid">'+pCards+'</div>')+section('다음 라운딩 확인',follow.length?follow.map(x=>'<div class="rowbtn"><div><strong>'+esc(x.follow)+' · '+esc(x.title||x.problem)+'</strong><small>'+esc(x.criterion||'검증 기준 미입력')+'</small></div>'+btn('과제 보기','detail','',{kind:'actions',id:x.id})+'</div>').join(''):empty('후속 확인일이 지정된 과제가 없습니다.','','weekly'))+
+    section('매장 기본정보','<div class="details-grid">'+grid+'</div>',btn('기본정보 수정','edit','edit',{kind:'stores',id:code}))+
+    section('매장 개선 이력',taskRows(a.slice().sort((a,b)=>(b.found||'').localeCompare(a.found||''))))+
+    section('개선 전후 사진',caseCards(cases),newPhoto(code))+section('매장 업무 링크','<div class="inline">'+(link(s.onenote||oneLink?.url,'OneNote 업무수첩')||btn('OneNote 링크 등록','edit','links',{kind:'stores',id:code}))+ (link(s.file,'매장 업무파일')||'')+related.map(l=>link(l.url,l.label)).join('')+'</div>',btn('링크 등록','new','plus',{kind:'links',code}));
+}
+function salesView(){
+  if(salesPeriod==='week')return weeklySalesView();
+  const stores=selectedStores(),data=stores.map(s=>({...sale(s.code),code:s.code,label:s.name,...AM.rates(sale(s.code))}));
+  if(f.salesSort==='name')data.sort((a,b)=>a.label.localeCompare(b.label,'ko'));
+  if(['achieve','index','gap'].includes(f.salesSort))data.sort((a,b)=>!AM.has(a[f.salesSort])?(!AM.has(b[f.salesSort])?0:1):!AM.has(b[f.salesSort])?-1:f.salesSort==='gap'?b.gap-a.gap:a[f.salesSort]-b[f.salesSort]);
+  const y=AM.weighted(data,'target'),last=AM.weighted(data,'prior'),entered=data.filter(r=>AM.has(r.actual)),sum=entered.reduce((a,r)=>a+r.actual,0);
+  const year=month.slice(0,4),years=[...new Set(months().map(m=>m.slice(0,4)))],monthValues=months().filter(m=>m.startsWith(year)).map(m=>[m.slice(5),Number(m.slice(5))+'월']);
+  const filters=selectFilter('salesYear','연도',years,year)+selectFilter('salesMonth','월',monthValues,month.slice(5))+regionBar()+selectFilter('salesSort','정렬',[['original','원본 순서'],['name','매장명순'],['achieve','달성률 낮은순'],['index','전년비 낮은순'],['gap','인건비 초과순']],f.salesSort);
+  const colored=(v,flag)=>'<span class="'+(flag?'hot':'')+'">'+v+'</span>';
+  const rows=data.map(r=>[groupStore(r.code),money(r.target),money(r.actual),money(r.prior),colored(pct(r.achieve),AM.has(r.achieve)&&r.achieve<1),pct(r.index),pct(r.labor),pct(r.forecast),colored(gap(r.gap),r.gap>0),dateText(r.asof),btn('입력·수정','edit','edit',{kind:'sales',id:r.id},'text-btn')]);
+  const chartKey=f.chart,chartopts=[['achieve','매출 달성률'],['index','전년비 지수'],['forecast','인건비 예상 착지율']];
+  const vals=data.filter(r=>AM.has(r[chartKey])),max=Math.max(chartKey==='forecast'?.01:1,...vals.map(r=>r[chartKey]));
+  const bar=(label,v,hot=false)=>'<div class="chart-row"><span>'+esc(label)+'</span><div class="bar-track"><span class="bar-val '+(hot?'warn':'')+'" style="width:'+Math.max(0,Math.min(100,100*(v||0)/max))+'%"></span></div><b>'+pct(v,'—')+'</b></div>';
+  const trendStore=stores.some(s=>s.code===f.trend)?f.trend:stores[0]?.code||'';
+  const trend=db.sales.filter(r=>r.code===trendStore&&r.month.startsWith(year)).map(r=>{const q=AM.rates(r);return [esc(r.month),money(r.actual),pct(q.achieve),pct(q.index),pct(r.forecast),gap(q.gap)];});
+  return head('매출 및 인건비','월별 핵심 수치 · 전년 동기간 기준')+salesPeriodBar()+'<div class="filterbar">'+filters+'</div><div class="metrics">'+metric('누계매출',entered.length?num(sum):'—',entered.length?'원':'','실적 입력 '+entered.length+' / '+data.length+'개점','sales','blue')+metric('전체 달성률',pct(y.value,'—'),'','실적·목표 동시 입력 '+y.n+'개점','flag','blue')+metric('전체 전년비',pct(last.value,'—'),'','실적·전년 동시 입력 '+last.n+'개점','sales','green')+metric('인건비 목표 초과',data.filter(r=>r.gap>0).length,'개점','목표·착지 입력 '+data.filter(r=>AM.has(r.gap)).length+'개점','clock','orange')+'</div>'+
+    section('매장별 실적 비교','<p class="note">전년비 지수 100%는 전년 동일, 90%는 10% 역신장입니다. 착지 차이는 예상 착지율에서 목표율을 뺀 %p입니다.</p>'+table(['매장','월 목표매출','누계매출','전년 동기간','달성률','전년비 지수','인건비 목표율','예상 착지율','착지 차이','기준일','수정'],rows))+
+    '<div class="two">'+section('매장별 비교 그래프','<div class="filterbar">'+selectFilter('chart','비교 지표',chartopts,chartKey)+'</div>'+(vals.length?data.map(r=>bar(r.label,r[chartKey],chartKey==='forecast'?r.gap>0:AM.has(r[chartKey])&&r[chartKey]<1)).join(''):empty('비교할 수치가 아직 없습니다.','위 표의 입력·수정에서 월간 실적을 등록해 주세요.','sales')))+section('매장별 월간 추이','<div class="filterbar">'+selectFilter('trend','매장',stores.map(s=>[s.code,s.name]),trendStore)+'</div>'+table(['월','누계매출','달성률','전년비','착지율','차이'],trend))+'</div>';
+}
+function actionView(){
+  let list=db.actions.filter(a=>(!f.actionStore||a.code===f.actionStore)&&(!f.actionP||a.p===f.actionP)&&(!f.actionStatus||(f.actionStatus==='재개선'?!!a.rework:a.status===f.actionStatus))&&(!f.actionPriority||a.priority===f.actionPriority)&&(!f.query||[a.id,a.title,a.problem,a.instruction,a.owner,a.result,storeName(a.code)].join(' ').toLowerCase().includes(f.query.toLowerCase())));
+  list.sort((a,b)=>f.actionSort==='recent'?(b.found||'').localeCompare(a.found||''):(a.due||'9999').localeCompare(b.due||'9999'));
+  const filters=selectFilter('actionStore','매장',all(storeOpts()),f.actionStore)+selectFilter('actionP','3P',all(AM.options.p),f.actionP)+selectFilter('actionStatus','진행 상태',all(AM.options.actionStatus.concat('재개선')),f.actionStatus)+selectFilter('actionPriority','우선순위',all(AM.options.priority),f.actionPriority)+selectFilter('actionSort','정렬',[['due','완료기한순'],['recent','최근 발견순']],f.actionSort)+inputFilter('query','키워드 검색','search',f.query,'wide');
+  return head('3P 개선과제','발견 → 실행 → 검증 → 개선',newTask(f.actionStore))+section('개선과제 목록','<div class="filterbar">'+filters+'</div>'+taskRows(list,db.actions.length?'조건에 맞는 과제가 없습니다.':'등록된 개선과제가 없습니다.'),'<span class="count">'+list.length+'건</span>');
+}
+function photoPair(c){
+  return '<div class="photo-pair">'+['before','after'].map(side=>'<div class="photo"><strong>'+side.toUpperCase()+'</strong>'+(c[side]?'<button class="frame" type="button" data-do="photo" data-id="'+esc(c.id)+'" data-side="'+side+'" aria-label="'+esc(c.title)+' '+(side==='before'?'개선 전':'개선 후')+' 사진 확대"><span class="micro" data-thumb="'+esc(c.id)+'" data-side="'+side+'">사진 불러오기</span></button>':'<div class="frame"><small>사진 미등록</small></div>')+'</div>').join('')+'</div>';
+}
+function caseCards(a){if(!a.length)return empty('등록된 개선사례가 없습니다.','라운딩 사진과 실행 결과를 함께 기록해 주세요.','gallery');
+  return '<div class="case-grid">'+a.map(c=>'<article class="case-card"><div class="tags">'+pill(c.p)+(c.star==='Y'?pill('우수 사례'):'')+'</div><h3>'+esc(c.title)+'</h3><p class="micro">'+esc(storeName(c.code))+' · '+esc(c.improved||c.date||'일자 미입력')+'</p>'+photoPair(c)+btn('사례 상세','detail','eye',{kind:'cases',id:c.id},'soft')+'</article>').join('')+'</div>';
+}
+function galleryView(){
+  const rows=db.cases.filter(c=>{const d=c.improved||c.date;return (!f.caseStore||f.caseStore===c.code)&&(!f.caseP||f.caseP===c.p)&&(!f.best||c.star==='Y')&&(!f.from||d>=f.from)&&(!f.to||d<=f.to);}).sort((a,b)=>(b.improved||b.date||'').localeCompare(a.improved||a.date||''));
+  return head('개선 사례 아카이브','매장별 개선 전후 사진과 성과',newPhoto(f.caseStore))+section('개선사례','<div class="filterbar">'+selectFilter('caseStore','매장',all(storeOpts()),f.caseStore)+selectFilter('caseP','3P',all(AM.options.p),f.caseP)+inputFilter('from','시작일','date',f.from)+inputFilter('to','종료일','date',f.to)+selectFilter('best','사례 구분',[['','전체'],['Y','우수 사례']],f.best)+'</div>'+caseCards(rows),'<span class="count">'+rows.length+'건</span>');
+}
+function weeklyView(){
+  const selected=db.weeks.filter(r=>r.week===week&&(!f.weekStore||r.code===f.weekStore)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+  const groups=['People','Product','Place','매출','인건비','기타'].map(p=>{const rows=selected.filter(r=>r.p===p);return rows.length?'<h3 class="group-title">'+esc(p)+'</h3>'+rows.map(r=>'<button class="rowbtn" data-do="edit" data-kind="weeks" data-id="'+esc(r.id)+'"><div><strong>'+esc(r.goal)+'</strong><small>'+esc(storeName(r.code))+' · '+esc(r.plan)+' · 기한 '+esc(r.due||'미설정')+'</small></div><div class="tags">'+pill(r.status)+pill(AM.alert('weeks',r,db.today))+'</div></button>').join(''):'';}).join('');
+  const routine=db.routines.filter(r=>{
+    if(f.routinePeriod==='all')return true;
+    if(f.routinePeriod==='over')return AM.alert('routines',r,db.today)==='기한 초과';
+    if(!r.due)return true;
+    if(r.cycle==='월간')return r.due.slice(0,7)===db.today.slice(0,7);
+    if(r.cycle==='주간')return AM.monday(r.due)===AM.monday(db.today);
+    return r.due===db.today;
+  }).sort((a,b)=>(b.due||'').localeCompare(a.due||''));
+  const body=AM.options.cycle.map(c=>{let rows=routine.filter(r=>r.cycle===c);return rows.length?'<h3 class="group-title">'+c+'</h3>'+rows.map(r=>'<div class="routine-row"><label><input type="checkbox" data-check="'+esc(r.id)+'" '+(r.status==='완료'&&r.finished?'checked':'')+'><span>'+esc(r.task)+'<br><small>'+esc(r.target||'전체')+' · 예정 '+esc(r.due||'미설정')+(r.finished?' · 완료 '+esc(r.finished):'')+'</small></span></label><div class="tags">'+pill(AM.alert('routines',r,db.today))+btn('수정','edit','',{kind:'routines',id:r.id},'text-btn')+'</div></div>').join(''):'';}).join('');
+  return head('주간 업무계획 및 루틴','주간 실행계획 · 반복 업무 · CL 보고',weekNav('선택 주차 실적',week)+btn('주간 업무 등록','new','plus',{kind:'weeks'},'primary'))+
+    section('주간 운영계획','<div class="filterbar">'+inputFilter('week','조회 주간 (월요일)','date',week)+selectFilter('weekStore','집중 매장',all([['ALL','전체 공통'],...storeOpts()]),f.weekStore)+btn('이전 주','weekStep','',{n:-1})+btn('다음 주','weekStep','',{n:1})+'</div>'+(groups||empty('이 주에 등록된 계획이 없습니다.','금주 목표와 실행할 일을 등록해 주세요.','weekly')))+
+    '<div id="routines">'+section('업무 루틴','<div class="filterbar">'+selectFilter('routinePeriod','조회 기간',[['current','현재 일·주·월'],['over','기한 초과'],['all','전체 이력']],f.routinePeriod)+'</div>'+(body||empty('조회할 루틴이 없습니다.','','check')),btn('수시 업무 추가','new','plus',{kind:'routines'}))+'</div>'+
+    section('CL 주간 업무 요약','<p class="note">검증·성과는 선택 주간, 미완료·이월 대상은 현재 입력된 상태를 기준으로 집계합니다.</p><textarea id="cl-report" class="report" readonly aria-label="CL 주간 업무 요약">'+esc(AM.summary(db,week,db.today))+'</textarea>',btn('보고 내용 복사','copy','copy'));
+}
+function linksView(){
+  const rows=db.links.filter(l=>!f.linkStore||l.code===f.linkStore);
+  const native=[];if(db.bookURL&&!f.linkStore)native.push([db.bookURL,'AM 통합관리 구글 시트','전체','']);
+  db.stores.filter(s=>!f.linkStore||s.code===f.linkStore).forEach(s=>{if(s.onenote)native.push([s.onenote,'OneNote 업무수첩',s.name,s.code]);if(s.file)native.push([s.file,'매장 업무파일',s.name,s.code]);});
+  return head('업무 바로가기','WWS · MWS · 라운딩 이력 · OneNote',btn('링크 추가','new','plus',{kind:'links',code:f.linkStore||'ALL'},'primary'))+
+    section('등록된 업무 링크','<div class="filterbar">'+selectFilter('linkStore','대상 매장',all([['ALL','전체 공통'],...storeOpts()]),f.linkStore)+'</div>'+(rows.length?'<div class="links-grid">'+rows.map(l=>'<article class="link-card"><div class="tags">'+pill(l.category)+'<small>'+esc(storeName(l.code))+'</small></div><h3>'+link(l.url,l.label)+'</h3><p class="subline">'+esc(l.note)+'</p><div class="link-footer">'+btn('수정','edit','edit',{kind:'links',id:l.id},'text-btn')+btn('삭제','remove','trash',{id:l.id},'text-btn danger')+'</div></article>').join('')+'</div>':empty('등록된 업무 링크가 없습니다.','기존 업무파일의 주소를 등록하면 여기서 바로 열 수 있습니다.','links')))+
+    section('시트에서 연결한 바로가기',native.length?table(['바로가기','매장','원본'],native.map(n=>[link(n[0],n[1]),esc(n[2]),n[3]?btn('매장정보 수정','edit','',{kind:'stores',id:n[3]},'text-btn'):'시스템 설정'])):empty('연결된 원본 링크가 없습니다.','STORE에서 입력한 OneNote와 매장 업무파일이 표시됩니다.','links'));
+}
+async function photoData(id,side){
+  const k=id+':'+side;if(photoCache.has(k))return photoCache.get(k);
+  if(!pendingPhotos.has(k))pendingPhotos.set(k,api('getPhoto',id,side).then(v=>{if(typeof v!=='string'||!/^data:image\/(?:jpeg|png|webp);base64,/.test(v))throw Error('사진 형식을 확인해 주세요.');photoCache.set(k,v);return v;}).finally(()=>pendingPhotos.delete(k)));
+  return pendingPhotos.get(k);
+}
+function hydratePhotos(){
+  if(!db)return;if(galleryObserver)galleryObserver.disconnect();
+  async function load(el){try{const src=await photoData(el.dataset.thumb,el.dataset.side);if(el.isConnected){const im=new Image();im.alt=(el.dataset.side==='before'?'개선 전':'개선 후')+' 사진';im.src=src;el.replaceWith(im);}}catch(e){el.textContent='사진 확인';}}
+  const items=document.querySelectorAll('[data-thumb]');
+  if(typeof IntersectionObserver==='undefined'){items.forEach(load);return;}
+  galleryObserver=new IntersectionObserver(es=>es.filter(e=>e.isIntersecting).forEach(e=>{galleryObserver.unobserve(e.target);load(e.target);}),{rootMargin:'100px'});items.forEach(el=>galleryObserver.observe(el));
+}
+async function enlarge(id,side){
+  const r=record('cases',id);if(!r)return;
+  dialog(r.title+' · '+(side==='before'?'개선 전':'개선 후'),'<p class="loading">사진을 불러오는 중입니다…</p>');
+  const current=$('.modal-body');
+  try{const src=await photoData(id,side);if(!current.isConnected)return;current.innerHTML='<img class="big-photo" alt="'+esc(r.title)+'" src="'+src+'">';}catch(e){if(current.isConnected){const allowed=e.message.includes('[PRIVATE_ORIGINAL]');current.innerHTML='<p class="note">'+esc(e.message.replace('[PRIVATE_ORIGINAL]',''))+'</p>'+(allowed?link(r[side],'비공개 원본 열기'):'');}}
+}
+async function copyReport(){const area=$('#cl-report');try{await navigator.clipboard.writeText(area.value);message('CL 보고 내용을 복사했습니다.');}catch(e){area.focus();area.select();if(document.execCommand('copy'))message('CL 보고 내용을 복사했습니다.');else message('보고 내용이 선택되었습니다. 복사 메뉴를 눌러 주세요.');}}
+</script>
+
+<script>
+const labels={code:'매장',p:'3P 분류',sub:'세부 분류',title:'제목',found:'발견일',problem:'문제점',instruction:'개선 지시사항',owner:'담당자',priority:'우선순위',due:'완료기한',status:'진행 상태',criterion:'검증 기준',result:'개선 결과',follow:'후속 확인일',file:'업무자료 링크',report:'점장 완료보고일',verified:'AM 검증일',reason:'재개선 사유',manager:'점장명',type:'매장 유형',market:'상권 특성',area:'면적(평)',staff:'인력 현황',note:'메모',audience:'주요 고객층',round:'최근 라운딩 일자',onenote:'OneNote 페이지 링크',asof:'실적 기준일',target:'월 목표매출(원)',actual:'누계매출(원)',prior:'전년 동기간 매출(원)',labor:'인건비 목표율(%)',forecast:'예상 착지율(%)',action:'연결 개선과제',date:'등록일',improved:'개선일자',before:'개선 전 사진 링크',after:'개선 후 사진 링크',execution:'실행 내용',metric:'성과 지표',beforeValue:'개선 전 수치',afterValue:'개선 후 수치',evidence:'측정 기간·근거',transfer:'타점 적용 포인트',portable:'타점 적용 가능 여부',share:'공유 상태',star:'우수 개선사례',week:'주 시작일(월요일)',goal:'금주 핵심 목표',plan:'주요 업무·실행 계획',review:'차주 확인사항',outcome:'실행 결과',cycle:'주기',task:'업무',finished:'완료일',label:'링크 이름',category:'분류',url:'업무 주소'};
+const kinds={stores:'매장 기본정보',sales:'매출·인건비',actions:'개선과제',cases:'개선사례',weeks:'주간 업무',routines:'업무 루틴',links:'업무 링크'};
+const workflowTitles={report:'점장 완료 보고',verify:'AM 검증 완료',rework:'재개선 지시'};
+function formControl(key,v,o={}){
+  const label=o.label||labels[key]||key, required=o.required?' required':'',attrs=' name="'+key+'"'+required;
+  let control;
+  if(o.options){let opts=o.options;if(v!==''&&AM.has(v)&&!opts.some(x=>(Array.isArray(x)?x[0]:x)===v))opts=opts.concat([[v,v]]);control='<select'+attrs+'>'+optionHTML(opts,v??'')+'</select>';}
+  else if(o.type==='textarea')control='<textarea'+attrs+' maxlength="2400" '+(o.placeholder?'placeholder="'+esc(o.placeholder)+'"':'')+'>'+esc(v)+'</textarea>';
+  else if(o.type==='checkbox')control='<input type="checkbox"'+attrs+' value="Y" '+(v==='Y'?'checked':'')+'>';
+  else control='<input'+attrs+' type="'+(o.type||'text')+'" value="'+esc(v)+'" '+(o.type==='number'?'step="'+(o.step||'any')+'" min="0" '+(o.max?'max="'+o.max+'"':''):'maxlength="2400"')+' '+(o.placeholder?'placeholder="'+esc(o.placeholder)+'"':'')+'>';
+  return '<label class="'+(o.full?'span2':'')+'"><span>'+esc(label)+(o.required?' <b aria-hidden="true">*</b>':'')+'</span>'+control+'</label>';
+}
+function openForm(kind,id,code,opts={}){
+  const old=id?record(kind,id):null;if(id&&!old)throw Error('항목을 찾을 수 없습니다.');
+  const intent=opts.intent||'save',t=db.today;
+  const defaults={actions:{code:code||'',p:'People',sub:'CS',priority:'중',status:'미착수',found:t},cases:{code:code||'',p:'People',date:t,share:'비공개',action:opts.action||''},weeks:{code:code||'ALL',p:'People',priority:'중',status:'미착수',week},routines:{cycle:'수시',target:'전체',status:'미착수',due:t},links:{code:code||'ALL',category:'기타'},stores:{},sales:{}};
+  const r={...(defaults[kind]||{}),...(old||{})};
+  if(kind==='cases'&&opts.action){const a=record('actions',opts.action);if(a){r.p=a.p;r.code=a.code;}}
+  if(intent==='report')r.report=r.report||t;if(intent==='verify')r.verified=r.verified||t;
+  formState={kind,id:old?.id||'',version:old?._v||'',intent,token:token(),photos:{},busy:0,saving:false};
+  const fld=(k,o={})=>formControl(k,r[k],o),req=(k,o={})=>fld(k,{required:true,...o}),sel=(k,vs,required=false,label)=>fld(k,{options:vs,required,label}),long=(k,required=false,o={})=>fld(k,{type:'textarea',full:true,required,...o}),date=(k,required=false,label)=>fld(k,{type:'date',required,label}),url=(k,label)=>fld(k,{type:'url',full:true,placeholder:'https://',label});
+  const store=(allOK=false)=>sel('code',[[allOK?'ALL':'',allOK?'전체 공통':'매장 선택'],...storeOpts()],true);
+  let fields='',more='',info='';
+  if(kind==='actions'&&intent!=='save'){
+    info=esc(storeName(old.code)+' · '+(old.title||old.problem));
+    if(intent==='report')fields=long('result',true)+date('report',true);
+    if(intent==='verify')fields='<div class="span2 notice">점장 보고 '+esc(old.report||'미입력')+' · '+esc(old.result||'실행 결과 미입력')+'</div>'+long('criterion',true)+long('result',true)+date('verified',true)+date('follow');
+    if(intent==='rework')fields=long('reason',true)+date('due')+long('instruction',true);
+  }else if(kind==='actions'){
+    fields=store()+sel('p',AM.options.p,true)+sel('sub',AM.options.sub[r.p]||AM.options.sub.People,true)+sel('priority',AM.options.priority,true)+fld('title',{full:true,label:'과제명 (생략 시 문제점 표시)'})+long('problem',true)+long('instruction',true)+date('due')+fld('owner');
+    const states=!old?['미착수','진행 중']:['미착수','진행 중',''].includes(old.status||'')?['미착수','진행 중','취소']:[old.status,...(old.status==='검증 대기'?['취소']:[])];
+    more=date('found',true)+sel('status',states,true)+long('criterion')+date('follow')+url('file','관련 사진·자료 링크');
+  }else if(kind==='stores'){
+    info=esc(storeName(id)+' · '+id);fields=fld('manager')+sel('type',all(AM.options.type,'선택'),false)+fld('area',{type:'number'})+date('round')+fld('market')+fld('audience')+long('staff')+long('note',false,{label:'주요 특이사항'})+url('onenote')+url('file','매장 업무파일 링크');
+  }else if(kind==='sales'){
+    info=esc(r.month+' · '+storeName(r.code))+'<br>금액은 원, 인건비율은 14.1처럼 입력해 주세요. 비워 두면 미입력으로 저장됩니다.';
+    fields=date('asof')+['target','actual','prior'].map(k=>fld(k,{type:'number',step:'1'})).join('')+['labor','forecast'].map(k=>formControl(k,AM.has(r[k])?Math.round(r[k]*1e8)/1e6:'',{type:'number',step:'any',max:'100'})).join('')+long('note')+url('file','WWS·MWS 등 원본 링크');
+  }else if(kind==='cases'){
+    const ref=record('actions',r.action);
+    fields=store()+sel('p',AM.options.p,true)+sel('action',all(db.actions.filter(a=>a.code===r.code).map(a=>[a.id,a.id+' · '+(a.title||a.problem)]),'연결 없음'))+date('date',true)+req('title',{full:true,label:'개선 제목'})+date('improved')+sel('share',AM.options.share,true)+['before','after'].map(side=>'<div class="filebox"><label><span>'+ (side==='before'?'개선 전 사진':'개선 후 사진')+'</span><input type="file" accept="image/*" data-file="'+side+'"></label><span class="micro" id="file-'+side+'">'+(r[side]?'기존 사진 연결됨':'카메라 또는 사진·파일 선택')+'</span></div>').join('')+long('execution')+long('result',false,{placeholder:ref?.result||'연결 과제의 결과를 함께 조회합니다.'});
+    more=url('before')+url('after')+long('problem',false,{placeholder:ref?.problem||'연결 과제의 문제점을 함께 조회합니다.'})+fld('metric')+fld('evidence')+fld('beforeValue')+fld('afterValue')+sel('portable',all(AM.options.portable,'선택'))+fld('star',{type:'checkbox'})+long('transfer');
+  }else if(kind==='weeks'){
+    fields=date('week',true)+store(true)+sel('p',AM.options.p.concat(['매출','인건비','기타']),true)+req('goal')+long('plan',true)+fld('owner')+date('due')+sel('priority',AM.options.priority,true)+sel('status',AM.options.planStatus,true)+long('outcome')+long('review');
+  }else if(kind==='routines'){
+    info=old?'이 기간의 완료일과 진행 상태를 기록합니다.':'수시 업무는 이 기간에 한 번 등록됩니다. 자동 반복 기준은 원본의 기본 루틴 8개입니다.';
+    fields=(old?sel('cycle',AM.options.cycle,true):sel('cycle',['수시'],true))+req('task',{full:true})+fld('target',{label:'대상'})+date('due',false,'예정일')+sel('status',AM.options.planStatus,true)+date('finished')+long('note',false,{label:'확인 내용·링크'});
+  }else if(kind==='links'){fields=req('label',{full:true})+sel('category',AM.options.category,true)+store(true)+req('url',{type:'url',full:true,placeholder:'https://'})+long('note');}
+  const title=workflowTitles[intent]||kinds[kind]+' '+(id?'수정':'등록');
+  dialog(title,(info?'<p class="notice">'+info+'</p>':'')+'<form id="entry-form"><div id="form-error" role="alert" class="error"></div><div class="form-grid">'+fields+'</div>'+(more?'<details '+(id?'open':'')+'><summary>추가 항목</summary><div class="form-grid">'+more+'</div></details>':'')+'</form>',btn('닫기','close')+'<button type="submit" form="entry-form" class="primary" id="save-btn">'+esc(workflowTitles[intent]||'저장')+'</button>');
+}
+function token(){return typeof crypto?.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint32Array(3))).join('-');}
+function formChange(t){
+  const form=t.form||$('#entry-form');if(!form||!formState)return;
+  if(formState.kind==='actions'&&t.name==='p')form.elements.sub.innerHTML=optionHTML(AM.options.sub[t.value],'');
+  if(formState.kind==='cases'&&t.name==='code')form.elements.action.innerHTML=optionHTML(all(db.actions.filter(a=>a.code===t.value).map(a=>[a.id,a.id+' · '+(a.title||a.problem)]),'연결 없음'),'');
+  if(formState.kind==='cases'&&t.name==='action'){const a=record('actions',t.value);if(a){form.elements.p.value=a.p;form.elements.result.placeholder=a.result||'';form.elements.problem.placeholder=a.problem||'';}}
+  if(t.dataset.file)prepareFile(t,formState).catch(failure);
+}
+async function prepareFile(input,state){
+  const side=input.dataset.file,file=input.files?.[0],note=$('#file-'+side);delete state.photos[side];
+  if(!file){note.textContent='사진 선택 취소';return;}
+  state.busy++;$('#save-btn').disabled=true;note.textContent='사진을 준비 중입니다…';
+  let url;
+  try{
+    if(file.size>35*1024*1024)throw Error('35MB 이하의 이미지를 선택해 주세요.');
+    url=URL.createObjectURL(file);const img=new Image();img.src=url;await img.decode();
+    let scale=Math.min(1,1800/Math.max(img.width,img.height));const canvas=document.createElement('canvas');
+    let out;
+    do{
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0,canvas.width,canvas.height);
+      out=canvas.toDataURL('image/jpeg',.84);scale*=.75;
+    }while(out.length>2650000&&canvas.width>200);
+    if(!out.startsWith('data:image/jpeg;')||out.length>2650000)throw Error('이미지 용량을 줄인 뒤 다시 선택해 주세요.');
+    if(formState!==state)return;state.photos[side]=out;note.innerHTML='<img class="photo-review" alt="선택한 사진" src="'+out+'"> '+esc(file.name)+' · 선택 완료';
+  }catch(e){input.value='';note.textContent='사진 선택 실패';throw Error('사진을 열 수 없습니다. JPEG 또는 PNG로 다시 선택해 주세요.');}
+  finally{if(url)URL.revokeObjectURL(url);state.busy--;if(formState===state)$('#save-btn').disabled=!!state.busy;}
+}
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='entry-form')return;e.preventDefault();const s=formState;if(!s||s.saving||s.busy)return;
+  const values=Object.fromEntries(new FormData(e.target));if(e.target.elements.star)values.star=e.target.elements.star.checked?'Y':'';
+  const reason=values.reason||'';delete values.reason;
+  if(s.kind==='sales')for(const k of ['labor','forecast'])if(AM.has(values[k]))values[k]=Number(values[k])/100;
+  const rq={token:s.token,kind:s.kind,id:s.id,version:s.version,intent:s.intent,fields:values,reason};
+  if(Object.keys(s.photos).length)rq.photos=s.photos;
+  if(s.lastBody&&s.lastBody!==JSON.stringify({...rq,token:''}))rq.token=s.token=token();
+  s.lastBody=JSON.stringify({...rq,token:''});
+  s.saving=true;const save=$('#save-btn');save.disabled=true;save.textContent='저장 중…';$('#form-error').textContent='';
+  try{
+    const ack=await api('saveRecord',rq);s.saving=false;closeDlg();
+    try{await reload();}catch(err){message('저장은 완료되었습니다. 새로고침하여 확인해 주세요.');return;}
+    message('저장했습니다 · '+ack.id);
+    if(s.kind==='actions'||s.kind==='cases')details(s.kind,ack.id);
+  }catch(err){failure(err);}
+  finally{s.saving=false;if(save.isConnected){save.disabled=false;save.textContent=workflowTitles[s.intent]||'저장';}}
+});
+function details(kind,id){
+  const r=record(kind,id);if(!r)throw Error('기록을 찾을 수 없습니다.');
+  formState=null;
+  if(kind==='actions'){
+    const e=db.events.filter(x=>x.id===id).slice().reverse(),related=db.cases.filter(c=>c.action===id);
+    const history=db.actions.filter(a=>a.id!==id&&a.code===r.code&&a.p===r.p&&a.sub===r.sub);
+    const actions=btn('과제 수정','edit','edit',{kind,id})+(r.status==='진행 중'||r.status==='미착수'||!r.status?btn('점장 완료 보고','workflow','action',{id,intent:'report'},'primary'):'')+
+      (r.status==='검증 대기'||(r.status==='검증 완료'&&!r.verified)?btn('AM 검증 완료','workflow','check',{id,intent:'verify'},'primary'):'')+
+      (['검증 대기','검증 완료'].includes(r.status)?btn('재개선 지시','workflow','refresh',{id,intent:'rework'}):'');
+    const label=' <span class="micro">'+esc(r.id)+' · '+esc(storeName(r.code))+'</span>';
+    dialog(r.title||r.problem||id,label+'<div class="tags">'+pill(r.p)+pill(r.sub)+pill(r.status)+pill(r.priority)+pill(AM.alert('actions',r,db.today))+(r.rework?pill('재개선'):'')+'</div><div class="details-grid">'+['found','due','owner','report','verified','follow'].map(k=>kv(labels[k],esc(r[k]))).join('')+'</div>'+['problem','instruction','criterion','result','rework'].map(k=>kv(labels[k]||'재개선 사유',esc(r[k]))).join('')+(r.file?kv('자료 링크',link(r.file,'등록된 자료 열기')):'')+'<details open><summary>연결된 개선 전후 사진 ('+related.length+')</summary>'+btn('이 과제에 사진 등록','caseFor','camera',{id,code:r.code})+(related.length?caseCards(related):'')+'</details><details><summary>동일 매장·분류의 다른 과제 ('+history.length+')</summary>'+taskRows(history)+'</details><details><summary>웹 처리 이력 ('+e.length+')</summary>'+e.map(x=>'<p class="note">'+esc(new Intl.DateTimeFormat('ko-KR',{dateStyle:'short',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(x.at)))+' · '+esc(workflowTitles[x.intent]||'저장')+' · '+esc(x.event.from||'신규')+' → '+esc(x.event.to)+(x.event.reason?' · '+esc(x.event.reason):'')+(x.event.previousVerified?' · 이전 검증 '+esc(x.event.previousVerified):'')+(x.event.previousResult?' · 이전 결과 '+esc(x.event.previousResult):'')+'</p>').join('')+'</details>',actions);
+  }else if(kind==='cases'){
+    const a=record('actions',r.action);
+    dialog(r.title,'<div class="tags">'+pill(r.p)+pill(r.share)+(r.star==='Y'?pill('우수 사례'):'')+'</div><p class="subline">'+esc(storeName(r.code))+' · '+esc(r.improved||r.date)+' · '+esc(r.id)+'</p>'+photoPair(r)+'<div class="details-grid">'+[['개선 전 문제점',r.problem||a?.problem],['실행 내용',r.execution],['개선 결과',r.result||a?.result],['정량 지표',r.metric],['개선 전 수치',r.beforeValue],['개선 후 수치',r.afterValue],['측정 기간·근거',r.evidence],['타점 적용',r.portable],['타점 적용 포인트',r.transfer],['등록일',r.date]].map(x=>kv(x[0],esc(x[1]))).join('')+'</div>'+(a?btn('연결 과제 '+a.id,'detail','links',{kind:'actions',id:a.id},'text-btn'):''),btn('사례 수정','edit','edit',{kind,id},'primary'));
+  }
+}
+async function toggleRoutine(id,checked){
+  const r=record('routines',id);const el=document.querySelector('[data-check="'+CSS.escape(id)+'"]');el.disabled=true;
+  try{await api('saveRecord',{token:token(),kind:'routines',id,version:r._v,intent:'save',fields:{status:checked?'완료':'미착수',finished:checked?db.today:''}});await reload();message(checked?'루틴 완료일을 기록했습니다.':'루틴 완료 체크를 해제했습니다.');}
+  catch(e){el.checked=!checked;throw e;}finally{el.disabled=false;}
+}
+function confirmLink(id){const r=record('links',id);dialog('업무 링크를 삭제할까요?','<p>'+esc(r.label)+'</p>',btn('닫기','close')+btn('링크 삭제','deleteLink','trash',{id},'danger'));}
+async function deleteLink(id){const r=record('links',id);await api('saveRecord',{token:token(),kind:'links',id,version:r._v,intent:'delete',fields:{}});closeDlg();await reload();message('링크를 삭제했습니다.');}
+</script>
+
+<script>
+function weekNav(label,w=''){
+  return btn(label,'weeklyView','weekly',{week:w},'text-btn');
+}
+function salesPeriodBar(){
+  return '<div class="period-tabs" role="group" aria-label="실적 조회 기간">'+
+    [['month','월 누계'],['week','주차별 실적']].map(([k,title])=>
+      '<button type="button" data-do="periodTab" data-period="'+k+'" aria-pressed="'+(salesPeriod===k)+'">'+title+'</button>').join('')+'</div>';
+}
+function weekRange(w){return w+' ~ '+AM.plus(w,6).slice(5);}
+function weeklyRows(){return db.weeklySales||[];}
+function weeklyDates(){return [...new Set(weeklyRows().map(r=>r.week))].sort().reverse();}
+function weekComment(r){
+  const prev=weeklyRows().find(x=>x.code===r.code&&x.week===AM.plus(r.week,-7));
+  return AM.weekInsight(r,prev);
+}
+function weekEvidence(r){
+  const v=AM.rates(r),pieces=[];
+  if(AM.has(r.actual))pieces.push('주 실적 '+money(r.actual));
+  if(AM.has(v.achieve))pieces.push('달성률 '+pct(v.achieve));
+  if(AM.has(v.index))pieces.push('전년비 '+pct(v.index));
+  if(AM.has(v.gap))pieces.push('인건비 차이 '+gap(v.gap));
+  return pieces.join(' · ')||'비교 수치 미입력';
+}
+function weeklyHomePanel(){
+  const latest=weeklyDates()[0];
+  if(!latest)return section('라운딩 전 주간 확인',db.weeklyError?'<p class="error">'+esc(db.weeklyError)+'</p>':'<p class="note">주간 실적을 등록하면 매장별 수치와 이번 라운딩에서 확인할 내용이 표시됩니다.</p>',weekNav('주차별 실적'));
+  const rows=weeklyRows().filter(r=>r.week===latest).map(r=>({r,signal:weekComment(r)}));
+  rows.sort((a,b)=>Number(b.signal.attention)-Number(a.signal.attention)||Number(b.signal.manual)-Number(a.signal.manual)||
+    db.stores.findIndex(s=>s.code===a.r.code)-db.stores.findIndex(s=>s.code===b.r.code));
+  const body=rows.slice(0,3).map(({r,signal})=>'<div class="week-focus"><div>'+groupStore(r.code)+
+    (signal.attention?'<span class="week-flag">수치 확인</span>':'')+'</div><p>'+esc(signal.text)+'</p><small>'+esc(weekEvidence(r))+'</small></div>').join('');
+  return section('라운딩 전 주간 확인','<p class="note">최근 입력 주간 '+esc(weekRange(latest))+' · '+rows.length+'개점 입력</p>'+body,weekNav('전체 주간 실적',latest));
+}
+function weeklyStorePanel(code){
+  const rows=weeklyRows().filter(r=>r.code===code).sort((a,b)=>b.week.localeCompare(a.week));
+  if(!rows.length)return section('주차별 실적과 코멘트','<p class="note">'+esc(db.weeklyError||'이 매장의 주간 실적이 아직 없습니다.')+'</p>',weekNav('주차별 실적'));
+  return section('주차별 실적과 코멘트',table(['주간 (월~일)','주 실적','주 목표 달성률','전년비 지수','한 줄 코멘트'],rows.map(r=>{
+    const v=AM.rates(r);return [weekNav(weekRange(r.week),r.week),money(r.actual),pct(v.achieve),pct(v.index),weeklyCommentCell(r)];
+  })),weekNav('매장 비교',rows[0].week));
+}
+function weeklyCommentCell(r){
+  const signal=weekComment(r);
+  return '<div class="week-comment"><small>'+(signal.manual?'입력 코멘트':'수치 기준 제안')+'</small>'+esc(signal.text)+'</div>';
+}
+function weeklySalesView(){
+  const title=head('주차별 매장 실적','월요일부터 일요일까지의 주간 실적과 라운딩 확인사항')+salesPeriodBar();
+  if(db.weeklyError)return title+section('주차 실적 시트 확인','<p class="error">'+esc(db.weeklyError)+'</p>',btn('새로고침','refresh','refresh'));
+  if(!db.weeklyEnabled)return title+section('주차 기록 시작','<p>연결된 Google 시트에 <b>AM_주차실적</b> 탭을 추가하면 매장별 기록을 주마다 보관할 수 있습니다.</p>',btn('주차 기록 시작','enableWeekly','plus',{},'primary'));
+  const dates=weeklyDates(),stores=selectedStores(),rows=weeklyRows().filter(r=>r.week===salesWeek&&stores.some(s=>s.code===r.code));
+  const byCode=new Map(rows.map(r=>[r.code,r]));
+  const stat=(label,value)=>'<small class="week-stat-label">'+label+'</small>'+value;
+  const picker='<div class="filterbar">'+inputFilter('salesWeek','조회할 주간','date',salesWeek)+
+    (dates.length?selectFilter('salesWeek','저장된 주차',[...new Set([salesWeek,...dates])].sort().reverse().map(w=>[w,weekRange(w)]),salesWeek):'')+regionBar()+'</div>';
+  const output=stores.map(s=>{
+    const r=byCode.get(s.code),v=AM.rates(r||{});
+    return [groupStore(s.code),stat('주 목표',money(r?.target)),stat('주 실적',money(r?.actual)),stat('전년 동주',money(r?.prior)),stat('주 달성률',pct(v.achieve)),stat('전년비 지수',pct(v.index)),stat('인건비 차이',gap(v.gap)),
+      r?weeklyCommentCell(r):'<span class="emptyval">미입력</span>',btn(r?'수정':'입력','weekEdit','edit',{code:s.code},'text-btn')];
+  });
+  const sub=esc(weekRange(salesWeek))+' · '+stores.length+'개점 중 '+rows.length+'개점 기록';
+  return title+section('매장별 주간 비교',picker+'<p class="note">'+sub+' · 금액은 원 단위, 전년비 100%는 전년과 동일합니다.</p>'+
+    '<div class="week-compare">'+table(['매장','주 목표','주 실적','전년 동주','주 달성률','전년비 지수','인건비 착지 차이','한 줄 코멘트','기록'],output)+'</div>',
+    btn('표 붙여넣기','weekPaste','copy',{},'primary'));
+}
+function openWeeklyEntry(code){
+  const r=weeklyRows().find(x=>x.week===salesWeek&&x.code===code);
+  formState={kind:'weekEntry',code,week:salesWeek,version:r?._v||'',token:token(),saving:false};
+  const fields=AM.weekFields.map((k,i)=>{
+    const percent=k==='labor'||k==='forecast';let value=r?.[k]??'';
+    if(percent&&AM.has(value))value=Number((value*100).toFixed(6));
+    if(k==='comment')return '<label class="span2"><span>한 줄 코멘트</span><input name="comment" maxlength="300" value="'+esc(value)+'" placeholder="라운딩에서 확인할 내용"></label>';
+    return formControl(k,value,{label:AM.weekHeaders[i+2]+(percent?' (%)':''),type:'number',step:percent?'any':'1',max:percent?'100':undefined});
+  }).join('');
+  dialog(storeName(code)+' · 주간 실적','<p class="note">'+esc(weekRange(salesWeek))+' · 인건비는 이 주에 확인한 월 목표율과 예상 착지율입니다.</p>'+
+    '<form id="weekly-entry"><div class="form-grid">'+fields+'</div><p class="note">코멘트를 비워 두면 입력된 수치로 확인사항을 제안합니다.</p></form>',
+    btn('닫기','close')+'<button type="submit" form="weekly-entry" class="primary" id="week-save">저장</button>');
+}
+function weekTemplate(w){
+  return [AM.weekHeaders.join('\t'),...db.stores.map(s=>[w,s.code,'','','','','',''].join('\t'))].join('\n');
+}
+function openWeekPaste(reopen=false){
+  if(!reopen)formState={kind:'weekPaste',week:salesWeek,token:token(),saving:false,raw:''};
+  const state=formState;
+  dialog('주간 실적 표 붙여넣기','<p class="note">'+esc(weekRange(state.week))+' · 엑셀에서 복사한 셀이나 채팅에서 받은 탭 구분 표를 붙여넣으세요. 빈칸은 기존 값을 유지합니다.</p>'+
+    '<label class="week-paste-label" for="week-paste">붙여넣을 표</label><textarea class="report" id="week-paste" placeholder="매장코드&#9;주 실적(원)&#9;한 줄 코멘트">'+esc(state.raw)+'</textarea>'+
+    '<details class="week-help"><summary>입력 열과 빈 양식</summary><p>첫 행에 열 제목을 넣으면 매장코드(또는 매장명)와 필요한 열만 보낼 수 있습니다. 인건비율은 14.5%처럼 입력하세요. 금액은 해당 주간 원 단위입니다.</p>'+
+    '<textarea class="report" readonly id="week-template" aria-label="11개점 빈 양식">'+esc(weekTemplate(state.week))+'</textarea>'+btn('빈 양식 복사','weekTemplate','copy')+'</details>',
+    btn('닫기','close')+btn('입력 내용 확인','weekInspect','check',{},'primary'));
+}
+function parseWeekPaste(input,w){
+  if(input.length>40000)throw Error('한 주의 11개점 자료만 붙여넣어 주세요.');
+  const lines=input.replace(/^\uFEFF/,'').split(/\r\n|\r|\n/).filter(line=>line.trim());
+  if(!lines.length)throw Error('표를 붙여넣어 주세요.');
+  const keys=['week','code',...AM.weekFields];
+  const columns=new Map(AM.weekHeaders.map((h,i)=>[h,keys[i]]));columns.set('매장명','code');
+  const first=lines[0].split('\t').map(x=>x.trim());
+  const header=first.some(h=>columns.has(h));let layout;
+  if(header){
+    layout=first.map(h=>columns.get(h));
+    if(layout.includes(undefined)||!layout.includes('code')||new Set(layout).size!==layout.length)throw Error('열 제목을 확인해 주세요. 빈 양식과 같은 제목을 사용하고 매장코드나 매장명 중 하나를 포함해 주세요.');
+    lines.shift();
+  }else layout=first.length===keys.length?keys:keys.slice(1);
+  const entries=[];
+  for(const [i,line] of lines.entries()){
+    try{
+      const cells=line.split('\t').map(v=>v.trim());
+      if(cells.length>layout.length||(!header&&cells.length!==layout.length))throw Error('열 개수와 탭 구분을 확인해 주세요.');
+      const data=Object.fromEntries(layout.map((k,j)=>[k,cells[j]||'']));
+      if(data.week&&data.week!==w)throw Error('선택한 주 시작일 '+w+'와 일치해야 합니다.');
+      const store=db.stores.find(s=>s.code===data.code||s.name===data.code);
+      if(!store)throw Error('담당 매장명 또는 코드를 확인해 주세요.');
+      const fields={};
+      for(const k of AM.weekFields){
+        if(!data[k])continue;
+        if(k==='comment'){fields[k]=data[k];continue;}
+        const isPercent=k==='labor'||k==='forecast';
+        const input=isPercent?data[k].replace(/%$/,''):data[k];
+        if(!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(input))throw Error('금액·비율의 숫자 형식을 확인해 주세요.');
+        const n=Number(input.replace(/,/g,''));fields[k]=isPercent?n/100:n;
+      }
+      if(!Object.keys(fields).length)continue;
+      const old=weeklyRows().find(r=>r.week===w&&r.code===store.code);
+      entries.push({code:store.code,version:old?._v||'',fields});
+    }catch(e){throw Error((i+(header?2:1))+'행 · '+e.message);}
+  }
+  const prepared=AM.weekBatch(w,entries,weeklyRows());
+  return {entries,prepared};
+}
+function inspectWeekPaste(){
+  const state=formState;state.raw=$('#week-paste').value;
+  const {entries,prepared}=parseWeekPaste(state.raw,state.week);state.entries=entries;
+  dialog('주간 실적 저장 확인','<p class="note">'+esc(weekRange(state.week))+' · '+prepared.length+'개점</p>'+
+    table(['매장','주 목표','주 실적','전년 동주','목표 인건비율','예상 착지율','한 줄 코멘트'],prepared.map(r=>[
+      esc(storeName(r.code)),money(r.target),money(r.actual),money(r.prior),pct(r.labor),pct(r.forecast),weeklyCommentCell(r)])),
+    btn('다시 편집','weekBack')+'<button type="button" class="primary" id="week-save" data-do="weekCommit">'+prepared.length+'개점 저장</button>');
+}
+async function commitWeekly(entries){
+  const s=formState;if(!s||s.saving)return;
+  AM.weekBatch(s.week,entries,weeklyRows());
+  const body=JSON.stringify(entries);
+  if(s.lastBody&&s.lastBody!==body)s.token=token();
+  s.lastBody=body;
+  const button=$('#week-save'),label=button.textContent;button.disabled=true;button.textContent='저장 중…';s.saving=true;
+  try{
+    await api('saveWeeklySales',{token:s.token,week:s.week,entries});
+    s.saving=false;closeDlg();
+    try{await reload();message(entries.length+'개점 주간 실적을 저장했습니다.');}
+    catch(e){message('저장은 완료했습니다. 새로고침하면 기록이 보입니다.');}
+  }finally{s.saving=false;if(button.isConnected){button.disabled=false;button.textContent=label;}}
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='weekly-entry')return;e.preventDefault();
+  const s=formState,fields=Object.fromEntries(new FormData(e.target));
+  for(const k of ['labor','forecast'])if(fields[k]!=='')fields[k]=Number(fields[k])/100;
+  commitWeekly([{code:s.code,version:s.version,fields}]).catch(failure);
+});
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-do]');if(!el)return;
+  const action=async()=>{
+    switch(el.dataset.do){
+      case 'periodTab':go(el.dataset.period==='week'?'sales/weekly':'sales');break;
+      case 'weeklyView':if(el.dataset.week)salesWeek=el.dataset.week;go('sales/weekly');break;
+      case 'weekEdit':openWeeklyEntry(el.dataset.code);break;
+      case 'weekPaste':openWeekPaste();break;
+      case 'weekBack':openWeekPaste(true);break;
+      case 'weekInspect':inspectWeekPaste();break;
+      case 'weekCommit':await commitWeekly(formState.entries);break;
+      case 'weekTemplate':{
+        const area=$('#week-template');
+        try{await navigator.clipboard.writeText(area.value);message('11개점 빈 양식을 복사했습니다.');}
+        catch(e){area.focus();area.select();message('선택된 양식을 복사해 주세요.');}
+        break;
+      }
+      case 'enableWeekly':
+        formState={saving:false};dialog('주차 실적용 탭을 추가할까요?','<p>연결된 Google 스프레드시트에 <b>AM_주차실적</b> 탭 하나를 만듭니다. 이 탭에 주 시작일, 매장코드, 주간 수치, 코멘트를 저장합니다.</p>',btn('닫기','close')+btn('탭 추가','confirmWeekly','plus',{},'primary'));break;
+      case 'confirmWeekly':{
+        const s=formState;if(!s||s.saving)return;s.saving=true;el.disabled=true;
+        try{await api('enableWeeklySales');s.saving=false;closeDlg();await reload();message('주차 기록을 사용할 수 있습니다.');}
+        finally{s.saving=false;el.disabled=false;}break;
+      }
+    }
+  };action().catch(failure);
+});
+</script>
+
+</body></html>

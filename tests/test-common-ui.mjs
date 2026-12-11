@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+await import('../src/domain.js');
+const storage=new Map(),main={innerHTML:''};
+const ctx=vm.createContext({ClusterDomain,document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+const core=await readFile(new URL('../src/app-core.js',import.meta.url),'utf8');
+const imports=await readFile(new URL('../src/app-imports.js',import.meta.url),'utf8');
+vm.runInContext(core+'\n'+imports+'\nglobalThis.qa={A,navigation,myStoreView,priorView,analysisView,setupView,dashboard,shell,rememberStore,setMyStore,myStore,yesterday};})();',ctx);
+const {qa}=ctx;const D=ClusterDomain;qa.A.user={role:'hub',userId:'HUB'};qa.A.stores=structuredClone(D.roster);
+// 내 매장이 기본 화면이고 메뉴 첫 번째
+assert.equal(qa.A.page,'mystore');
+let nav=qa.navigation();
+assert.ok(nav.indexOf('내 매장')<nav.indexOf('통합 현황'));
+assert.ok(nav.indexOf('통합 현황')<nav.indexOf('매장별 실적'));
+assert.doesNotMatch(nav,/본사 공식 실적|일일 입력|FPOS/);
+assert.match(nav,/<details class="nav-group nav-fold"><summary>월초 관리<\/summary>/);
+assert.ok(nav.indexOf('월 목표 등록 (월 1회)')<nav.indexOf('전년 실적 등록'));
+// 매장 미선택이면 선택 화면, 입력 폼 없음
+let view=qa.myStoreView();
+assert.doesNotMatch(view,/id="daily-form"/);assert.match(view,/매장을 선택해 주세요/);
+assert.equal((view.match(/data-act="choose-store"/g)||[]).length,11);
+// 선택 후: 입력 + 누계가 한 화면, 날짜 기본값 전일
+qa.setMyStore('MBL019');assert.equal(storage.get('cluster10-input-store'),'MBL019');
+const y=qa.yesterday();qa.A.month=y.slice(0,7);
+qa.A.daily=[{code:'MBL019',date:y,manualActual:1000000,units:50,transactions:20,target:900000,prior:800000,version:1}];
+view=qa.myStoreView();
+for(const field of ['manualActual','units','transactions','kids'])assert.match(view,new RegExp('name="'+field+'"'));
+assert.match(view,new RegExp('id="input-date" type="date" max="'+D.today()+'" value="'+y+'"'));
+assert.match(view,/실적 입력/);assert.match(view,/누계 현황/);
+const wd='일월화수목금토'[new Date(y+'T00:00:00Z').getUTCDay()];
+assert.match(view,new RegExp((+y.slice(5,7))+'월 '+(+y.slice(8))+'일\\('+wd+'\\)까지 누계'));
+assert.doesNotMatch(view,/입점객|visitors|일일 매출 입력|당일 매출/);
+assert.doesNotMatch(view.match(/<input name="kids"[^>]+>/)[0],/required/);
+assert.match(view,/업스퀘어 울산 · \d+월 \d+일\(.\) 저장/);
+assert.match(view,/키즈 미운영 매장은 비워 두세요/);
+// 저장된 값이 없는 다른 매장으로 바꾸면 이전 매장 값이 남지 않음
+qa.setMyStore('MCM029');view=qa.myStoreView();assert.match(view,/NC 덕천점 · /);assert.doesNotMatch(view,/value="1000000"/);
+assert.equal(qa.A.dailyContext.code,'MCM029');
+qa.shell(view);assert.match(main.innerHTML,/href="\/"/);assert.doesNotMatch(main.innerHTML,/인재육성|AM 업무수첩/);assert.match(main.innerHTML,/store-chip/);
+// 분석: 전년 동월 안내 문구 제거
+const analysis=qa.analysisView();assert.doesNotMatch(analysis,/입점객|구매율|전년 동월 전체 실적이 없어/);
+// 통합 현황: 허브에서는 본사 공식 비교 없음, 기준일 열
+qa.A.official=[{type:'inventory',start:'2026-11-23',end:'2026-11-29',rows:[],company:{week:{}}}];
+const dash=qa.dashboard();assert.doesNotMatch(dash,/본사 공식 실적/);assert.match(dash,/누계 기준일/);
+// 월초 관리
+qa.A.months=[{code:'MBL019',month:qa.A.month,targetTotal:1,priorSameWeekdayTotal:1}];
+const setup=qa.setupView();
+assert.match(setup,/월 목표 등록 \(월 1회\)/);
+assert.ok(setup.indexOf('월별 등록 현황')<setup.indexOf('판매리포트 파일 등록'));
+assert.match(setup,/<details class="panel setup-import"><summary>/);
+assert.match(setup,/class="compact-upload"/);assert.doesNotMatch(setup,/class="upload-box"/);
+assert.match(qa.priorView(),/준비 중/);assert.doesNotMatch(qa.priorView(),/<form|<input/);
+qa.A.page='setup';assert.match(qa.navigation(),/<details class="nav-group nav-fold" open>/);
+qa.A.page='prior';assert.match(qa.navigation(),/<details class="nav-group nav-fold" open>/);
+console.log('PASS UI: 내 매장 first, one-time remembered store picker, input + cumulative on one screen, previous-day default, basis date with weekday, HQ official tab removed from hub, monthly setup rename + prior-year placeholder, optional kids, no visitor fields.');
