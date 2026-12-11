@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 await import('../src/domain.js');
 const storage=new Map(),main={innerHTML:''};
-const ctx=vm.createContext({ClusterDomain,document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+const ctx=vm.createContext({ClusterDomain,setTimeout:()=>0,document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
 const core=await readFile(new URL('../src/app-core.js',import.meta.url),'utf8');
 const imports=await readFile(new URL('../src/app-imports.js',import.meta.url),'utf8');
 vm.runInContext(core+'\n'+imports+'\nglobalThis.qa={A,navigation,myStoreView,priorView,analysisView,setupView,dashboard,shell,rememberStore,setMyStore,myStore,yesterday};})();',ctx);
@@ -12,7 +12,7 @@ const {qa}=ctx;const D=ClusterDomain;qa.A.user={role:'hub',userId:'HUB'};qa.A.st
 assert.equal(qa.A.page,'mystore');
 let nav=qa.navigation();
 assert.ok(nav.indexOf('내 매장')<nav.indexOf('통합 현황'));
-assert.ok(nav.indexOf('통합 현황')<nav.indexOf('매장별 실적'));
+assert.ok(nav.indexOf('통합 현황')<nav.indexOf('공지보드'));assert.doesNotMatch(nav,/매장별 실적/);
 assert.doesNotMatch(nav,/본사 공식 실적|일일 입력|FPOS/);
 assert.match(nav,/<details class="nav-group nav-fold"><summary>월초 관리<\/summary>/);
 assert.ok(nav.indexOf('월 목표 등록 (월 1회)')<nav.indexOf('전년 실적 등록'));
@@ -29,7 +29,7 @@ for(const field of ['manualActual','units','transactions','kids'])assert.match(v
 assert.match(view,new RegExp('id="input-date" type="date" max="'+D.today()+'" value="'+y+'"'));
 assert.match(view,/실적 입력/);assert.match(view,/누계 현황/);
 const wd='일월화수목금토'[new Date(y+'T00:00:00Z').getUTCDay()];
-assert.match(view,new RegExp((+y.slice(5,7))+'월 '+(+y.slice(8))+'일\\('+wd+'\\)까지 누계'));
+assert.match(view,new RegExp('누계 기준일 <b>'+(+y.slice(5,7))+'월 '+(+y.slice(8))+'일\\('+wd+'\\)</b>'));assert.doesNotMatch(view,/data-act="set-date" data-date="[^"]+">(전일|오늘)</);assert.doesNotMatch(view,/일평균 필요/);assert.match(view,/잔여기간 필요 목표비/);
 assert.doesNotMatch(view,/입점객|visitors|일일 매출 입력|당일 매출/);
 assert.doesNotMatch(view.match(/<input name="kids"[^>]+>/)[0],/required/);
 assert.match(view,/업스퀘어 울산 · \d+월 \d+일\(.\) 저장/);
@@ -42,7 +42,7 @@ qa.shell(view);assert.match(main.innerHTML,/href="\/"/);assert.doesNotMatch(main
 const analysis=qa.analysisView();assert.doesNotMatch(analysis,/입점객|구매율|전년 동월 전체 실적이 없어/);
 // 통합 현황: 허브에서는 본사 공식 비교 없음, 기준일 열
 qa.A.official=[{type:'inventory',start:'2026-11-23',end:'2026-11-29',rows:[],company:{week:{}}}];
-const dash=qa.dashboard();assert.doesNotMatch(dash,/본사 공식 실적/);assert.match(dash,/누계 기준일/);
+const dash=qa.dashboard();assert.doesNotMatch(dash,/본사 공식 실적/);assert.match(dash,/비교 기준일/);assert.match(dash,/id="channel-filter"/);
 // 월초 관리
 qa.A.months=[{code:'MBL019',month:qa.A.month,targetTotal:1,priorSameWeekdayTotal:1}];
 const setup=qa.setupView();

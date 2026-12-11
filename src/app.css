@@ -44,3 +44,27 @@ button.chip{min-height:46px;padding:8px 14px;font-size:14px;border-radius:8px}bu
 .subtitle{color:#5a6c82}
 
 @media(min-width:801px){.sidebar,.sidebar nav{min-width:0;overflow-x:hidden}.nav-item{white-space:normal;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}.nav-fold summary{line-height:1.35}}
+/* SALES HUB 2차 */
+.wx-bar{display:flex;flex-wrap:wrap;gap:6px 18px;margin:-12px 0 16px;font-size:13px;color:#4b607b}
+.wx-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-height:22px}
+.wx-region{font-weight:700;color:#1d3352}
+.wx-now{font-weight:650;color:#1d3352}
+.wx-sub,.wx-time{color:#5d7189}
+.wx-cell .sub{display:inline!important;margin-left:6px}
+.view-banner{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 16px;padding:12px 16px;margin-bottom:16px;background:#fff7e6;border:1px solid #ecd6a6;border-radius:10px;font-size:14px;color:#5a4410}
+.view-banner .buttons button{min-height:40px;font-size:14px}
+.hub-tabs{border-bottom:1px solid var(--line);padding-bottom:10px}
+.hub-tabs button{min-height:42px}
+.basis-line{margin:-6px 0 16px;font-size:14px;color:#3f5672}
+.table-wrap tr.dim td{color:#7d8ca0}
+.table-wrap tr.dim td .store-link{color:#5a6f8a}
+.nowrap{white-space:nowrap}
+.entry-day{display:flex;flex-direction:column;justify-content:flex-end;min-height:48px;padding-bottom:4px}
+.entry-day b{font-size:18px;color:#1b3150}
+.entry-day span{font-size:13px;color:#5f7086}
+.kpi-strip.wide{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:20px}
+.metric-grid.compact .metric .value .good{font-size:.8em}
+@media(max-width:800px){.kpi-strip.wide{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi-strip.wide div:nth-child(3n){border-right:0}.kpi-strip.wide div:nth-child(-n+3){border-bottom:1px solid var(--line)}}
+@media(max-width:480px){.wx-bar{font-size:12px;margin-top:-8px}.view-banner .buttons{width:100%}.view-banner .buttons button{flex:1}.kpi-strip.wide{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi-strip.wide div{border-bottom:1px solid var(--line)}.kpi-strip.wide div:nth-child(3n){border-right:1px solid var(--line)}.kpi-strip.wide div:nth-child(2n){border-right:0}}
+.table-wrap td .sub.wrap{white-space:normal}
+.table-wrap td .sub.wrap{min-width:170px}

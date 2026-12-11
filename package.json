@@ -6,6 +6,6 @@
     "build": "node scripts/build.mjs",
     "validate": "node scripts/validate-artifact.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "node tests/test-domain.mjs && node tests/test-import-edge.mjs && node tests/test-api.mjs && node tests/test-client-session.mjs && node tests/test-common-ui.mjs && node tests/test-password-policy.mjs"
+    "test": "node tests/test-domain.mjs && node tests/test-import-edge.mjs && node tests/test-api.mjs && node tests/test-client-session.mjs && node tests/test-common-ui.mjs && node tests/test-password-policy.mjs && node tests/test-hub2.mjs"
   }
 }
