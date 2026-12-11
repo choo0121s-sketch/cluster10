@@ -42,3 +42,5 @@ button.chip{min-height:46px;padding:8px 14px;font-size:14px;border-radius:8px}bu
 /* 대비 4.5:1 이상으로 보정 */
 .metric .hint,.table-wrap .sub,.form-grid .hint,.chart-legend{color:#5b6c82}.footer{color:#617288}.empty{color:#5e6e84}
 .subtitle{color:#5a6c82}
+
+@media(min-width:801px){.sidebar,.sidebar nav{min-width:0;overflow-x:hidden}.nav-item{white-space:normal;line-height:1.35;word-break:keep-all;overflow-wrap:break-word}.nav-fold summary{line-height:1.35}}
