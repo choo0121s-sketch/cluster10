@@ -42,10 +42,11 @@ globalThis.ClusterDomain = (() => {
   if(remaining<=0)return {status:'achieved',date:target,next,dayTarget:day.target,over:-remaining};
   if(restTarget<=0)return {status:'zero-target',date:target,next,remaining};
   const rate=remaining/restTarget,value=day.target*rate;return {status:'ok',date:target,next,dayTarget:day.target,value,extra:value-day.target,rate,remaining,restTarget};}
- function willAtv(rows,target){const ok=r=>r&&finite(actual(r))&&actual(r)>0&&finite(r.transactions)&&r.transactions>0,pick=list=>({atv:list.reduce((a,r)=>a+actual(r),0)/list.reduce((a,r)=>a+r.transactions,0),days:list.map(r=>r.date)});
-  const same=[1,2,3,4].map(k=>rows.find(r=>r.date===plus(target,-7*k))).filter(ok);if(same.length>=2)return {...pick(same),basis:'same-weekday'};
-  const recent=rows.filter(r=>r.date<target&&r.date>=plus(target,-28)&&ok(r)).sort((a,b)=>a.date<b.date?1:-1).slice(0,7);if(recent.length>=3)return {...pick(recent),basis:'recent'};return null;}
- function willCounts(value,dayTarget,atv){if(!finite(value)||!finite(atv)||atv<=0)return null;const need=Math.ceil(value/atv),base=finite(dayTarget)?Math.ceil(dayTarget/atv):null;return {need,base,extra:base===null?null:Math.max(0,need-base)};}
+ function willBasis(rows,target){const ok=r=>r&&r.date<target&&r.date>=plus(target,-28)&&finite(actual(r))&&actual(r)>0&&finite(r.transactions)&&r.transactions>0&&finite(r.units)&&r.units>0;
+  const list=rows.filter(ok).sort((a,b)=>a.date<b.date?1:-1).slice(0,7);if(list.length<3)return {ok:false,days:list.map(r=>r.date)};const sales=list.reduce((a,r)=>a+actual(r),0),trans=list.reduce((a,r)=>a+r.transactions,0),units=list.reduce((a,r)=>a+r.units,0);
+  return {ok:true,days:list.map(r=>r.date),sales,trans,units,atv:sales/trans,upt:units/trans,asp:sales/units,partial:list.length<5};}
+ function willPlan(value,dayTarget,b){if(!b?.ok||!finite(value)||!finite(dayTarget)||dayTarget<=0)return null;const baseCount=Math.ceil(dayTarget/b.atv),needCount=Math.ceil(value/b.atv),needUnits=Math.ceil(value/b.asp),extraSales=Math.max(0,value-dayTarget);
+  const willUpt=baseCount>0?needUnits/baseCount:null,lift=finite(willUpt)&&b.upt>0?willUpt/b.upt:null;return {baseCount,needCount,extraCount:Math.max(0,needCount-baseCount),needUnits,baseUnits:Math.ceil(dayTarget/b.asp),willUpt,extraUnits:Math.ceil(extraSales/b.asp),extraSales,lift,stretch:finite(lift)&&lift>1.3};}
  function monthly(rows,month,asOf=today(),meta={}){
   const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r]));
   const all=dates(month).map(date=>({date,...byDate.get(date)}));
@@ -126,5 +127,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {isClosed,between,period,recommend,willAtv,willCounts,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {isClosed,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();

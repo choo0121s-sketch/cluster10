@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS cluster_actions (code TEXT NOT NULL, date TEXT NOT NULL, data TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL, PRIMARY KEY(code,date));
