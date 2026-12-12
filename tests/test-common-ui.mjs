@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 await import('../src/domain.js');
 const storage=new Map(),main={innerHTML:''};
-const ctx=vm.createContext({ClusterDomain,setTimeout:()=>0,document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+const ctx=vm.createContext({ClusterDomain,setTimeout:()=>0,fetch:async()=>({ok:true,status:200,json:async()=>({daily:[],months:[]})}),document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
 const core=await readFile(new URL('../src/app-core.js',import.meta.url),'utf8');
 const imports=await readFile(new URL('../src/app-imports.js',import.meta.url),'utf8');
 vm.runInContext(core+'\n'+imports+'\nglobalThis.qa={A,navigation,myStoreView,priorView,analysisView,setupView,dashboard,shell,rememberStore,setMyStore,myStore,yesterday};})();',ctx);
@@ -42,7 +42,7 @@ qa.shell(view);assert.match(main.innerHTML,/href="\/"/);assert.doesNotMatch(main
 const analysis=qa.analysisView();assert.doesNotMatch(analysis,/입점객|구매율|전년 동월 전체 실적이 없어/);
 // 통합 현황: 허브에서는 본사 공식 비교 없음, 기준일 열
 qa.A.official=[{type:'inventory',start:'2026-11-23',end:'2026-11-29',rows:[],company:{week:{}}}];
-const dash=qa.dashboard();assert.doesNotMatch(dash,/본사 공식 실적/);assert.match(dash,/비교 기준일/);assert.match(dash,/id="channel-filter"/);
+const dash=qa.dashboard();assert.doesNotMatch(dash,/본사 공식 실적/);assert.match(dash,/기준일/);assert.match(dash,/data-act="dash-preset" data-preset="custom"/);assert.match(dash,/id="channel-filter"/);
 // 월초 관리
 qa.A.months=[{code:'MBL019',month:qa.A.month,targetTotal:1,priorSameWeekdayTotal:1}];
 const setup=qa.setupView();

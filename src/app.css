@@ -131,3 +131,25 @@ tr.day-detail td{background:#f7f9fc;padding:4px 12px 12px!important;border-top:0
 .recent7 .table-wrap .only-m{display:none}.recent7{container:rec/inline-size}@container rec (max-width:640px){.recent7 .table-wrap td,.recent7 .table-wrap th{padding-inline:8px}}.recent7 .c-both{display:none}.recent7 .c-both .sub{display:block;font-size:12px;color:var(--muted);font-weight:400}
 @container rec (max-width:500px){.recent7 .c-target{display:none}.recent7 .table-wrap .only-m{display:block;font-size:12px;color:var(--muted);font-weight:400}.recent7 .table-wrap td,.recent7 .table-wrap th{padding-inline:7px}.recent7 .table-wrap td:first-child,.recent7 .table-wrap th:first-child{padding-left:10px}}
 @container rec (max-width:420px){.recent7 .c-ach,.recent7 .c-yoy{display:none}.recent7 .c-both{display:table-cell}.recent7 .table-wrap td,.recent7 .table-wrap th{padding-inline:5px}.recent7 .day-toggle,.recent7 .day-plain{font-size:13px;gap:4px;letter-spacing:-.01em}.recent7 .chev{width:6px;height:6px}.recent7 .table-wrap td:first-child,.recent7 .table-wrap th:first-child{padding-left:8px}.recent7 td.act button.mini{padding:4px 6px}.recent7 .table-wrap td.act{padding-right:6px}}
+.month-goal{justify-content:flex-start;gap:6px 0}.month-goal .mg-cell{display:flex;align-items:baseline;gap:10px;padding-right:22px}.month-goal .mg-cell+.mg-cell{padding-left:22px;border-left:1px solid rgba(255,255,255,.22)}.month-goal .mg-done{color:#9fe0c0}
+.month-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 16px}.month-bar input[type=month]{min-height:36px}.month-bar .month-state{font-size:13px;color:var(--muted)}.month-bar .mini{min-height:36px;padding:6px 12px}.primary-soft{background:#e8eff8;border-color:#c6d5e8;color:var(--navy);font-weight:700}
+.loading-box{padding:28px 12px;text-align:center;color:var(--muted);font-size:14px}
+.table-wrap.peer td:first-child{font-weight:600}.table-wrap.peer td .delta{display:block}.table-wrap.peer th .sub{display:block;font-weight:400}
+.trend-table tr.month-row{cursor:pointer}.trend-table tr.month-row:hover td{background:#f3f7fc}.trend-table tr.selected td{background:#eef4fb}.trend-table .link-btn{font-weight:700;padding:0}.trend-table td .sub{display:block}
+.rec-card{margin-top:16px;padding:18px 20px}.rec-card h2{font-size:15px;margin:0 0 10px}
+.rec{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;margin:0}.rec div{min-width:0}.rec dt{font-size:12px;color:var(--muted)}.rec dd{margin:2px 0 0;font-weight:700;font-variant-numeric:tabular-nums;font-size:15px}.rec .main dd{font-size:19px;color:var(--navy)}.rec .main dd.warn{color:#b0611a;background:none}
+.rec-note{margin:8px 0 0;font-size:13px;color:var(--muted)}.rec-note.warn{color:#b0611a;background:none}
+.metric .value .warn,.metric .hint .warn{color:#b0611a;background:none}
+@media(max-width:600px){.month-goal .mg-cell{padding-right:12px}.month-goal .mg-cell+.mg-cell{padding-left:12px}.rec{grid-template-columns:1fr 1fr}.rec .main{grid-column:1/-1;order:-1}}
+.dash-presets{display:flex;flex-wrap:wrap;margin:4px 0 10px}.dash-presets button{min-height:36px}
+details.partial{margin:-4px 0 14px;padding:10px 14px;border:1px solid #f0d9ad;border-radius:10px;background:#fff8ea;font-size:14px}details.partial summary{cursor:pointer}details.partial b{color:#8a5a12}details.partial ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#5b4a2a}
+.dash-switch{display:flex;flex-wrap:wrap;gap:8px 12px;margin-bottom:4px}
+.dash-table .table-wrap{overflow-x:auto}.dash-table td:first-child,.dash-table th:first-child{position:sticky;left:0;background:#fff;z-index:1}.dash-table thead th:first-child{background:#eef2f7}
+.dash-table tr.mine td{background:#eef4fb}.dash-table tr.mine td:first-child{box-shadow:inset 3px 0 0 var(--blue);background:#eef4fb}
+.dash-table td .pill{margin-left:6px;font-size:12px;padding:1px 7px}.dash-table td .sub{display:block}
+.sort-btn{all:unset;cursor:pointer;font-weight:inherit;white-space:nowrap;border-radius:4px}.sort-btn:hover{color:var(--blue)}.sort-btn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.store-link{font-weight:700}
+.modal-sub{font-size:15px;margin:18px 0 8px}
+.buttons.center{justify-content:center;margin:0 0 18px}
+
+.metric{container-type:inline-size}.metric .value.long{white-space:nowrap}.metric-grid:not(.compact) .metric .value.long{font-size:min(clamp(24px,2.5vw,34px),12.6cqi)}@media(max-width:800px){.metric-grid:not(.compact) .metric .value.long{font-size:min(30px,12.6cqi)}}@media(max-width:480px){.metric-grid:not(.compact) .metric .value.long{font-size:min(25px,12.6cqi)}}

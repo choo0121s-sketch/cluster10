@@ -27,6 +27,21 @@ globalThis.ClusterDomain = (() => {
  }
  // 정기휴무: 실적이 없고, AM/점장이 휴무로 지정했거나(closed:true), 지정 해제(closed:false)가 아니면서 판매리포트 원본에서 목표·전년 실적이 모두 빈칸(closedHint)이거나 목표·전년 모두 0원인 날. 목표 0원만으로는 휴무로 보지 않는다.
  function isClosed(r){return !!r&&!finite(actual(r))&&(r.closed===true||(r.closed!==false&&(r.closedHint===true||(r.target===0&&r.prior===0))));}
+ function between(from,to){const out=[];for(let d=from;d<=to;d=plus(d,1))out.push(d);return out;}
+ // 기간 집계: 기준일(asOf) 이후 날짜는 넣지 않는다. 입력일만 합산하고, 정기휴무는 누락으로 세지 않는다.
+ function period(rows,from,to,asOf=today()){const end=to<asOf?to:asOf,by=new Map(rows.map(r=>[r.date,r])),days=from<=end?between(from,end).map(date=>({date,...by.get(date)})):[];
+  const entered=days.filter(r=>finite(actual(r))),closedN=days.filter(isClosed).length,missing=days.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date),k=metrics(entered);
+  return {...k,from,to:end,days,dayCount:days.length,closedDays:closedN,openDays:days.length-closedN,missing:missing.length,missingDates:missing,complete:!missing.length&&entered.length>0,allClosed:days.length>0&&closedN===days.length,gap:finite(k.actual)&&finite(k.target)?k.actual-k.target:null};}
+ // 금일(다음 영업일) 권장 매출 = 대상일 본사 일 목표 × (월 목표 − 대상일 전날까지 실적) ÷ 대상일~월말 일별 목표 합계
+ function recommend(rows,now=today()){const month=now.slice(0,7),all=dates(month).map(date=>({date,...rows.find(r=>r.date===date)}));const todayRow=all.find(r=>r.date===now);let target=now;if(todayRow&&(finite(actual(todayRow))||isClosed(todayRow)))target=plus(now,1);
+  while(target.slice(0,7)===month&&isClosed(all.find(r=>r.date===target)))target=plus(target,1);const next=target!==now;
+  if(target.slice(0,7)!==month)return {status:'no-days',date:null,next};
+  if(!complete(all,'target'))return {status:'no-target',date:target,next};
+  const before=all.filter(r=>r.date<target),gaps=before.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date),total=sum(all,'target'),done=before.reduce((a,r)=>a+(finite(actual(r))?actual(r):0),0),remaining=total-done,rest=all.filter(r=>r.date>=target),restTarget=sum(rest,'target'),day=all.find(r=>r.date===target);
+  if(gaps.length)return {status:'missing',date:target,next,gaps,dayTarget:day.target};
+  if(remaining<=0)return {status:'achieved',date:target,next,dayTarget:day.target,over:-remaining};
+  if(restTarget<=0)return {status:'zero-target',date:target,next,remaining};
+  const rate=remaining/restTarget,value=day.target*rate;return {status:'ok',date:target,next,dayTarget:day.target,value,extra:value-day.target,rate,remaining,restTarget};}
  function monthly(rows,month,asOf=today(),meta={}){
   const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r]));
   const all=dates(month).map(date=>({date,...byDate.get(date)}));
@@ -45,7 +60,7 @@ globalThis.ClusterDomain = (() => {
   const rest=latest?all.filter(r=>r.date>latest):[],restOpen=rest.filter(r=>!closed(r)).length;
   const remainingTarget=target!==null&&latest?sum(rest,'target'):null;
   const need=requiredRatio({target,actual:stats.actual,latest,missing,remainingTarget,restDays:restOpen});
-  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,latest?restOpen:all.filter(r=>!closed(r)).length),restOpenDays:latest?restOpen:all.filter(r=>!closed(r)).length,openDays:all.filter(r=>!closed(r)).length,remainingTarget,required:need.value,requiredStatus:need.status,missing,closedDays:elapsed.filter(closed).length,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>({date:r.date,value:pace(observed.filter(d=>d.date<=r.date))}))};
+  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),priorTotal:complete(all,'prior')?sum(all,'prior'):null,forecastYoyWeekday:complete(all,'prior')?ratio(fc,sum(all,'prior')):null,cumGap:finite(stats.actual)&&finite(stats.target)?stats.actual-stats.target:null,forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,latest?restOpen:all.filter(r=>!closed(r)).length),restOpenDays:latest?restOpen:all.filter(r=>!closed(r)).length,openDays:all.filter(r=>!closed(r)).length,remainingTarget,required:need.value,requiredStatus:need.status,missing,missingDates:elapsed.filter(r=>!finite(actual(r))&&!closed(r)).map(r=>r.date),closedDays:elapsed.filter(closed).length,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>({date:r.date,value:pace(observed.filter(d=>d.date<=r.date))}))};
  }
  // 잔여기간 필요 목표비 = 월 목표까지 남은 매출 ÷ 남은 기간 FPOS 일별 목표 합계. 계산 기준일 = 마지막 연속 입력일(latest).
  function requiredRatio({target,actual,latest,missing,remainingTarget,restDays}){
@@ -107,5 +122,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {isClosed,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {isClosed,between,period,recommend,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
