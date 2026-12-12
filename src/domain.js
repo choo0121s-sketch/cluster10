@@ -32,16 +32,18 @@ globalThis.ClusterDomain = (() => {
   const latest=observed.at(-1)?.date||'';
   const elapsed=latest?all.filter(r=>r.date<=latest):[];
   const target=complete(all,'target')?sum(all,'target'):null;
-  const missing=elapsed.filter(r=>!finite(actual(r))).length;
+  const closed=r=>!finite(actual(r))&&r.target===0;
+  const missing=elapsed.filter(r=>!finite(actual(r))&&!closed(r)).length;
   const stats=metrics(observed);
-  const forecast=target!==null&&elapsed.length&&!missing&&complete(elapsed,'target')?((rate)=>rate===null?null:rate*target)(ratio(sum(observed.map(r=>({actual:actual(r)})),'actual'),sum(elapsed,'target'))):null;
+  const pace=to=>{const seen=to.filter(r=>finite(actual(r)));return target!==null&&seen.length&&complete(seen,'target')?((rate)=>rate===null?null:rate*target)(ratio(seen.reduce((a,r)=>a+actual(r),0),sum(seen,'target'))):null;};
+  const forecast=pace(observed);
   const fc=Number.isFinite(forecast)?forecast:null;
   const remaining=finite(target)&&finite(stats.actual)?Math.max(0,target-stats.actual):null;
   const remainderDays=latest?all.filter(r=>r.date>latest).length:all.length;
   const rest=latest?all.filter(r=>r.date>latest):[];
   const remainingTarget=target!==null&&latest?sum(rest,'target'):null;
   const need=requiredRatio({target,actual:stats.actual,latest,missing,remainingTarget,restDays:rest.length});
-  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,remainderDays),remainingTarget,required:need.value,requiredStatus:need.status,missing,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>{const to=all.filter(d=>d.date<=r.date);return {date:r.date,value:target!==null&&to.every(d=>finite(actual(d))&&finite(d.target))?((rate)=>rate===null?null:rate*target)(ratio(to.reduce((s,d)=>s+actual(d),0),sum(to,'target'))):null};})};
+  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,remainderDays),remainingTarget,required:need.value,requiredStatus:need.status,missing,closedDays:elapsed.filter(closed).length,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>({date:r.date,value:pace(observed.filter(d=>d.date<=r.date))}))};
  }
  // 잔여기간 필요 목표비 = 월 목표까지 남은 매출 ÷ 남은 기간 FPOS 일별 목표 합계. 계산 기준일 = 마지막 연속 입력일(latest).
  function requiredRatio({target,actual,latest,missing,remainingTarget,restDays}){

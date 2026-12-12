@@ -32,7 +32,7 @@ const wd='일월화수목금토'[new Date(y+'T00:00:00Z').getUTCDay()];
 assert.match(view,new RegExp('누계 기준일 <b>'+(+y.slice(5,7))+'월 '+(+y.slice(8))+'일\\('+wd+'\\)</b>'));assert.doesNotMatch(view,/data-act="set-date" data-date="[^"]+">(전일|오늘)</);assert.doesNotMatch(view,/일평균 필요/);assert.match(view,/잔여기간 필요 목표비/);
 assert.doesNotMatch(view,/입점객|visitors|일일 매출 입력|당일 매출/);
 assert.doesNotMatch(view.match(/<input name="kids"[^>]+>/)[0],/required/);
-assert.match(view,/업스퀘어 울산 · \d+월 \d+일\(.\) 저장/);
+assert.match(view,/<fieldset class="entry-fields" disabled>/,'입력된 날은 잠금');assert.match(view,/실적 수정하기/);assert.match(view,/class="month-goal"><span>\d+월 목표<\/span><b/,'월 목표 상단');assert.match(view,/주별 요약 · /,'첫 화면 주별 요약');qa.A.unlocked=qa.myStore()+'|'+y;view=qa.myStoreView();assert.doesNotMatch(view,/entry-fields" disabled/);assert.match(view,/업스퀘어 울산 · \d+월 \d+일\(.\) 저장/);qa.A.unlocked=null;view=qa.myStoreView();
 assert.match(view,/키즈 미운영 매장은 비워 두세요/);
 // 저장된 값이 없는 다른 매장으로 바꾸면 이전 매장 값이 남지 않음
 qa.setMyStore('MCM029');view=qa.myStoreView();assert.match(view,/월 목표 등록 \(월 1회\) · NC 덕천점/);assert.match(view,/id="upload-store" value="MCM029"/);assert.match(view,/class="drop-zone" data-drop="fpos"/);assert.doesNotMatch(view,/<select id="upload-store"/);assert.match(view,/NC 덕천점 · /);assert.doesNotMatch(view,/value="1000000"/);
