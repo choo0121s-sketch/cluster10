@@ -182,3 +182,5 @@ details.partial{margin:-4px 0 14px;padding:10px 14px;border:1px solid #f0d9ad;bo
 .dash-presets button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:#5e6e84;letter-spacing:.02em}.footer-sep{margin:0 10px;color:#b6c2d1}@media print{.footer{display:none}}
 .footer{text-align:center}.footer>span{white-space:nowrap}@media(max-width:600px){.footer-sep{display:none}.footer>span{display:block;line-height:1.8}}
+
+/* footer sits at the screen bottom on short pages, at the scroll end on long pages (not fixed) */.surface{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}.surface>.content{flex:1 0 auto;display:flex;flex-direction:column;width:100%;margin:0 auto}.content-main{flex:1 0 auto}@media(max-width:800px){.shell{display:flex;flex-direction:column;min-height:100vh;min-height:100svh}.surface{flex:1 0 auto;min-height:0}}@media print{.shell,.surface,.surface>.content{display:block;min-height:0}}

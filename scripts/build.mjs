@@ -8,7 +8,7 @@ const assets={'/assets/app.js':{body:app,mime:'text/javascript; charset=utf-8'}}
 const embedded=[];for(const [key,p]of Object.entries({entryHTML:'src/entry.html',loginHTML:'src/login.html',workspaceHTML:'src/workspace.html',appHTML:'src/app.html'}))embedded.push('const '+key+'='+JSON.stringify(await read(p))+';');embedded.push('const assetMap='+JSON.stringify(assets)+';');
 const migs=[];for(const f of ['0000_workspace_auth.sql','0001_cluster_shared.sql','0002_weather.sql','0003_notices.sql','0004_actions.sql'])migs.push({id:f,statements:(await read('drizzle/'+f)).split('--> statement-breakpoint').map(x=>x.trim()).filter(Boolean)});embedded.push('const schemaMigrations='+JSON.stringify(migs)+';');
 await rm(dest,{recursive:true,force:true});await mkdir(path.join(dest,'server'),{recursive:true});await mkdir(path.join(dest,'.openai'),{recursive:true});
-await writeFile(path.join(dest,'server/index.js'),embedded.join('\n')+'\n'+await read('src/domain.js')+'\n'+await read('worker/api.js')+'\n'+await read('worker/index.js'));
+await writeFile(path.join(dest,'server/index.js'),embedded.join('\n')+'\n'+await read('src/domain.js')+'\n'+await read('worker/api.js')+'\n'+await read('worker/touch-icon.js')+'\n'+await read('worker/index.js'));
 await copyFile(path.join(root,'.openai/hosting.json'),path.join(dest,'.openai/hosting.json'));
 await writeFile(path.join(root,'tests/.app-check.js'),app);
 console.log('Built Worker and '+Object.keys(assets).length+' authenticated assets.');
