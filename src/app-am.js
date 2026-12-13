@@ -94,7 +94,7 @@ const amTabs=[['sales','매출 현황'],['kpi','KPI 현황'],['mix','성별 구�
 function lastVisit(code){const v=(A.state?.visits||[]).filter(v=>v.code===code&&v.date).sort((a,b)=>b.date.localeCompare(a.date));return {last:v[0],prev:v.find((x,i)=>i>0&&D.finite(x.score))};}
 function amTable(stats,r){const d=dashState(),tab=amTabs.some(([k])=>k===d.metric)?d.metric:'sales',marks=visitMarks(),vis=stats.some(x=>D.finite(x.p.visitors)),kids=stats.some(x=>D.finite(x.p.kids));
  const unitAllowed=tab==='sales'||tab==='kpi',unit=unitAllowed?d.unit:'store';
- const nameCell=x=>'<button type="button" class="store-link" data-act="dash-store" data-code="'+x.s.code+'">'+esc(x.s.name)+'</button>'+(marks.has(x.s.code)?'<span class="visit-dot" title="'+marks.get(x.s.code)+' 방문 예정">'+marks.get(x.s.code)+' 방문</span>':'')+(tab==='ops'?'':statPill(x,r))+'<span class="sub">'+esc(x.s.region+' · '+channelText(x.s))+'</span>';
+ const nameCell=x=>'<button type="button" class="store-link" data-act="dash-store" data-code="'+x.s.code+'">'+esc(x.s.name)+'</button>'+issueMark(x.s.code,r)+(marks.has(x.s.code)?'<span class="visit-dot" title="'+marks.get(x.s.code)+' 방문 예정">'+marks.get(x.s.code)+' 방문</span>':'')+(tab==='ops'?'':statPill(x,r))+'<span class="sub">'+esc(x.s.region+' · '+channelText(x.s))+'</span>';
  let rows;
  if(unit==='store')rows=stats.map(x=>{const lv=lastVisit(x.s.code),last=lv.last?.date||privateStore(x.s.code).round||'',gap=last?Math.floor((Date.parse(D.today())-Date.parse(last))/864e5):null,tasks=(A.state?.actions||[]).filter(t=>t.code===x.s.code&&openTask(t));
   const ar=INV.list?latestArea(x.s.code):null;return {name:nameCell(x),v:{...x.p,perArea:ar?.salesArea>0&&D.finite(x.p.actual)?x.p.actual/ar.salesArea:null,yoyGap:D.finite(x.p.actual)&&D.finite(x.p.prior)?x.p.actual-x.p.prior:null,forecastAchievement:x.mm?.forecastAchievement,required:x.mm?.requiredStatus==='ok'?x.mm.required:null,last,gapDays:gap,score:lv.last?.score,scoreDelta:D.finite(lv.last?.score)&&D.finite(lv.prev?.score)?lv.last.score-lv.prev.score:null,openTasks:tasks.length,lateTasks:tasks.filter(late).length,focus:privateStore(x.s.code).focus||''},ok:tab==='ops'||x.ok,cls:(marks.has(x.s.code)?'visit ':'')+(tab==='ops'||x.ok?'':'dim')};});
@@ -158,9 +158,9 @@ function amDashboard(){const d=dashState(),list=hubList(),t=D.today();let r=dash
  else{if(!r.month){let first='';for(const s of list)for(const row of cachedRows(s.code,r.from,r.to))if((D.finite(D.actual(row))||D.finite(row.target))&&(!first||row.date<first))first=row.date;if(first>r.from&&first<=r.to)r={...r,from:first,clipped:true};}
   const stats=list.map(s=>storeStat(s,r)),g=groupAgg(stats),inc=stats.filter(x=>x.ok),noData=stats.every(x=>!x.p.days.some(dd=>D.finite(D.actual(dd))));
   out+='<p class="basis-line">'+(r.span?'<b>'+esc(r.label)+'</b> · ':'')+'조회 기간 <b>'+rangeText(r)+'</b>'+(r.month?' · 기준일 '+md(r.basis):'')+(r.partial?' · 진행 중(전일까지)':'')+(r.clipped?' · <span class="warn">실적 자료가 '+md(r.from)+'부터 있어 그 이전은 제외</span>':'')+' · 반영 <b>'+inc.length+'/'+g.N+'개점</b>'+(g.N-inc.length?' · 미입력 '+(g.N-inc.length)+'개점은 합계 제외':'')+'</p>';
-  if(noData)out+='<div class="panel">'+empty('이 기간에는 등록된 실적이 없습니다. 실적은 2026년 12월부터 쌓입니다.')+'</div>';
+  if(noData)out+='<div class="panel">'+empty('이 기간에는 등록된 실적이 없습니다. 실적은 2026년 12월부터 쌓입니다.')+'</div>'+issueStrip(r);
   else{if(inc.length<g.N)out+='<details class="partial"><summary><b>미입력 '+(g.N-inc.length)+'개점</b> · 합계는 입력을 마친 매장만 반영</summary><ul>'+stats.filter(x=>!x.ok&&!x.p.allClosed).map(x=>'<li>'+esc(x.s.name)+' — '+(x.p.days.some(dd=>D.finite(D.actual(dd)))?'미입력 '+x.p.missing+'일 ('+x.p.missingDates.slice(0,5).map(dd=>(+dd.slice(5,7))+'/'+(+dd.slice(8))).join(', ')+(x.p.missing>5?' …':'')+')':'기간 내 입력 없음')+'</li>').join('')+'</ul></details>';
-   out+=amMetrics(g,r,inc)+amTable(stats,r);}}
+   out+=amMetrics(g,r,inc)+issueStrip(r)+amTable(stats,r);}}
  out+='<div class="zone-gap"></div>'+improveBoard();
  return out;}
 
@@ -184,6 +184,12 @@ function schedEditorDays(){const mon=A.schedWeek||D.monday(D.today());const base
 
 // ---- 동작 (app-main.js 의 action 보다 먼저 확인) ----
 async function amAction(el){const act=el.dataset.act,d=el.dataset;
+ if(act==='issue-new'){closeModal();issueForm(null,{from:d.from||D.today(),to:d.to,code:d.code});return true;}
+ if(act==='issue-edit'){const i=ISS.map.get(d.id);if(i){closeModal();issueForm(i);}return true;}
+ if(act==='issue-save'){await issueSave();return true;}
+ if(act==='issue-del'){await issueDelete(d.id);return true;}
+ if(act==='issue-pick'){document.querySelectorAll('#issue-form [name=codes]').forEach(c=>{c.checked=!!d.region&&(c.dataset.region===d.region||c.checked);});return true;}
+ if(act==='note-issue'){const n=A.state.notes.find(x=>x.id===d.id);if(n){closeModal();issueForm(null,{title:(n.title||String(n.body||'').split('\n')[0]).slice(0,80),note:n.body||'',from:n.date,code:n.code,source:'note:'+n.id});}return true;}
  if(act==='visit-item-action'){await visitItemToAction(d.id,d.no);return true;}
  if(act==='span-toggle'){A.moreOpen=!A.moreOpen;render();return true;}
  if(act==='span-apply'){const ds=dashState(),sp={kind:$('#span-kind')?.value||'h1',year:+($('#span-year')?.value||D.today().slice(0,4)),idx:+($('#span-idx')?.value||1)};ds.span=sp;ds.preset='span';A.moreOpen=false;render();return true;}
@@ -242,3 +248,37 @@ function repeatTop(from,to){const vs=(A.state.visits||[]).filter(v=>v.date>=from
 function storeVisitInsight(code){wantVisitItems(D.plus(D.today(),-365));const vs=(A.state.visits||[]).filter(v=>v.code===code&&VI.map.get(v.id)).sort((a,b)=>b.date.localeCompare(a.date));if(!vs.length)return '<p class="meta">항목별 O·X가 있는 입점 기록이 아직 없습니다.</p>';
  const rep=repeatInfo(code),last=VI.map.get(vs[0].id),xs=last.items.filter(x=>x.ox==='X');
  return '<div class="vi-store"><h3>최근 입점 X 항목 <small>'+esc(vs[0].date)+(last.sample?' · <span class="tag warn">샘플</span>':'')+'</small></h3>'+(xs.length?'<ul class="vi-fb">'+xs.map(x=>'<li>'+esc((x.sub?x.sub+' · ':'')+x.text)+(rep.has(itemKey(x))?' <span class="tag bad">연속 미흡</span>':'')+'</li>').join('')+'</ul>':'<p class="meta">X 항목 없음</p>')+button('입점 상세','detail',{kind:'visits',id:vs[0].id},'mini')+'</div>';}
+
+// ===== 영업 이슈 (AM 전용, SALES HUB 비노출) =====
+// kind 'issue': {title,cat,impact,codes[],note}; from/to = 영향 기간. 전년 같은 기간 이슈를 함께 보여 전년비 해석을 돕는다.
+const ISS={map:new Map(),loaded:[],busy:false};
+const ISSUE_CATS=['날씨','행사·프로모션','유통사 일정','상권·경쟁','시설·공사','인력','상품·재고','기타'];
+const ISSUE_IMPACT={up:['매출 ↑','good'],down:['매출 ↓','bad'],unknown:['영향 확인 필요','warn']};
+const yearBack=d=>{const y=+d.slice(0,4)-1,md2=d.slice(5);return y+'-'+(md2==='02-29'?'02-28':md2);};
+function wantIssues(from,to){if(ISS.loaded.some(([f,t])=>f<=from&&t>=to))return true;if(!ISS.busy){ISS.busy=true;api('/api/am/items?kind=issue&from='+from+'&to='+to).then(b=>{for(const it of b.items)ISS.map.set(it.id,it);ISS.loaded.push([from,to]);}).catch(e=>{notify(e.message);ISS.loaded.push([from,to]);}).finally(()=>{ISS.busy=false;render();});}return false;}
+function issuesIn(from,to,code){return [...ISS.map.values()].filter(i=>(i.to||i.from)>=from&&i.from<=to&&(!code||!i.codes?.length||i.codes.includes(code))).sort((a,b)=>a.from.localeCompare(b.from));}
+function issueScope(i){const c=i.codes||[];if(!c.length||c.length>=activeStores().length)return '전체 매장';if(c.length<=2)return c.map(storeName).join(', ');return storeName(c[0])+' 외 '+(c.length-1);}
+function issueRow(i,prior){const [lab,tone]=ISSUE_IMPACT[i.impact]||ISSUE_IMPACT.unknown;return '<li class="iss-row"><span class="iss-date">'+esc(i.from.slice(prior?0:5).replace(/-/g,'/'))+(i.to&&i.to!==i.from?'~'+esc(i.to.slice(5).replace('-','/')):'')+'</span><span class="pill '+tone+'">'+lab+'</span><span class="iss-main"><b>'+esc(i.title)+'</b><small>'+esc(i.cat||'기타')+' · '+esc(issueScope(i))+'</small></span>'+button('수정','issue-edit',{id:i.id},'mini')+'</li>';}
+function issueStrip(r){const pf=yearBack(r.from),pt=yearBack(r.to);const ready=wantIssues(pf,r.to);const cur=issuesIn(r.from,r.to),prior=issuesIn(pf,pt);
+ const open=A.issueOpen??(cur.length+prior.length>0&&cur.length+prior.length<=4);
+ return '<details class="iss-strip"'+(open?' open':'')+' data-act-toggle="issue"><summary><span><b>영업 이슈</b> 이 기간 '+cur.length+'건 · 전년 같은 기간 '+prior.length+'건'+(ready?'':' · 불러오는 중')+'</span>'+button('이슈 등록','issue-new',{from:r.from,to:r.to},'mini')+'</summary>'+
+  '<div class="iss-cols"><div><h3>금년</h3>'+(cur.length?'<ul>'+cur.map(i=>issueRow(i,false)).join('')+'</ul>':'<p class="meta">등록된 이슈가 없습니다.</p>')+'</div><div><h3>전년 같은 기간 <small>'+esc(pf.slice(5).replace('-','/'))+'~'+esc(pt.slice(5).replace('-','/'))+'</small></h3>'+(prior.length?'<ul>'+prior.map(i=>issueRow(i,true)).join('')+'</ul>':'<p class="meta">전년 이슈 기록이 없습니다. 전년비 해석에 필요한 일은 지난 날짜로도 등록할 수 있습니다.</p>')+'</div></div><p class="meta">AM만 보는 기록입니다. SALES HUB에는 보이지 않습니다.</p></details>';}
+function issueMark(code,r){const n=issuesIn(r.from,r.to,code).filter(i=>i.codes?.length&&i.codes.length<activeStores().length).length;return n?'<span class="iss-dot" title="이 기간 매장 이슈 '+n+'건">이슈 '+n+'</span>':'';}
+function issueForm(i,seed={}){const x=i||{id:'is-'+crypto.randomUUID().slice(0,18),title:seed.title||'',cat:'기타',impact:'unknown',codes:seed.code&&seed.code!=='ALL'?[seed.code]:[],from:seed.from||D.today(),to:seed.to&&seed.to!==seed.from?'':'',note:seed.note||'',source:seed.source||''};A.issueForm=x;
+ const stores=activeStores(),regions=[...new Set(stores.map(s=>s.region))];
+ modal(i?'영업 이슈 수정':'영업 이슈 등록','<div id="issue-form" class="form-grid">'+
+  '<label class="full">이슈 제목<input name="title" required maxlength="80" value="'+esc(x.title)+'" placeholder="예: 롯데 동래 정기세일, 주말 폭우"></label>'+
+  '<label>구분<select name="cat">'+ISSUE_CATS.map(c=>option(c,c,x.cat)).join('')+'</select></label>'+
+  '<label>매출 영향<select name="impact">'+Object.entries(ISSUE_IMPACT).map(([k,[l]])=>option(k,l,x.impact)).join('')+'</select></label>'+
+  '<label>시작일<input type="date" name="from" required value="'+esc(x.from)+'"></label><label>종료일 · 하루면 비워 두기<input type="date" name="to" value="'+esc(x.to&&x.to!==x.from?x.to:'')+'"></label>'+
+  '<fieldset class="full iss-stores"><legend>영향 매장 <small>아무것도 고르지 않으면 전체 매장</small></legend><div class="buttons">'+regions.map(rg=>'<button type="button" class="mini" data-act="issue-pick" data-region="'+esc(rg)+'">'+esc(rg)+' 전체</button>').join('')+'<button type="button" class="mini" data-act="issue-pick" data-region="">선택 해제</button></div><div class="iss-checks">'+stores.map(s=>'<label class="check"><input type="checkbox" name="codes" value="'+s.code+'" data-region="'+esc(s.region)+'"'+(x.codes?.includes(s.code)?' checked':'')+'>'+esc(s.name)+'</label>').join('')+'</div></fieldset>'+
+  '<label class="full">내용 · 근거<textarea name="note" maxlength="2000">'+esc(x.note||'')+'</textarea></label></div><p class="meta">AM만 보는 기록이며 SALES HUB에는 보이지 않습니다. 유통사 협의 내용도 여기에만 남습니다.</p>',
+  (i?button('삭제','issue-del',{id:x.id},'danger'):'')+button('취소','close')+'<button type="button" class="primary" data-act="issue-save">저장</button>');}
+async function issueSave(){const f=$('#issue-form'),g=k=>f.querySelector('[name='+k+']').value.trim(),x=A.issueForm;const title=g('title'),from=g('from'),to=g('to')||from;
+ if(!title)throw Error('이슈 제목을 입력해 주세요.');if(!D.validDate(from)||!D.validDate(to))throw Error('날짜를 확인해 주세요.');if(to<from)throw Error('종료일이 시작일보다 빠릅니다.');
+ const codes=[...f.querySelectorAll('[name=codes]:checked')].map(c=>c.value);const data={title,cat:g('cat'),impact:g('impact'),codes:codes.length===activeStores().length?[]:codes,note:g('note'),source:x.source||''};
+ await api('/api/am/items',{kind:'issue',items:[{id:x.id,from,to,data}]});ISS.map.set(x.id,{...data,id:x.id,from,to});A.issueForm=null;closeModal();render();notify('영업 이슈를 저장했습니다.');}
+async function issueDelete(id){await api('/api/am/items',{kind:'issue',remove:[id]});ISS.map.delete(id);closeModal();render();notify('영업 이슈를 삭제했습니다.');}
+function storeIssues(code){const t=D.today(),from=D.plus(t,-365);const ready=wantIssues(yearBack(from),t);const list=issuesIn(yearBack(from),t,code).reverse();
+ return '<section class="panel"><div class="panel-head"><h2>영업 이슈 이력</h2>'+button('이슈 등록','issue-new',{code},'mini')+'</div>'+(list.length?'<ul class="iss-list">'+list.slice(0,20).map(i=>issueRow(i,true)).join('')+'</ul>':'<p class="meta">'+(ready?'최근 2년 안에 등록된 이슈가 없습니다.':'불러오는 중…')+'</p>')+'</section>';}
+document.addEventListener('toggle',e=>{if(e.target.classList?.contains('iss-strip'))A.issueOpen=e.target.open;},true);
