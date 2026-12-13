@@ -537,3 +537,6 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 /* 통합 알림 · 라운딩 띠 높이 */
 .am-alerts.compact{padding:16px 23px}.am-alerts.compact .panel-head{margin-bottom:6px}
 .sch-strip.compact{padding-bottom:12px}.sch-strip.compact .sch-head{margin:0}
+/* 성과보고 (최종 개선안 10) */
+.report-private{display:flex;gap:8px;align-items:center;margin:-6px 0 18px;font-size:14px;min-height:44px}
+.pick-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.pick-list label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-height:44px;font-size:14px}.pick-list input{margin-top:3px;flex:none}.pick-list small{display:block;color:var(--muted);font-size:12.5px}
