@@ -1,5 +1,5 @@
 // SALES HUB 내 매장: 조회 월 이동, 의지 매출 보드(본사 일 목표 · 전년 동요일 비교), 날짜별 의지 매출 보존과 영업 후 결과, 마감 월 · 예정 월 보드
-const WILL={map:new Map(),loaded:new Set(),busy:false,sent:new Map(),timer:null};
+const WILL={map:new Map(),loaded:new Set(),busy:false,sent:new Map(),timer:null,pick:new Map()};
 const MONTH_MIN='2020-01';
 function curMonth(){return D.today().slice(0,7);}
 function monthMode(month=A.month){const c=curMonth();return month===c?'current':month<c?'past':'future';}
@@ -22,22 +22,64 @@ function monthNav(){const m=A.month,mode=monthMode(),prev=prevMonthOf(m),next=ne
 // ── 의지 매출 보존 ───────────────────────────────────
 function willKey(code,date){return code+'|'+date;}
 function wantWill(code){if(WILL.loaded.has(code)||WILL.busy)return WILL.loaded.has(code);WILL.busy=true;const t=D.today();api('/api/will?code='+encodeURIComponent(code)+'&from='+D.plus(t,-400)+'&to='+D.plus(t,31)).then(b=>{for(const it of b.items)WILL.map.set(willKey(code,it.date),it);WILL.loaded.add(code);}).catch(()=>WILL.loaded.add(code)).finally(()=>{WILL.busy=false;if(typeof render==='function'&&!document.activeElement?.matches?.('input,textarea'))render();});return false;}
-const WILL_SAME=['value','dayTarget','prior','needCount','willUpt','priorStatus'];
+const WILL_SAME=['value','dayTarget','prior','needCount','willUpt','priorStatus','focus','focusGoal','basisDays','basisKind','atv','asp','baseUpt'];
 // 영업 전(그날 실적이 없을 때)에 화면에 보인 의지 매출을 그날 계획으로 남긴다. 실적이 들어온 날은 서버가 거절한다.
 function rememberWill(code,date,plan){if(code!==myStore()||date<D.today()||!WILL.loaded.has(code))return;const k=willKey(code,date),old=WILL.map.get(k),sent=WILL.sent.get(k);
  if((old&&WILL_SAME.every(f=>old[f]===plan[f]))||(sent&&WILL_SAME.every(f=>sent[f]===plan[f])))return;WILL.sent.set(k,plan);clearTimeout(WILL.timer);
  WILL.timer=setTimeout(()=>api('/api/will',{code,date,plan}).then(b=>{if(!b.skipped)WILL.map.set(k,b);}).catch(()=>WILL.sent.delete(k)),1200);}
 // 저장해 둔 계획과 그날 실제 실적 비교. 계획이 없던 날은 만들지 않는다.
 function planResult(code,date){const p=WILL.map.get(willKey(code,date)),r=liveRow(code,date),a=D.actual(r);if(!p||!D.finite(a)||!D.finite(p.value)||p.value<=0)return null;
- const k=D.metrics([{date,...r}]);return {plan:p,actual:a,rate:a/p.value,diff:a-p.value,achievement:k.achievement,yoy:k.yoy,trans:r.transactions,upt:k.upt,targetDiff:D.finite(r.target)?a-r.target:null};}
+ const k=D.metrics([{date,...r}]);return {plan:p,focus:D.focusResult(p,r),actual:a,rate:a/p.value,diff:a-p.value,achievement:k.achievement,yoy:k.yoy,trans:r.transactions,upt:k.upt,targetDiff:D.finite(r.target)?a-r.target:null};}
 function planResultHTML(code,date){const x=planResult(code,date);if(!x)return '';const p=x.plan;
  const row=(k,plan,act,extra='')=>'<tr><th scope="row">'+k+'</th><td class="num">'+plan+'</td><td class="num">'+act+'</td><td class="num">'+extra+'</td></tr>';
  return '<div class="plan-res"><h4>의지 매출 대비 결과 <span class="'+tone(x.rate)+'">'+pct(x.rate)+'</span></h4><table><thead><tr><th></th><th class="num">영업 전 계획</th><th class="num">실제</th><th class="num">차이</th></tr></thead><tbody>'+
   row('매출',won(p.value)+'원',won(x.actual)+'원','<span class="'+signTone(x.diff)+'">'+signed(x.diff)+'</span>')+
   row('목표비',pct(D.finite(p.dayTarget)&&p.dayTarget>0?p.value/p.dayTarget:null),pct(x.achievement))+
   row('전년비',pct(D.finite(p.prior)&&p.prior>0?p.value/p.prior:null),pct(x.yoy))+
-  row('구매건수',D.finite(p.needCount)?n(p.needCount)+'건':'—',D.finite(x.trans)?n(x.trans)+'건':'—',D.finite(p.needCount)&&D.finite(x.trans)?(x.trans-p.needCount>0?'+':'')+n(x.trans-p.needCount)+'건':'')+
-  row('객수량',D.finite(p.willUpt)?n(p.willUpt,2):'—',n(x.upt,2))+'</tbody></table><p class="meta">계획은 '+md(date)+' 영업 전 마지막으로 계산된 값입니다. 실적을 입력한 뒤에는 다시 계산하지 않습니다.</p></div>';}
+  (x.focus?row('집중 KPI · '+KPI_NAME[x.focus.kpi]+'<span class="sub">기준 '+kpiFmt(x.focus.kpi,p.focusBase)+'</span>',kpiFmt(x.focus.kpi,x.focus.goal),kpiFmt(x.focus.kpi,x.focus.actual),D.finite(x.focus.diff)?'<span class="'+signTone(x.focus.diff)+'">'+kpiDelta(x.focus.kpi,x.focus.diff)+'</span>':''):
+   row('구매건수',D.finite(p.needCount)?n(p.needCount)+'건':'—',D.finite(x.trans)?n(x.trans)+'건':'—',D.finite(p.needCount)&&D.finite(x.trans)?(x.trans-p.needCount>0?'+':'')+n(x.trans-p.needCount)+'건':'')+(D.finite(p.willUpt)?row('객수량',n(p.willUpt,2),n(x.upt,2)):''))+'</tbody></table>'+
+  '<p class="plan-verdict"><span class="'+(x.rate>=1?'hit':'miss')+'">의지 매출 '+(x.rate>=1?'달성':'미달')+' '+pct(x.rate)+'</span>'+(x.focus?'<span class="'+(x.focus.hit?'hit':'miss')+'">집중 KPI('+KPI_NAME[x.focus.kpi]+') '+(x.focus.hit===null?'실적 자료 없음':x.focus.hit?'달성':'미달')+'</span>':'<span>집중 KPI 선택 안 함</span>')+'</p>'+planActionHTML(code,date)+
+  '<p class="meta">계획은 '+md(date)+' 영업 전 마지막으로 계산된 값입니다. 실적을 입력한 뒤에는 다시 계산하지 않으며, 이후 자료가 늘어 기준값이 바뀌어도 이 계획은 그대로입니다.</p></div>';}
+
+
+// ── 의지 KPI · 금일 집중 KPI (추가 개선) ─────────────────
+const KPI_NAME={trans:'구매건수',upt:'객수량',asp:'평균단가'},KPI_WILL={trans:'의지 구매건수',upt:'의지 객수량',asp:'의지 평균단가'};
+const KPI_ACTIONS={trans:['고객 입점 유도','구매 전환율 개선','피팅 고객 구매 연결','미구매 퇴점 고객 최소화','시간대별 판매 인력 운영'],upt:['연관 판매 강화','세트 구매 제안','바구니 활용','코디네이션 판매','가격인하 상품 추가 구매 유도'],asp:['고단가 주력 상품 집중 판매','정상가 상품 판매 강화','신상품 노출 확대','고단가 상품 코디네이션 제안','주력 상품 상담 판매 강화']};
+function kpiFmt(k,v){return !D.finite(v)?'—':k==='trans'?n(v)+'건':k==='upt'?n(v,2):won(v)+'원';}
+function kpiDelta(k,v){if(!D.finite(v))return '—';const sg=v>0?'+':v<0?'−':'±',a=Math.abs(v);return sg+(k==='trans'?n(a)+'건':k==='upt'?n(a,2):won(a)+'원');}
+function focusSel(code,date){const k=willKey(code,date);return WILL.pick.has(k)?WILL.pick.get(k):(WILL.map.get(k)?.focus||'');}
+const kindName=k=>k==='weekend'?'주말':'평일';
+function basisLabel(b){return b.fallback?'최근 '+b.n+'영업일 통합 기준 <em class="fk-alt">대체 기준 · 최근 '+kindName(b.kind)+' 자료 '+b.sameDays+'일</em>':'최근 '+kindName(b.kind)+' '+b.n+'영업일 기준';}
+// 계획에 남길 값. 집중 KPI는 점장이 고른 경우에만 남긴다.
+function willSnapshot(value,b,sel){if(!b?.ok)return {};const t=D.focusPlan(value,b,'trans'),f=sel?D.focusPlan(value,b,sel):null;
+ return {basisKind:b.used,basisTarget:b.kind,basisFallback:b.fallback||undefined,basisDays:b.n,basisDates:b.days,basisSales:b.sales,basisTrans:b.trans,basisUnits:b.units,baseCount:b.count,baseUpt:b.upt,atv:b.atv,asp:b.asp,lift:t?.lift,needCount:t?.goal,...(f?{focus:sel,focusBase:f.base,focusGoal:f.goal,focusExtra:f.extra,focusAtv:f.goalAtv,focusUnits:f.needUnits}:{})};}
+function levelNote(lift){if(!D.finite(lift))return '';if(lift<=1)return '<p class="fk-note keep">최근 영업 흐름과 비슷하거나 낮은 목표입니다. 지금 흐름을 지키는 데 집중하세요.</p>';
+ if(lift>1.3)return '<p class="fk-note high">최근 영업 흐름 대비 높은 목표입니다(최근 일평균 매출의 '+pct(lift)+'). 한 지표만으로는 어려울 수 있어 구매건수와 객단가를 함께 개선하는 전략을 권장합니다.</p>';return '';}
+function focusBoard(code,date,value,b,sel,dayTarget){const mine=code===myStore();
+ if(!b?.ok)return '<div class="will-ways empty"><h3>금일 집중 KPI</h3><p>최근 '+kindName(b?.kind)+' 유효 실적이 3영업일 미만이라 KPI를 산출하지 않습니다. 매출·구매건수·판매수량이 함께 입력된 날이 쌓이면 표시됩니다.'+(b?.days?.length?' 지금은 '+b.days.length+'일입니다.':'')+'</p></div>';
+ const tabs='<div class="fk-tabs" role="group" aria-label="금일 집중 KPI 선택">'+['trans','upt','asp'].map(k=>'<button type="button" class="fk-tab'+(sel===k?' on':'')+'" data-act="focus-pick" data-code="'+esc(code)+'" data-date="'+date+'" data-kpi="'+k+'" aria-pressed="'+(sel===k)+'"'+(mine?'':' disabled')+'>'+KPI_NAME[k]+'</button>').join('')+'</div>';
+ const f=sel?D.focusPlan(value,b,sel):null,lift=value/b.salesDay;let body;
+ if(f){const keep=f.level==='keep'||f.extra<=0,ex=keep?'<em class="fk-extra keep">최근 수준 유지</em>':'<em class="fk-extra">'+kpiDelta(sel,f.extra)+(sel==='upt'&&f.extraUnits>0?' · 판매수량 +'+n(f.extraUnits)+'개':'')+'</em>';
+  const hold=sel==='trans'?'유지 · 객단가 '+won(b.atv)+'원 <span>(객수량 '+n(b.upt,2)+' × 평균단가 '+won(b.asp)+'원)</span>':sel==='upt'?'유지 · 구매건수 '+n(f.shown.count)+'건 · 평균단가 '+won(b.asp)+'원 <span>→ 의지 객단가 '+won(f.goalAtv)+'원</span>':'유지 · 구매건수 '+n(f.shown.count)+'건 · 객수량 '+n(f.shown.upt,2)+' <span>→ 의지 객단가 '+won(f.goalAtv)+'원</span>';
+  body='<div class="fk-main"><p class="fk-label">'+KPI_WILL[sel]+'</p><p class="fk-flow"><span class="fk-base">최근 '+kpiFmt(sel,f.baseShown)+'</span><span class="fk-arrow" aria-hidden="true">→</span><b class="fk-goal">'+kpiFmt(sel,f.goal)+'</b>'+ex+'</p><p class="fk-hold">'+hold+'</p></div>'+(mine?'<button type="button" class="link-btn fk-act" data-act="focus-act">금일 ACTION에 실행 항목 추가</button>':'');}
+ else body='<dl class="will-facts fk-base4">'+[['구매건수',n(b.count)+'건'],['객단가',won(b.atv)+'원'],['객수량',n(b.upt,2)],['평균단가',won(b.asp)+'원']].map(([k,v])=>'<div><dt>최근 '+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="fk-hint">'+(mine?'선택하지 않아도 의지 매출과 실적 입력은 그대로 쓸 수 있습니다.':'이 매장은 집중 KPI를 고르지 않았습니다.')+'</p>';
+ return '<div class="will-ways focus"><h3>금일 집중 KPI <span>'+(mine?'집중할 지표를 골라 오늘의 실행 목표를 확인하세요':'매장이 고른 지표')+'</span></h3>'+tabs+body+levelNote(lift)+'<p class="will-atv">'+basisLabel(b)+' · 구매건수 '+n(b.count)+'건 · 객단가 '+won(b.atv)+'원 · 평균단가 '+won(b.asp)+'원</p></div>';}
+function kpiSteps(value,b,sel,dayTarget,step){if(!b?.ok)return step('의지 KPI','계산 보류','최근 같은 유형 영업일과 최근 7영업일 모두 유효 실적이 3일 미만');
+ const dl=b.days.map(md).join(', '),ex=b.excluded.length?step('제외한 날',b.excluded.slice(0,6).map(x=>md(x.date)+' '+x.why).join(' · ')+(b.excluded.length>6?' 외 '+(b.excluded.length-6)+'일':''),'정기휴무·미입력·0원·구매건수/판매수량 누락은 넣지 않습니다'):'';
+ let out=step('적용 기준',b.fallback?'최근 '+b.n+'영업일 통합 (대체 기준)':'최근 '+kindName(b.kind)+' '+b.n+'영업일',(b.fallback?'최근 '+kindName(b.kind)+' 유효 자료가 '+b.sameDays+'일뿐이라 평일·주말을 합쳐 계산 · ':'')+'포함한 날 '+dl)+ex+
+  step('합계','매출 '+won(b.sales)+'원 · 구매건수 '+n(b.trans)+'건 · 판매수량 '+n(b.units)+'개',b.n+'영업일 합계')+
+  step('기준 KPI','구매건수 '+n(b.count)+'건 · 객단가 '+won(b.atv)+'원 · 객수량 '+n(b.upt,2)+' · 평균단가 '+won(b.asp)+'원','구매건수 = 총구매건수 ÷ '+b.n+'일 · 객단가 = 총매출 ÷ 총구매건수 · 객수량 = 총판매수량 ÷ 총구매건수 · 평균단가 = 총매출 ÷ 총판매수량 (일별 값의 평균이 아님)');
+ const f=sel?D.focusPlan(value,b,sel):null;
+ if(f){const formula=sel==='trans'?[won(value)+' ÷ '+won(b.atv)+' → '+n(f.goal)+'건','의지 매출 ÷ 기준 객단가, 올림']:sel==='upt'?[won(value)+' ÷ ('+n(b.count,1)+'건 × '+won(b.asp)+'원) → '+n(f.goal,2),'의지 매출 ÷ (기준 구매건수 × 기준 평균단가), 0.01 단위 올림 · 필요 판매수량 '+won(value)+' ÷ '+won(b.asp)+' → '+n(f.needUnits)+'개(올림)']:[won(value)+' ÷ ('+n(b.count,1)+'건 × '+n(b.upt,2)+') → '+won(f.goal)+'원','의지 매출 ÷ (기준 구매건수 × 기준 객수량), 원 단위 올림'];
+  out+=step(KPI_WILL[sel],formula[0],formula[1])+step('개선 · 유지','개선 '+KPI_NAME[sel]+' · 유지 '+(sel==='trans'?'객단가':sel==='upt'?'구매건수, 평균단가':'구매건수, 객수량'),'유지 지표는 계산을 위한 가정입니다. 영업 중 다른 지표를 함께 올려도 됩니다. 화면에 보이는 반올림 값으로 곱해도 의지 매출에 못 미치지 않도록 올림했습니다.');}
+ out+='<li class="why-note">본사 목표 대비 추가 매출('+(D.finite(dayTarget)?signed(value-dayTarget):'—')+')과 최근 영업 흐름 대비 증감(최근 일평균 매출 '+won(b.salesDay)+'원의 '+pct(value/b.salesDay)+')은 서로 다른 기준입니다. 보드 오른쪽 증감은 최근 영업 흐름 대비입니다.</li>';return out;}
+function planActionHTML(code,date){wantActions(code);const t=(ACT.map.get(actKey(code,date))?.text||'').trim();return t?'<div class="plan-act"><h5>'+md(date)+' 금일 ACTION</h5><p>'+esc(t).replace(/\n/g,'<br>')+'</p></div>':'';}
+// AM: 매장별 의지 매출 · 집중 KPI · ACTION 실행 이력 (최근 14일)
+function willHistory(code){const ready=wantWill(code);wantActions(code);const t=D.today();want(D.plus(t,-15).slice(0,7),t.slice(0,7));if(!ready)return panel('의지 매출 · 집중 KPI 실행 이력','<p class="meta">불러오는 중…</p>');
+ const list=[];for(let i=0;i<=14;i++){const d=D.plus(t,-i),p=WILL.map.get(willKey(code,d));if(p)list.push({d,p,x:planResult(code,d)});}
+ if(!list.length)return panel('의지 매출 · 집중 KPI 실행 이력',empty('최근 14일 동안 남은 영업 전 계획이 없습니다.'));
+ const rows=list.map(({d,p,x})=>{const fr=x?.focus,act=(ACT.map.get(actKey(code,d))?.text||'').trim();return {cells:['<button type="button" class="link-btn" data-act="plan-result" data-code="'+esc(code)+'" data-date="'+d+'">'+md(d)+'</button>',won(p.value)+'원',x?won(x.actual)+'원':'<span class="muted">실적 전</span>',x?'<span class="'+tone(x.rate)+'">'+pct(x.rate)+'</span>':'—',p.focus?KPI_NAME[p.focus]+' '+kpiFmt(p.focus,p.focusGoal)+(fr&&fr.actual!==null?' → '+kpiFmt(p.focus,fr.actual)+' <b class="'+(fr.hit?'good':'bad')+'-text">'+(fr.hit?'달성':'미달')+'</b>':''):'<span class="muted">선택 안 함</span>',act?esc(act.length>60?act.slice(0,60)+'…':act):'<span class="muted">—</span>']};});
+ return panel('의지 매출 · 집중 KPI 실행 이력 (최근 14일)',table(['날짜','의지 매출','실제','달성률','집중 KPI 목표 → 실제','금일 ACTION'],rows,['','num','num','num','','']));}
 
 // ── 비교 줄(본사 일 목표 · 전년 동요일) ───────────────
 function cmpRow(label,amount,rateLabel,rate,diff,note){return '<div class="cmp-row" role="row"><span class="cmp-k" role="rowheader">'+label+'</span><b class="cmp-v" role="cell">'+amount+'</b>'+(note?'<span class="cmp-note" role="cell">'+note+'</span>':'<span class="cmp-r" role="cell">'+rateLabel+' <b class="'+tone(rate)+'">'+pct(rate)+'</b></span><span class="cmp-d '+signTone(diff)+'" role="cell">'+signed(diff)+'</span>')+'</div>';}
@@ -56,22 +98,20 @@ function willHero(code,m){const now=D.today(),cm=now.slice(0,7);if(A.month!==cm)
  const foot='<div class="will-foot"><span>'+mon+' <b>'+(D.finite(m.targetTotal)?won(m.targetTotal)+'원':'미등록')+'</b></span>'+(left===null?'':left>0?'<span>달성까지 <b>'+won(left)+'원</b></span>':'<span>월 목표 <b class="will-done">'+(left<0?'초과 달성 +'+won(-left)+'원':'달성')+'</b></span>');
  if(!r.date)return '<section class="will v2 will-empty" aria-label="의지 매출"><div class="will-main"><h2 class="will-title">의지 매출</h2><p class="will-msg">이번 달 남은 영업일이 없습니다. 다음 달 목표를 등록하면 이어서 표시됩니다.</p></div>'+foot+'</div></section>';
  const when=r.date===now?'오늘':'다음 영업일',title='<h2 class="will-title" id="will-title"><span class="will-date">'+md(r.date)+'</span> 의지 매출<span class="will-when">'+when+'</span></h2>';
- let basis=null;if(['ok','achieved'].includes(r.status)){const pm=prevMonthOf(cm),src=want(pm,cm)?cachedRows(code,D.plus(r.date,-28),D.plus(r.date,-1)):rows;basis=D.willBasis(src,r.date);}
- const value=r.status==='ok'?Math.round(r.value):r.status==='achieved'?r.dayTarget:null,plan=D.willPlan(value,r.dayTarget,basis),row=liveRow(code,r.date),pc=D.priorCompare(value,row,rows),hold=!['ok','achieved'].includes(r.status);
+ let basis=null;if(['ok','achieved'].includes(r.status)){const from=D.plus(r.date,-36),src=want(from.slice(0,7),cm)?cachedRows(code,from,D.plus(r.date,-1)):rows;basis=D.kpiBasis(src,r.date);}
+ const value=r.status==='ok'?Math.round(r.value):r.status==='achieved'?r.dayTarget:null,sel=focusSel(code,r.date),row=liveRow(code,r.date),pc=D.priorCompare(value,row,rows),hold=!['ok','achieved'].includes(r.status);
  let main,ways='',why='';
  if(!hold){main='<p class="will-value'+(r.status==='ok'&&r.rate>1?' over':'')+'"><span class="num">'+won(value)+'</span><span class="unit">원</span></p>'+(r.status==='achieved'?'<p class="will-note">월 목표를 이미 달성해 본사 일 목표를 의지 매출로 둡니다.</p>':'')+willCompare(value,r.dayTarget,pc,false);
-  rememberWill(code,r.date,{status:r.status,value,dayTarget:r.dayTarget,prior:pc.prior,priorStatus:pc.status,rate:r.status==='ok'?r.rate:1,...(plan?{needCount:plan.needCount,baseCount:plan.baseCount,extraCount:plan.extraCount,willUpt:plan.willUpt,extraUnits:plan.extraUnits,baseUpt:basis.upt,atv:basis.atv,asp:basis.asp,basisDays:basis.days.length}:{})});
-  const daysTxt=basis?.days?.length?'최근 '+basis.days.length+'영업일':'';
-  if(!plan)ways='<div class="will-ways empty"><h3>달성 방법</h3><p>판매수량·구매건수가 함께 입력된 날이 3일 이상 쌓이면 필요 구매건수와 객수량을 계산합니다.'+(basis?.days?.length?' 지금은 '+basis.days.length+'일입니다.':'')+'</p></div>';
-  else ways='<div class="will-ways"><h3>달성 방법 <span>'+(plan.extraSales>0?'둘 중 하나로 채우면 됩니다':'본사 목표 수준이면 충분합니다')+'</span></h3><div class="ways"><section class="way"><h4>필요 구매건수</h4><p class="way-val">'+n(plan.needCount)+'<small>건</small></p><p class="way-sub">'+(plan.extraSales>0?'본사 목표 '+n(plan.baseCount)+'건 대비 <b>+'+n(plan.extraCount)+'건</b>':'본사 목표 '+n(plan.baseCount)+'건 이내')+'</p></section><div class="way-or" aria-hidden="true">또는</div><section class="way'+(plan.stretch?' stretch':'')+'"><h4>의지 객수량</h4><p class="way-val">'+n(plan.willUpt,2)+'<small>개</small></p><p class="way-sub">평소 '+n(basis.upt,2)+(plan.extraSales>0?' → 판매수량 <b>+'+n(plan.extraUnits)+'개</b>':' 수준 유지')+'</p>'+(plan.stretch?'<p class="way-warn">평소보다 '+pct(plan.lift-1)+' 높아 객수량만으로는 어렵습니다. 구매건수와 나눠 채워 주세요.</p>':'')+'</section></div><p class="will-atv">'+daysTxt+' 합계 기준 · 객단가 '+won(basis.atv)+'원 · 평균단가 '+won(basis.asp)+'원'+(basis.partial?' · 자료가 적어 참고용':'')+'</p></div>';
+  rememberWill(code,r.date,{status:r.status,value,dayTarget:r.dayTarget,prior:pc.prior,priorStatus:pc.status,rate:r.status==='ok'?r.rate:1,...willSnapshot(value,basis,sel)});
+  ways=focusBoard(code,r.date,value,basis,sel,r.dayTarget);
   const step=(k,v,e)=>'<li><span>'+k+'</span><b>'+v+'</b><em>'+e+'</em></li>';
   if(r.status==='ok'){const done=m.targetTotal-r.remaining,prev=D.plus(r.date,-1);why='<ol>'+step('남은 금액',won(m.targetTotal)+' − '+won(done)+' = '+won(r.remaining)+'원','월 목표 − '+md(prev)+'까지 실적')+step('필요 페이스',won(r.remaining)+' ÷ '+won(r.restTarget)+' = '+pct(r.rate),'남은 금액 ÷ '+md(r.date)+'~월말 일별 목표 합계')+step('의지 매출',won(r.dayTarget)+' × '+won(r.remaining)+' ÷ '+won(r.restTarget)+' = '+won(value)+'원','본사 일 목표 × 필요 페이스. 화면의 '+pct(r.rate)+'는 반올림 표시라 곱하면 몇 원 차이가 나므로 원래 금액으로 계산합니다(원 단위 반올림)')+
    (pc.status==='ok'?step('예상 전년비',won(value)+' ÷ '+won(pc.prior)+' = '+pct(pc.rate),'의지 매출 ÷ 전년 동요일 매출(판매리포트 전년 비교 기준) · 전년 실적은 비교용이며 의지 매출 계산에는 쓰지 않습니다'):'')+
-   (plan?step('기준 KPI','객단가 '+won(basis.atv)+'원 · 객수량 '+n(basis.upt,2)+' · 평균단가 '+won(basis.asp)+'원',daysTxt+'('+basis.days.slice(-1).map(md)+'~'+md(basis.days[0])+') 매출 '+won(basis.sales)+' · 구매건수 '+n(basis.trans)+' · 판매수량 '+n(basis.units)+' 합계로 계산')+step('필요 구매건수',won(value)+' ÷ '+won(basis.atv)+' → '+n(plan.needCount)+'건','의지 매출 ÷ 기준 객단가, 올림 · 본사 목표 기준 '+n(plan.baseCount)+'건(본사 일 목표 ÷ 객단가, 올림)')+step('의지 객수량',n(plan.needUnits)+'개 ÷ '+n(plan.baseCount)+'건 = '+n(plan.willUpt,2),'필요 판매수량(의지 매출 ÷ 평균단가, 올림) ÷ 본사 목표 기준 구매건수')+step('추가 판매수량',won(plan.extraSales)+' ÷ '+won(basis.asp)+' → '+n(plan.extraUnits)+'개','추가 매출 ÷ 평균단가, 올림 · 참고치')+'<li class="why-note">구매건수와 객수량은 각각 따로 계산한 방법입니다. 둘 다 동시에 채울 필요는 없습니다.</li>':step('구매건수·객수량','계산 보류','판매수량·구매건수가 함께 입력된 날이 최근 4주 안에 3일 이상 필요'))+'</ol>';}
+   kpiSteps(value,basis,sel,r.dayTarget,step)+'</ol>';}
  }else{const msg={'missing':'<b>'+(r.gaps||[]).slice(0,4).map(md).join(', ')+((r.gaps||[]).length>4?' 외':'')+'</b> 실적을 입력하면 계산됩니다.','zero-target':'남은 기간 일별 목표 합계가 0원이라 계산할 수 없습니다.','no-target':'월 목표가 등록되지 않았습니다. 아래 「월 목표 등록」에서 판매리포트를 올려 주세요.'}[r.status]||'';
   main='<p class="will-value hold"><span class="num">계산 보류</span></p><p class="will-msg">'+msg+'</p>'+(r.status==='missing'&&code===myStore()?'<div class="will-act">'+button(md(r.gaps[0])+' 실적 입력','set-date',{date:r.gaps[0]},'light')+'</div>':'')+(D.finite(r.dayTarget)||pc.status==='ok'?willCompare(null,r.dayTarget,pc,true):'');}
  const mine=code===myStore(),has=mine&&!!(ACT.map.get(actKey(code,r.date))?.text||'').trim();if(!why)why='<p class="why-empty">'+(r.status==='achieved'?'월 목표를 달성해 본사 일 목표를 그대로 씁니다.':'의지 매출이 계산되면 산출 근거가 여기에 표시됩니다.')+'</p>';
- const last=lastResult(code,r.date),res=last?'<div class="will-res"><span>'+md(last.date)+' 결과</span><b>'+won(last.x.actual)+'원</b><span>의지 매출 '+won(last.x.plan.value)+'원 대비 <b class="'+tone(last.x.rate)+'">'+pct(last.x.rate)+'</b> <em class="'+signTone(last.x.diff)+'">'+signed(last.x.diff)+'</em></span>'+button('계획 대비 보기','plan-result',{code,date:last.date},'link-btn')+'</div>':'';
+ const last=lastResult(code,r.date),res=last?'<div class="will-res"><span>'+md(last.date)+' 결과</span><b>'+won(last.x.actual)+'원</b><span>의지 매출 '+won(last.x.plan.value)+'원 대비 <b class="'+tone(last.x.rate)+'">'+pct(last.x.rate)+'</b> <em class="'+signTone(last.x.diff)+'">'+signed(last.x.diff)+'</em></span>'+(last.x.focus?'<span class="fk-res '+(last.x.focus.hit?'hit':'miss')+'">집중 '+KPI_NAME[last.x.focus.kpi]+' '+(last.x.focus.hit===null?'자료 없음':last.x.focus.hit?'달성':'미달')+'</span>':'')+button('계획 대비 보기','plan-result',{code,date:last.date},'link-btn')+'</div>':'';
  const details='<details class="will-why"'+(A.whyOpen?' open':'')+'><summary>'+(mine?'산출 근거 · 금일 ACTION':'산출 근거')+'<span class="act-dot"'+(has?'':' hidden')+'>메모 있음</span></summary><div class="why-grid'+(mine?'':' solo')+'"><div class="why-calc"><h3>산출 근거</h3>'+why+'</div>'+actionPanel(code,r.date)+'</div></details>';
  return '<section class="will v2'+(hold?' is-hold':'')+'" aria-labelledby="will-title"><div class="will-main">'+title+main+'</div><div class="will-side">'+ways+'</div>'+res+foot+details+'</div></section>';}
 // 보드 날짜 이전 7일 안에서 계획이 남아 있고 실적이 입력된 가장 최근 날
@@ -111,7 +151,10 @@ function planResultModal(code,date){const h=planResultHTML(code,date);modal(stor
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');const pop=document.querySelector('.month-pop[open]');if(pop&&!e.target.closest('.month-pop')){pop.open=false;A.monthPop=false;}if(!el)return;const d=el.dataset;
  if(d.act==='month-go'){A.monthPop=false;A.pickYear=null;}
  else if(d.act==='pick-year'){e.preventDefault();const next=el.matches('.mp-year button:last-child');A.pickYear=+d.year;A.monthPop=true;render();setTimeout(()=>document.querySelector('.mp-year button:'+(next?'last':'first')+'-child')?.focus(),0);}
- else if(d.act==='plan-result'){planResultModal(d.code,d.date);}},true);
+ else if(d.act==='plan-result'){planResultModal(d.code,d.date);}
+ else if(d.act==='focus-pick'){if(d.code!==myStore())return;const k=willKey(d.code,d.date);WILL.pick.set(k,focusSel(d.code,d.date)===d.kpi?'':d.kpi);render();setTimeout(()=>document.querySelector('.fk-tab[data-kpi="'+d.kpi+'"]')?.focus(),0);}
+ else if(d.act==='focus-act'){A.whyOpen=true;const w=document.querySelector('.will-why');if(w){w.open=true;const t=w.querySelector('.act-picks')||w.querySelector('.act');t?.scrollIntoView({block:'center',behavior:'smooth'});setTimeout(()=>w.querySelector('.act-pick')?.focus(),300);}}
+ else if(d.act==='act-pick'){const ta=document.querySelector('#act-text');if(!ta||ta.disabled)return;const line='· '+d.item,lines=ta.value.split('\n'),has=lines.some(l=>l.trim()===line);ta.value=has?lines.filter(l=>l.trim()!==line).join('\n'):(ta.value.trim()?ta.value.replace(/\s+$/,'')+'\n':'')+line;el.setAttribute('aria-pressed',String(!has));el.classList.toggle('on',!has);saveActionSoon(ta,300);}},true);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.month-pop')){A.monthPop=e.target.open;if(!e.target.open)A.pickYear=null;}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const pop=document.querySelector('.month-pop[open]');if(pop){pop.open=false;A.monthPop=false;pop.querySelector('summary')?.focus();}}});
 

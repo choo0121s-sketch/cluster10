@@ -540,3 +540,34 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 /* 성과보고 (최종 개선안 10) */
 .report-private{display:flex;gap:8px;align-items:center;margin:-6px 0 18px;font-size:14px;min-height:44px}
 .pick-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.pick-list label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;min-height:44px;font-size:14px}.pick-list input{margin-top:3px;flex:none}.pick-list small{display:block;color:var(--muted);font-size:12.5px}
+/* 금일 집중 KPI (의지 KPI 추가 개선) */
+.will-ways.focus h3 span{font-weight:500}
+.fk-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 12px;padding:4px;border-radius:10px;background:#ffffff0f}
+.fk-tab{min-height:40px;border:0;border-radius:8px;background:transparent;color:#d6e2f2;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background-color .16s ease,color .16s ease,transform .12s ease}
+.fk-tab:hover:not(:disabled){background:#ffffff14;color:#fff}.fk-tab:active:not(:disabled){transform:scale(.97)}
+.fk-tab.on{background:#ffda96;color:#14243d}.fk-tab:disabled{cursor:default;opacity:.75}.fk-tab:disabled.on{opacity:1}
+.fk-tab:focus-visible{outline:2px solid #ffda96;outline-offset:2px}
+.fk-main{padding:2px 0 4px}.fk-label{margin:0;font-size:13px;font-weight:700;color:#ffda96;letter-spacing:.01em}
+.fk-flow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:4px 0 0}
+.fk-base{font-size:15px;color:#a9bbd3}.fk-arrow{color:#a9bbd3}
+.fk-goal{font-size:clamp(28px,2.6vw,34px);font-weight:800;color:#fff;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.fk-extra{font-style:normal;font-size:15px;font-weight:700;color:#ffd79a}.fk-extra.keep{color:#9fe0c0}
+.fk-hold{margin:6px 0 0;font-size:13.5px;color:#d6e2f2;word-break:keep-all}.fk-hold span{color:#a9bbd3}
+.will .fk-act{margin-top:6px;padding:0;min-height:36px;color:#ffda96;font-size:13.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.fk-base4{grid-template-columns:repeat(4,minmax(0,1fr))}.fk-base4 dt{font-size:12.5px}.fk-base4 dd{font-size:16px}
+.fk-hint{margin:8px 0 0;font-size:13px;color:#a9bbd3}
+.fk-note{margin:10px 0 0;padding:8px 10px;border-radius:8px;font-size:13px;line-height:1.5;word-break:keep-all}
+.fk-note.high{background:#5a431440;color:#ffe3b8}.fk-note.keep{background:#1f5a4340;color:#d8f5e7}
+.fk-alt{font-style:normal;color:#ffd79a}
+.fk-res{font-size:13px;font-weight:700;padding:3px 8px;border-radius:999px}.fk-res.hit{background:#1f5a43;color:#d8f5e7}.fk-res.miss{background:#5a4314;color:#ffe3b8}
+.act-picks{margin:0 0 10px}.act-picks p{margin:0 0 6px;font-size:13px;font-weight:700;color:#fff}.act-picks p span{font-weight:500;color:#a9bbd3}
+.act-pick{min-height:36px;margin:0 6px 6px 0;padding:6px 12px;border:1px solid #ffffff40;border-radius:999px;background:transparent;color:#e6eef8;font:inherit;font-size:13px;cursor:pointer;transition:background-color .16s ease,border-color .16s ease}
+.act-pick:hover:not(:disabled){background:#ffffff14}.act-pick.on{background:#ffda96;border-color:#ffda96;color:#14243d;font-weight:700}.act-pick:focus-visible{outline:2px solid #ffda96;outline-offset:2px}
+.plan-verdict{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}.plan-verdict span{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2f7;color:#22324a}
+.plan-verdict .hit{background:#e3f4ea;color:#1d6b45}.plan-verdict .miss{background:#fdf0dc;color:#8a5a0c}
+.plan-act{margin-top:10px;padding:10px 12px;border-radius:8px;background:#f6f8fb}.plan-act h5{margin:0 0 4px;font-size:13px}.plan-act p{margin:0;font-size:13.5px;line-height:1.55}
+.plan-res th .sub{display:block;font-weight:500;font-size:12px;color:#5b6b80}
+@media(max-width:600px){.fk-base4{grid-template-columns:repeat(2,minmax(0,1fr))}.fk-goal{font-size:28px}.fk-tab{font-size:13.5px}}
+@media (prefers-reduced-motion:reduce){.fk-tab,.act-pick{transition:none}}
+@media(max-width:600px){.will.v2 .will-ways.focus .will-atv{display:block;margin-top:8px;font-size:12px}}
+.good-text{color:var(--green,#1d6b45);font-weight:600}

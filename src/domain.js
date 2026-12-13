@@ -56,6 +56,36 @@ globalThis.ClusterDomain = (() => {
   return {ok:true,days:list.map(r=>r.date),sales,trans,units,atv:sales/trans,upt:units/trans,asp:sales/units,partial:list.length<5};}
  function willPlan(value,dayTarget,b){if(!b?.ok||!finite(value)||!finite(dayTarget)||dayTarget<=0)return null;const baseCount=Math.ceil(dayTarget/b.atv),needCount=Math.ceil(value/b.atv),needUnits=Math.ceil(value/b.asp),extraSales=Math.max(0,value-dayTarget);
   const willUpt=baseCount>0?needUnits/baseCount:null,lift=finite(willUpt)&&b.upt>0?willUpt/b.upt:null;return {baseCount,needCount,extraCount:Math.max(0,needCount-baseCount),needUnits,baseUnits:Math.ceil(dayTarget/b.asp),willUpt,extraUnits:Math.ceil(extraSales/b.asp),extraSales,lift,stretch:finite(lift)&&lift>1.3};}
+ // ── 의지 KPI(2026-12 추가 개선) ─────────────────────────
+ // 평일(월~금)·주말(토·일)을 나눠 최근 같은 유형 영업일로 기준 KPI를 만든다. 대상일 당일은 넣지 않는다.
+ // 같은 유형이 모자라면 최근 7영업일 통합으로 대체하고, 유효 자료가 3영업일 미만이면 산출하지 않는다.
+ const dayKind=d=>{const w=new Date(d+'T00:00:00Z').getUTCDay();return w===0||w===6?'weekend':'weekday';};
+ const KPI_LOOK=35,KPI_MIX_LOOK=28;
+ function kpiDayCheck(r){if(!r)return '미입력';if(isClosed(r))return '정기휴무';const a=actual(r);if(!finite(a))return '미입력';if(a===0)return '매출 0원';if(a<0)return '매출 확인 필요';
+  if(!finite(r.transactions)||!finite(r.units))return '구매건수·판매수량 누락';if(r.transactions<=0||r.units<=0)return '구매건수·판매수량 0';if(r.units<r.transactions)return '판매수량이 구매건수보다 적음';return '';}
+ function kpiBasis(rows,target){const by=new Map();for(const r of rows||[])if(r&&r.date&&r.date<target)by.set(r.date,r);
+  const kind=dayKind(target),need=kind==='weekend'?4:5,pick=[],excluded=[];
+  for(let i=1;i<=KPI_LOOK&&pick.length<need;i++){const d=plus(target,-i);if(dayKind(d)!==kind)continue;const r=by.get(d),why=kpiDayCheck(r);if(why)excluded.push({date:d,why});else pick.push({date:d,...r});}
+  let use=pick,fallback=false,used=kind;
+  if(pick.length<need){fallback=true;used='mixed';use=[];for(let i=1;i<=KPI_MIX_LOOK&&use.length<7;i++){const d=plus(target,-i),r=by.get(d);if(!kpiDayCheck(r))use.push({date:d,...r});}}
+  const base={kind,used,fallback,need,sameDays:pick.length,days:use.map(r=>r.date),excluded};
+  if(use.length<3)return {...base,ok:false};
+  const sales=use.reduce((a,r)=>a+actual(r),0),trans=use.reduce((a,r)=>a+r.transactions,0),units=use.reduce((a,r)=>a+r.units,0),n=use.length;
+  return {...base,ok:true,n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:sales/trans,upt:units/trans,asp:sales/units};}
+ const ceilTo=(x,step)=>Math.ceil(x/step-1e-9)*step;
+ // 집중 KPI 하나만 바꾸고 나머지는 기준값 유지. 화면에 보이는 반올림 값으로 곱해도 의지 매출에 못 미치지 않도록 목표는 올림한다.
+ function focusPlan(value,b,kpi){if(!b?.ok||!finite(value)||value<=0||!['trans','upt','asp'].includes(kpi))return null;
+  const S={count:Math.round(b.count),atv:Math.round(b.atv),upt:Math.round(b.upt*100)/100,asp:Math.round(b.asp),units:Math.round(b.unitsDay)};if(S.count<=0||S.atv<=0||S.upt<=0||S.asp<=0)return null;
+  const lift=value/b.salesDay,level=lift<=1?'keep':lift>1.3?'high':'normal';let o;
+  if(kpi==='trans'){const goal=Math.max(Math.ceil(value/b.atv-1e-9),Math.ceil(value/S.atv-1e-9));o={base:b.count,baseShown:S.count,goal,extra:goal-S.count,hold:{atv:b.atv}};}
+  else if(kpi==='upt'){const goal=Math.round(ceilTo(Math.max(value/(b.count*b.asp),value/(S.count*S.asp)),0.01)*100)/100,needUnits=Math.ceil(value/b.asp-1e-9);o={base:b.upt,baseShown:S.upt,goal,extra:Math.round((goal-S.upt)*100)/100,goalAtv:value/b.count,needUnits,extraUnits:needUnits-S.units,hold:{count:b.count,asp:b.asp}};}
+  else{const goal=Math.max(Math.ceil(value/(b.count*b.upt)-1e-9),Math.ceil(value/(S.count*S.upt)-1e-9));o={base:b.asp,baseShown:S.asp,goal,extra:goal-S.asp,goalAtv:value/b.count,hold:{count:b.count,upt:b.upt}};}
+  return {kpi,value,lift,level,shown:S,...o};}
+ // 계획 대비 실제: 매출 달성과 집중 KPI 달성을 따로 판정한다.
+ function focusResult(plan,row){if(!plan?.focus||!finite(plan.focusGoal))return null;const a=actual(row),t=row?.transactions,u=row?.units;
+  const v=plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
+  const hit=v===null?null:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:plan.focus==='asp'?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
+  return {kpi:plan.focus,base:plan.focusBase,goal:plan.focusGoal,actual:v,diff:v===null?null:v-plan.focusGoal,hit,salesHit:finite(a)&&finite(plan.value)?a>=plan.value:null};}
  // 의지 매출과 전년 동요일(FPOS 판매리포트의 전년 비교 기준) 비교. 비율은 원값으로 계산하고 표시할 때만 반올림한다.
  // status: ok | zero(전년 0원) | closed(전년 동요일 휴무: 원본 목표·전년 모두 빈칸) | none(그날 전년 자료 없음) | new(이달 전년 자료 전체 없음: 신규 매장·미등록)
  function priorCompare(value,row,monthRows){const p=row?.prior;
@@ -155,5 +185,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
