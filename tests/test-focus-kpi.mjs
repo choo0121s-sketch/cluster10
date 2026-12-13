@@ -37,7 +37,7 @@ let p=D.focusPlan(4400000,B,'trans');assert.equal(p.goal,110);assert.equal(p.ext
 p=D.focusPlan(4400000,B,'upt');assert.equal(p.goal,2.2);assert.equal(p.extra,0.2);assert.equal(p.needUnits,220);assert.equal(p.extraUnits,20);assert.equal(p.goalAtv,44000);
 p=D.focusPlan(4400000,B,'asp');assert.equal(p.goal,22000);assert.equal(p.extra,2000);assert.equal(p.goalAtv,44000);
 assert.equal(D.focusPlan(3900000,B,'trans').level,'keep');assert.equal(D.focusPlan(5300000,B,'trans').level,'high');
-assert.equal(D.focusPlan(0,B,'trans'),null);assert.equal(D.focusPlan(4e6,{ok:false},'trans'),null);assert.equal(D.focusPlan(4e6,B,'atv'),null);
+assert.equal(D.focusPlan(0,B,'trans'),null);assert.equal(D.focusPlan(4e6,{ok:false},'trans'),null);assert.equal(D.focusPlan(4e6,B,'atv').goal,40000);assert.equal(D.focusPlan(4e6,B,'xx'),null);
 // 올림 검증: 화면 표시값(유지 지표 반올림 포함)으로 달성해도 의지 매출 이상
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;let checked=0;
 for(let k=0;k<3000;k++){const n=3+Math.floor(rnd()*5),rows=[];for(let i=1;i<=n;i++){const t=20+Math.floor(rnd()*300),u=t+Math.floor(rnd()*t*2),a=Math.round(u*(5000+rnd()*40000));rows.push(r(D.plus('2026-12-15',-i),a,t,u));}

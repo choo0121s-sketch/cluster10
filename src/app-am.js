@@ -248,7 +248,7 @@ async function readVisitFile(file){const out=$('#visit-parse');if(!file||!A.form
  try{const p=await parseFile(file,{codes:activeStores().map(s=>s.code)});if(p.type!=='visit')throw Error('입점이력 양식이 아닙니다. 본사 입점이력 엑셀을 선택해 주세요.');
   const f=$('#record-form'),set=(k,v)=>{const el=f.querySelector('[name="'+k+'"]');if(el&&v!==undefined&&v!==null&&v!=='')el.value=v;};
   const known=A.stores.some(s=>s.code===p.code&&s.active!==false);if(known)set('code',p.code);
-  const role=p.form==='CL'?'CL':p.form==='AM'?(!p.evaluator||p.evaluator.replace(/\s/g,'')===OWNER_NAME?OWN_ROLE:'이전 AM'):'';const rs=f.querySelector('[name="evalRole"]');if(rs){rs.value=role;rs.classList.toggle('need',!role);}set('evaluator',p.evaluator||(p.form==='AM'&&!p.evaluator?OWNER_NAME:''));
+  const role=p.form==='CL'?'CL':p.form==='AM'&&p.evaluator?(p.evaluator.replace(/\s/g,'')===OWNER_NAME?OWN_ROLE:'이전 AM'):'';const rs=f.querySelector('[name="evalRole"]');if(rs){rs.value=role;rs.classList.toggle('need',!role);}set('evaluator',p.evaluator||(p.form==='AM'&&!p.evaluator?OWNER_NAME:''));
   set('date',p.date);set('arrival',p.arrival);set('departure',p.departure);set('grade',p.grade);set('score',p.total??p.recalc);set('due',p.due);
   const fb=f.querySelector('[name="feedback"]');if(fb&&!fb.value.trim()&&p.fbs.length)fb.value=p.fbs.map(x=>'· '+x.text).join('\n');
   const {originalBytes,hash,schema,...keep}=p;A.form.visitParsed={...keep,fileName:file.name.slice(0,120),fileHash:hash||''};
@@ -272,8 +272,9 @@ async function visitItemToAction(id,no){const v=(A.state.visits||[]).find(x=>x.i
  A.form.row.sourceVisit=id;A.form.row.sourceItem=key;}
 // ===== 입점 평가 구분과 미비 상태 (최종 개선안 8) =====
 // 성과·추이·미비 분석은 'AM 본인' 평가만 쓴다. CL·이전 AM 평가는 참고용으로 따로 보여주고 점수를 섞거나 평균하지 않는다.
-const OWN_ROLE='AM 본인',OWNER_NAME='추장헌',EVAL_ROLES=['AM 본인','CL','이전 AM'];
-function visitRole(v){if(EVAL_ROLES.includes(v?.evalRole))return v.evalRole;return VI.map.get(v?.id)?.form==='CL'?'CL':OWN_ROLE;}
+const OWN_ROLE='AM 본인',OWNER_NAME='추장헌',EVAL_ROLES=['AM 본인','CL','이전 AM','평가자 미확인'],UNK_ROLE='평가자 미확인';
+// 2026-12-14 최종 통합: 평가 구분은 AM이 지정한 값만 쓴다. 양식·날짜로 추정하지 않고, 근거가 없으면 '평가자 미확인'(본인 추이에서 제외).
+function visitRole(v){if(EVAL_ROLES.includes(v?.evalRole))return v.evalRole;return UNK_ROLE;}
 const isOwn=v=>visitRole(v)===OWN_ROLE;
 function ownVisits(code,withItems){return (A.state?.visits||[]).filter(v=>v.code===code&&v.date&&isOwn(v)&&(!withItems||VI.map.get(v.id))).sort((a,b)=>a.date.localeCompare(b.date)||String(a.updatedAt||'').localeCompare(String(b.updatedAt||'')));}
 // 항목 상태(본인 평가의 시간순): 연속 X=반복, X→O=개선, 개선 뒤 다시 X=재발, 첫 X=신규, 빈칸=미점검(정상으로 보지 않음)
@@ -298,7 +299,7 @@ function ownTrend(code){const vs=ownVisits(code).filter(v=>D.finite(v.score)||v.
 function commonWithCL(clVisit){const cl=VI.map.get(clVisit.id);if(!cl)return [];const own=ownVisits(clVisit.code,true).filter(v=>Math.abs(Date.parse(v.date)-Date.parse(clVisit.date))<=60*864e5);if(!own.length)return [];
  const near=own.sort((a,b)=>Math.abs(Date.parse(a.date)-Date.parse(clVisit.date))-Math.abs(Date.parse(b.date)-Date.parse(clVisit.date)))[0],ox=new Set((VI.map.get(near.id).items||[]).filter(x=>x.ox==='X').map(itemKey));
  return (cl.items||[]).filter(x=>x.ox==='X'&&ox.has(itemKey(x))).map(x=>({x,ownDate:near.date}));}
-function roleTag(v){const r=visitRole(v);return '<span class="tag role-'+(r==='CL'?'cl':r===OWN_ROLE?'own':'prev')+'">'+esc(r)+'</span>';}
+function roleTag(v){const r=visitRole(v);return '<span class="tag role-'+(r==='CL'?'cl':r===OWN_ROLE?'own':r===UNK_ROLE?'unk':'prev')+'">'+esc(r)+'</span>';}
 function storeVisitInsight(code,part){wantVisitItems(D.plus(D.today(),-730));const own=itemStatus(code),tr=ownTrend(code);
  const cl=(A.state.visits||[]).filter(v=>v.code===code&&visitRole(v)==='CL').sort((a,b)=>b.date.localeCompare(a.date))[0];
  let html='<div class="vi-store"><h3>AM 본인 입점 분석</h3>';

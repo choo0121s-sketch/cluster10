@@ -571,3 +571,14 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 @media (prefers-reduced-motion:reduce){.fk-tab,.act-pick{transition:none}}
 @media(max-width:600px){.will.v2 .will-ways.focus .will-atv{display:block;margin-top:8px;font-size:12px}}
 .good-text{color:var(--green,#1d6b45);font-weight:600}
+/* 목표비·전년비 펼침 (최종 통합 3.3) */
+.gap-tile{cursor:pointer;transition:box-shadow .16s ease,transform .12s ease}.gap-tile:hover{box-shadow:0 0 0 2px #c9d6e6}.gap-tile:active{transform:scale(.99)}.gap-tile.on{box-shadow:0 0 0 2px #2d4f77}.gap-tile:focus-visible{outline:2px solid #b07d1f;outline-offset:2px}
+.gap-tile .hint::after{content:' ▾';color:#5b6b80}.gap-tile.on .hint::after{content:' ▴'}
+.gap-split{margin:10px 0 4px;padding:12px 14px;border:1px solid #d8e0ea;border-radius:12px;background:#fff;overflow-x:auto}
+.gap-split table{width:100%;border-collapse:collapse;font-size:13.5px}.gap-split th,.gap-split td{padding:8px 10px;border-bottom:1px solid #eef2f7;text-align:left;vertical-align:top}.gap-split .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gap-split tr.total th,.gap-split tr.total td{border-bottom:0;background:#f6f8fb}.gap-split td:last-child{min-width:220px;line-height:1.7}
+.reflect li .store-link{font-weight:700}
+@media(prefers-reduced-motion:reduce){.gap-tile{transition:none}}
+.tag.role-unk{background:#eef0f3;color:#4a5566}
+.gap-split th,.gap-split td:nth-child(2){white-space:nowrap}.gap-split .store-link{display:inline;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:700;color:#1f3d63;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.reflect li .store-link{display:inline;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#1f3d63;text-decoration:underline;text-underline-offset:2px}

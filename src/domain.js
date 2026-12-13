@@ -48,9 +48,13 @@ globalThis.ClusterDomain = (() => {
   if(!complete(all,'target'))return {status:'no-target',date:target,next};
   const before=all.filter(r=>r.date<target),gaps=before.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date),total=sum(all,'target'),done=before.reduce((a,r)=>a+(finite(actual(r))?actual(r):0),0),remaining=total-done,rest=all.filter(r=>r.date>=target),restTarget=sum(rest,'target'),day=all.find(r=>r.date===target);
   if(gaps.length)return {status:'missing',date:target,next,gaps,dayTarget:day.target};
-  if(remaining<=0)return {status:'achieved',date:target,next,dayTarget:day.target,over:-remaining};
+  // 2026-12-14 최종 통합: 직전까지 누계 목표비(S/P, 원값)로 분기. 100% 미만 = 회복 산식, 100% = 일 목표, 100% 초과 = 누계 목표비 유지. 누계 전(월 첫 영업일) = 일 목표.
+  const T=day.target,P=sum(before,'target'),S=done,base={status:'ok',date:target,next,dayTarget:T,done:S,doneTarget:P,remaining,restTarget,cumRate:P>0?S/P:null};
+  if(!(P>0))return {...base,mode:'start',value:T,rate:1,extra:0};
+  if(S===P)return {...base,mode:'even',value:T,rate:1,extra:0};
+  if(S>P){const value=T*S/P;return {...base,mode:'over',value,rate:S/P,extra:value-T};}
   if(restTarget<=0)return {status:'zero-target',date:target,next,remaining};
-  const rate=remaining/restTarget,value=day.target*rate;return {status:'ok',date:target,next,dayTarget:day.target,value,extra:value-day.target,rate,remaining,restTarget};}
+  const rate=remaining/restTarget,value=T*rate;return {...base,mode:'recover',value,extra:value-T,rate};}
  function willBasis(rows,target){const ok=r=>r&&r.date<target&&r.date>=plus(target,-28)&&finite(actual(r))&&actual(r)>0&&finite(r.transactions)&&r.transactions>0&&finite(r.units)&&r.units>0;
   const list=rows.filter(ok).sort((a,b)=>a.date<b.date?1:-1).slice(0,7);if(list.length<3)return {ok:false,days:list.map(r=>r.date)};const sales=list.reduce((a,r)=>a+actual(r),0),trans=list.reduce((a,r)=>a+r.transactions,0),units=list.reduce((a,r)=>a+r.units,0);
   return {ok:true,days:list.map(r=>r.date),sales,trans,units,atv:sales/trans,upt:units/trans,asp:sales/units,partial:list.length<5};}
@@ -74,17 +78,18 @@ globalThis.ClusterDomain = (() => {
   return {...base,ok:true,n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:sales/trans,upt:units/trans,asp:sales/units};}
  const ceilTo=(x,step)=>Math.ceil(x/step-1e-9)*step;
  // 집중 KPI 하나만 바꾸고 나머지는 기준값 유지. 화면에 보이는 반올림 값으로 곱해도 의지 매출에 못 미치지 않도록 목표는 올림한다.
- function focusPlan(value,b,kpi){if(!b?.ok||!finite(value)||value<=0||!['trans','upt','asp'].includes(kpi))return null;
+ function focusPlan(value,b,kpi){if(!b?.ok||!finite(value)||value<=0||!['trans','upt','asp','atv'].includes(kpi))return null;
   const S={count:Math.round(b.count),atv:Math.round(b.atv),upt:Math.round(b.upt*100)/100,asp:Math.round(b.asp),units:Math.round(b.unitsDay)};if(S.count<=0||S.atv<=0||S.upt<=0||S.asp<=0)return null;
   const lift=value/b.salesDay,level=lift<=1?'keep':lift>1.3?'high':'normal';let o;
   if(kpi==='trans'){const goal=Math.max(Math.ceil(value/b.atv-1e-9),Math.ceil(value/S.atv-1e-9));o={base:b.count,baseShown:S.count,goal,extra:goal-S.count,hold:{atv:b.atv}};}
   else if(kpi==='upt'){const goal=Math.round(ceilTo(Math.max(value/(b.count*b.asp),value/(S.count*S.asp)),0.01)*100)/100,needUnits=Math.ceil(value/b.asp-1e-9);o={base:b.upt,baseShown:S.upt,goal,extra:Math.round((goal-S.upt)*100)/100,goalAtv:value/b.count,needUnits,extraUnits:needUnits-S.units,hold:{count:b.count,asp:b.asp}};}
+  else if(kpi==='atv'){const goal=Math.max(Math.ceil(value/b.count-1e-9),Math.ceil(value/S.count-1e-9));o={base:b.atv,baseShown:S.atv,goal,extra:goal-S.atv,hold:{count:b.count}};}
   else{const goal=Math.max(Math.ceil(value/(b.count*b.upt)-1e-9),Math.ceil(value/(S.count*S.upt)-1e-9));o={base:b.asp,baseShown:S.asp,goal,extra:goal-S.asp,goalAtv:value/b.count,hold:{count:b.count,upt:b.upt}};}
   return {kpi,value,lift,level,shown:S,...o};}
  // 계획 대비 실제: 매출 달성과 집중 KPI 달성을 따로 판정한다.
  function focusResult(plan,row){if(!plan?.focus||!finite(plan.focusGoal))return null;const a=actual(row),t=row?.transactions,u=row?.units;
-  const v=plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
-  const hit=v===null?null:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:plan.focus==='asp'?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
+  const v=plan.focus==='atv'?(finite(t)&&t>0&&finite(a)?a/t:null):plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
+  const hit=v===null?null:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:(plan.focus==='asp'||plan.focus==='atv')?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
   return {kpi:plan.focus,base:plan.focusBase,goal:plan.focusGoal,actual:v,diff:v===null?null:v-plan.focusGoal,hit,salesHit:finite(a)&&finite(plan.value)?a>=plan.value:null};}
  // 의지 매출과 전년 동요일(FPOS 판매리포트의 전년 비교 기준) 비교. 비율은 원값으로 계산하고 표시할 때만 반올림한다.
  // status: ok | zero(전년 0원) | closed(전년 동요일 휴무: 원본 목표·전년 모두 빈칸) | none(그날 전년 자료 없음) | new(이달 전년 자료 전체 없음: 신규 매장·미등록)
