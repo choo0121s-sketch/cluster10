@@ -82,12 +82,57 @@ globalThis.ClusterImport=(()=>{
    }
   }
   const rows=[...output.values()];if(rows.some(r=>!r.products.length))fail('주별 TOP에서 담당 매장코드가 누락되었습니다.');return {type:'top',period:p.start,...p,rows,company:[...company.values()],sourceSheets:selected.map(s=>s.name),basis:'전사 원본 평균 / 새 담당 11개점은 매장코드로 재구성',warnings:[]};}
+ function readVisit(X,bytes,o){
+  const wb=X.read(bytes,{type:'array',cellFormula:true,cellHTML:false,cellText:false});
+  const grid=name=>{const ws=wb.Sheets[name];if(!ws||!ws['!ref'])return null;const R=X.utils.decode_range(ws['!ref']);const g=[];for(let r=0;r<=R.e.r;r++){const row=[];for(let c=0;c<=R.e.c;c++){const cell=ws[X.utils.encode_cell({r,c})];row.push(cell?{v:cell.v,f:cell.f||'',t:cell.t}:null);}g.push(row);}return g;};
+  const txt=c=>c&&c.v!=null?String(c.v):'';
+  const sheetsText=wb.SheetNames.map(name=>({name,g:grid(name)})).filter(s=>s.g);
+  const main=sheetsText.find(s=>s.g.some(r=>r.some(c=>norm(txt(c))==='※평가항목')))||fail('입점이력 평가항목 표를 찾지 못했습니다.');
+  const g=main.g,warnings=[];
+  const find=label=>{for(let r=0;r<g.length;r++)for(let c=0;c<g[r].length;c++)if(norm(txt(g[r][c]))===norm(label))return {r,c};return null;};
+  const right=label=>{const p=find(label);if(!p)return null;for(let c=p.c+1;c<g[p.r].length;c++){const cell=g[p.r][c];if(cell&&cell.v!==''&&cell.v!=null)return cell.v;}return null;};
+  const serialDate=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const m=String(v??'').match(/(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';};
+  const time=v=>{if(typeof v==='number'&&v>=0&&v<1){const mm=Math.round(v*1440);return String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');}const m=String(v??'').match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:'';};
+  let code='',name='';for(let r=0;r<Math.min(8,g.length)&&!code;r++)for(let c=0;c<g[r].length;c++){const s=txt(g[r][c]).trim();if(codeRE.test(s)){code=s;for(let k=c+1;k<g[r].length;k++){const t=txt(g[r][k]).trim();if(t&&t!=='입점이력'){name=t;break;}}break;}}
+  if(!code)fail('입점이력에서 매장코드를 찾지 못했습니다.');
+  const date=serialDate(right('입점일자'));if(!date)fail('입점일자를 읽지 못했습니다.');
+  const numOf=l=>{const v=right(l);return typeof v==='number'&&Number.isFinite(v)?v:null;};
+  const numbers={monthTarget:numOf('월 목표'),monthActual:numOf('월 실적'),weekTarget:numOf('주 목표'),weekActual:numOf('주 실적'),laborRate:numOf('인건비율(전월)'),weekGrowth:numOf('신장율(주간)')};
+  const gradeOf=l=>{const v=String(right(l)??'').trim();return /^[A-F][+-]?$/i.test(v)?v.toUpperCase():'';};
+  let note='';const np=find('※ 개선점');if(np)for(let r=np.r+1;r<g.length&&!note;r++){if(g[r].some(c=>norm(txt(c))==='※평가항목'))break;for(const c of g[r]){const t=txt(c).trim();if(t.length>20){note=t;break;}}}
+  const hp=find('※ 평가항목'),hr=g[hp.r];const colOf=l=>hr.findIndex(c=>norm(txt(c))===norm(l));const oxC=colOf('O,X'),ptC=colOf('배점'),scC=colOf('점수');
+  if(oxC<0||ptC<0||scC<0)fail('평가항목 표의 O,X·배점·점수 열을 찾지 못했습니다.');
+  const raw=[];let totalRow=null;
+  for(let r=hp.r+1;r<g.length;r++){const row=g[r];const lead=row.slice(0,oxC).map((c,i)=>({i,t:txt(c).trim()})).filter(x=>x.t);if(lead.some(x=>norm(x.t).startsWith('총점'))){totalRow=r;break;}if(!lead.length&&!txt(row[oxC]))continue;raw.push({r,lead,ox:txt(row[oxC]).trim().toUpperCase(),pts:row[ptC]?.v,sc:row[scC]});}
+  if(!raw.length)fail('평가항목을 읽지 못했습니다.');
+  const textCol=(()=>{const cnt={};raw.forEach(x=>{const i=x.lead[x.lead.length-1]?.i;cnt[i]=(cnt[i]||0)+1;});return +Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];})();
+  const bigCol=Math.min(...raw.flatMap(x=>x.lead.map(l=>l.i)));
+  let big='',sub='';const items=[];const oxColL=X.utils.encode_col(oxC);
+  raw.forEach((x,k)=>{const at=i=>x.lead.find(l=>l.i===i)?.t;if(at(bigCol)!==undefined&&bigCol<textCol){big=at(bigCol).replace(/\s+/g,' ');sub='';}const s=x.lead.find(l=>l.i>bigCol&&l.i<textCol);if(s)sub=s.t.replace(/\s+/g,' ');const text=(at(textCol)||'').replace(/\s+/g,' ').trim();
+   const pts=typeof x.pts==='number'?x.pts:Number(x.pts);const flags=[];const ox=x.ox==='O'||x.ox==='○'?'O':x.ox==='X'||x.ox==='×'?'X':'';if(!ox)flags.push('O·X 빈칸');
+   const sv=x.sc?.v,f=x.sc?.f||'';let score=typeof sv==='number'?sv:null;if(f.includes('#REF!'))flags.push('점수 수식 참조 오류(#REF!)');else{const m=f.match(new RegExp(oxColL+'(\\d+)\\s*=\\s*"O"'));if(m&&+m[1]!==x.r+1)flags.push('점수 수식이 다른 행('+oxColL+m[1]+')을 참조');}
+   if(score===null&&!f.includes('#REF!'))flags.push('점수 값 없음('+String(sv??'빈칸')+')');const expect=ox==='O'&&Number.isFinite(pts)?pts:0;if(score!==null&&Number.isFinite(pts)&&score!==expect)flags.push('점수 '+score+' ≠ O·X 기준 '+expect);
+   items.push({no:k+1,row:x.r+1,cat:big,sub,text,ox,pts:Number.isFinite(pts)?pts:null,score,flags});});
+  const scoreCol=X.utils.encode_col(scC);let total=null;if(totalRow!==null){const c=g[totalRow][scC];total=typeof c?.v==='number'?c.v:null;if(total===null)for(const c of g[totalRow])if(typeof c?.v==='number'){total=c.v;break;}}
+  const max=items.reduce((a,x)=>a+(x.pts||0),0),recalc=items.reduce((a,x)=>a+(x.ox==='O'?x.pts||0:0),0),sumScores=items.reduce((a,x)=>a+(x.score||0),0);
+  const flagged=items.filter(x=>x.flags.length);if(flagged.length)warnings.push('수식·값 확인 필요 '+flagged.length+'곳: '+flagged.map(x=>x.row+'행 '+x.flags.join('/')).join(', '));
+  if(total!==null&&total!==recalc)warnings.push('원본 총점 '+total+'점은 그대로 보존합니다. O·X와 배점으로 다시 계산하면 '+recalc+'점입니다.');
+  if(total===null)warnings.push('총점 셀을 읽지 못해 재계산 점수만 참고로 표시합니다.');
+  if(o.codes&&!o.codes.includes(code))warnings.push('파일의 매장코드 '+code+'는 담당 11개점에 없습니다. 매장을 직접 확인해 주세요.');
+  const fbs=[];let dueDays=null;const fbSheet=sheetsText.find(s=>s!==main&&s.g.some(r=>r.some(c=>norm(txt(c)).includes('FB공유'))));
+  if(fbSheet){for(const r of fbSheet.g)for(const c of r){const m=txt(c).replace(/\s/g,'').match(/입점일\+D(\d+)/i);if(m)dueDays=+m[1];}
+   fbSheet.g.forEach((row,r)=>{const cols=row.map((c,i)=>norm(txt(c))==='FB'?i:-1).filter(i=>i>=0);if(cols.length<2||!fbSheet.g[r+1])return;const nxt=fbSheet.g[r+1];cols.forEach(i=>{const t=txt(nxt[i]).trim();if(!t)return;const wc=row.findIndex((c,j)=>j>i&&norm(txt(c))==='실시자');const who=wc>=0?txt(nxt[wc]).trim():'';fbs.push({text:t.replace(/\n+/g,' / ').slice(0,300),done:!!who});});});}
+  const due=dueDays!==null?D.plus(date,dueDays):'';
+  const doneCount=items.filter(x=>x.ox==='X').length;
+  return {type:'visit',code,name,date,arrival:time(right('입점시간')),departure:time(right('퇴점시간')),gradePrev:gradeOf('전회 평가'),grade:gradeOf('금번 평가'),total,recalc,max,sumScores,items,xCount:doneCount,note:note.slice(0,6000),fbs:fbs.slice(0,40),dueDays,due,numbers,sheet:main.name,sourceSheets:[main.name,...fbSheet?[fbSheet.name]:[]],warnings,basis:'원본 총점·등급 보존 · O·X×배점 재계산은 참고'};
+ }
  function parse(X,bytes,options={}){
   if(!bytes||bytes.byteLength<64)fail('유효한 엑셀 파일이 아닙니다.');if(bytes.byteLength>40*1024*1024)fail('40MB 이하 엑셀 파일을 등록해 주세요.');const o={codes:D.roster.map(s=>s.code),...options};
   let wb;try{wb=sheets(X,bytes,{sheetRows:14});}catch{fail('엑셀 파일을 읽을 수 없습니다. 암호화 여부와 파일 형식을 확인해 주세요.');}
   const heads=wb.SheetNames.map(name=>({name,rows:rowsOf(X,wb.Sheets[name])}));const all=heads.map(s=>textRows(s.rows)).join('|');let out;
   const fpos=heads.find(s=>textRows(s.rows).includes('월별판매리포트')&&textRows(s.rows).includes('누계목표'));
-  if(fpos)out=readFpos(X,bytes,fpos,o);
+  if(all.includes('입점정보')&&heads.some(s=>norm(s.name).includes('입점이력')||textRows(s.rows).includes('입점이력')))out=readVisit(X,bytes,o);
+  else if(fpos)out=readFpos(X,bytes,fpos,o);
   else if(all.includes('시즌별재고모니터링'))out=readSeason(X,bytes,heads,o);
   else if(all.includes('주별톱에리어'))out=readTop(X,bytes,heads,o);
   else if(all.includes('TOPTENKIDS복합점매출한판'))out=readKids(X,bytes,heads,o);
