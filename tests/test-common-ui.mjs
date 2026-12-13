@@ -3,9 +3,9 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 await import('../src/domain.js');
 const storage=new Map(),main={innerHTML:''};
-const ctx=vm.createContext({ClusterDomain,setTimeout:()=>0,fetch:async()=>({ok:true,status:200,json:async()=>({daily:[],months:[]})}),document:{body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
+const ctx=vm.createContext({ClusterDomain,setTimeout:()=>0,fetch:async()=>({ok:true,status:200,json:async()=>({daily:[],months:[]})}),document:{addEventListener:()=>{},body:{dataset:{portal:'sales'}},querySelector:s=>s==='#app'?main:null},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}});
 const core=await readFile(new URL('../src/app-core.js',import.meta.url),'utf8');
-const imports=await readFile(new URL('../src/app-imports.js',import.meta.url),'utf8');
+const imports=await readFile(new URL('../src/app-imports.js',import.meta.url),'utf8')+'\n'+await readFile(new URL('../src/app-hub.js',import.meta.url),'utf8');
 vm.runInContext(core+'\n'+imports+'\nglobalThis.qa={A,navigation,myStoreView,priorView,analysisView,setupView,dashboard,shell,rememberStore,setMyStore,myStore,yesterday};})();',ctx);
 const {qa}=ctx;const D=ClusterDomain;qa.A.user={role:'hub',userId:'HUB'};qa.A.stores=structuredClone(D.roster);
 // 내 매장이 기본 화면이고 메뉴 첫 번째

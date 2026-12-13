@@ -47,6 +47,16 @@ globalThis.ClusterDomain = (() => {
   return {ok:true,days:list.map(r=>r.date),sales,trans,units,atv:sales/trans,upt:units/trans,asp:sales/units,partial:list.length<5};}
  function willPlan(value,dayTarget,b){if(!b?.ok||!finite(value)||!finite(dayTarget)||dayTarget<=0)return null;const baseCount=Math.ceil(dayTarget/b.atv),needCount=Math.ceil(value/b.atv),needUnits=Math.ceil(value/b.asp),extraSales=Math.max(0,value-dayTarget);
   const willUpt=baseCount>0?needUnits/baseCount:null,lift=finite(willUpt)&&b.upt>0?willUpt/b.upt:null;return {baseCount,needCount,extraCount:Math.max(0,needCount-baseCount),needUnits,baseUnits:Math.ceil(dayTarget/b.asp),willUpt,extraUnits:Math.ceil(extraSales/b.asp),extraSales,lift,stretch:finite(lift)&&lift>1.3};}
+ // 의지 매출과 전년 동요일(FPOS 판매리포트의 전년 비교 기준) 비교. 비율은 원값으로 계산하고 표시할 때만 반올림한다.
+ // status: ok | zero(전년 0원) | closed(전년 동요일 휴무: 원본 목표·전년 모두 빈칸) | none(그날 전년 자료 없음) | new(이달 전년 자료 전체 없음: 신규 매장·미등록)
+ function priorCompare(value,row,monthRows){const p=row?.prior;
+  if(finite(p)&&p>0)return {status:'ok',prior:p,rate:finite(value)?value/p:null,diff:finite(value)?value-p:null};
+  if(p===0)return {status:row.closedHint===true?'closed':'zero',prior:0,rate:null,diff:null};
+  return {status:(monthRows||[]).some(r=>finite(r.prior)&&r.prior>0)?'none':'new',prior:null,rate:null,diff:null};}
+ // 지난 달 마감 결과. 미입력일(휴무 제외)은 월말까지 모두 센다.
+ function monthClose(rows,month,meta={}){const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r])),all=dates(month).map(date=>({date,...byDate.get(date)}));
+  const m=monthly(rows,month,dates(month).at(-1),meta),k=metrics(all),gaps=all.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date);
+  return {...k,month,targetTotal:m.targetTotal,achievementFinal:ratio(k.actual,m.targetTotal),targetGap:finite(k.actual)&&finite(m.targetTotal)?k.actual-m.targetTotal:null,yoyGap:finite(k.actual)&&finite(k.prior)?k.actual-k.prior:null,gaps,closedDays:all.filter(isClosed).length,latest:m.latest};}
  function monthly(rows,month,asOf=today(),meta={}){
   const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r]));
   const all=dates(month).map(date=>({date,...byDate.get(date)}));
@@ -127,5 +137,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {isClosed,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
