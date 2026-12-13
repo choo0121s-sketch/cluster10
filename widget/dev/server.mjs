@@ -2,17 +2,17 @@
 //   node widget/dev/server.mjs        → API·AM 웹 http://localhost:8790 , 위젯 화면 http://localhost:8791
 // 가상 매장: TST001 테스트 A점, TST002 테스트 B점, TST003 (아주 긴 매장명). 실제 11개점은 이 시험 DB에서 비활성.
 // 시험용 조작: GET /__dev/scenario?name=mixed|new|today|pending|overdue|done|empty|recheck , GET /__dev/net?down=1|0 , GET /__dev/pair?code=TST001
-import http from 'node:http';import {readFile} from 'node:fs/promises';import path from 'node:path';import {fileURLToPath} from 'node:url';
+import http from 'node:http';import {readFile} from 'node:fs/promises';import path from 'node:path';import {fileURLToPath,pathToFileURL} from 'node:url';
 const HERE=path.dirname(fileURLToPath(import.meta.url)),ROOT=path.resolve(HERE,'../..'),UI=path.join(ROOT,'widget/ui');
 const API_PORT=Number(process.env.API_PORT||8790),UI_PORT=Number(process.env.UI_PORT||8791),ORIGIN='http://localhost:'+API_PORT;
-const worker=(await import(path.join(ROOT,'dist/server/index.js'))).default;
-const {createDB,migrate,MemoryBucket,verifier}=await import(path.join(ROOT,'tests/helpers.mjs'));
+const worker=(await import(pathToFileURL(path.join(ROOT,'dist/server/index.js')).href)).default;
+const {createDB,migrate,MemoryBucket,verifier}=await import(pathToFileURL(path.join(ROOT,'tests/helpers.mjs')).href);
 const {sql,binding}=createDB();await migrate(sql);
 const env={DB:binding,BUCKET:new MemoryBucket(),AM_PASSWORD_VERIFIER:verifier('qa-am-fake'),HUB_PASSWORD_VERIFIER:verifier('qa-hub-fake'),WIDGET_DEV_ORIGINS:'http://localhost:'+UI_PORT};
 const ts=new Date().toISOString();
 sql.prepare('INSERT INTO cluster_accounts(id,role,verifier,enabled,must_change,updated_at) VALUES(?,?,?,?,?,?)').run('AM','am',env.AM_PASSWORD_VERIFIER,1,0,ts);
 sql.prepare('INSERT INTO cluster_accounts(id,role,verifier,enabled,must_change,updated_at) VALUES(?,?,?,?,?,?)').run('HUB','hub',env.HUB_PASSWORD_VERIFIER,1,0,ts);
-await import(path.join(ROOT,'src/domain.js'));const D=globalThis.ClusterDomain;
+await import(pathToFileURL(path.join(ROOT,'src/domain.js')).href);const D=globalThis.ClusterDomain;
 for(const s of D.roster)sql.prepare('INSERT INTO cluster_stores(code,data) VALUES(?,?)').run(s.code,JSON.stringify({...s,active:false}));
 const fake=[{alias:'TA',code:'TST001',name:'테스트 A점',region:'부산',active:true,kids:true},{alias:'TB',code:'TST002',name:'테스트 B점',region:'울산',active:true,kids:false},{alias:'TC',code:'TST003',name:'테스트 아주아주 긴 매장명 복합쇼핑몰 2층 키즈 전문관점',region:'부산',active:true,kids:true}];
 for(const s of fake)sql.prepare('INSERT INTO cluster_stores(code,data) VALUES(?,?)').run(s.code,JSON.stringify(s));
