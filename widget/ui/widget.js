@@ -57,12 +57,12 @@ async function refresh(reason='manual'){if(!S.token||S.busy)return;S.busy=true;S
  finally{S.busy=false;render();}}
 
 // ---------- 분류 ----------
-function kind(n,today){if(n.type==='share')return 'share';if(n.done)return 'done';if(n.due&&n.due<today)return 'overdue';if(n.due&&n.due===today)return 'today';if(n.recheck)return 'recheck';return 'pending';}
+function kind(n,today){if(n.type==='share')return 'share';if(n.done)return 'done';if(n.due&&n.due<today)return 'overdue';if(n.due&&n.due===today)return 'today';if(n.due&&n.due===shift(today,1))return 'soon';if(n.recheck)return 'recheck';return 'pending';}
 const isNew=n=>!n.done&&(S.seen[n.id]||0)<n.rev;
-function summary(){const d=S.data,today=d?.today||kst(now()).date,list=d?.notices||[],by={overdue:[],today:[],recheck:[],pending:[],share:[],done:[]};for(const n of list)by[kind(n,today)].push(n);
- const open=[...by.overdue,...by.today,...by.recheck,...by.pending],fresh=list.filter(n=>isNew(n)&&(n.type==='share'?n.createdAt?.slice(0,10)>=shift(today,-14):true));return {today,by,open,fresh,list};}
+function summary(){const d=S.data,today=d?.today||kst(now()).date,list=d?.notices||[],by={overdue:[],today:[],soon:[],recheck:[],pending:[],share:[],done:[]};for(const n of list)by[kind(n,today)].push(n);
+ const open=[...by.overdue,...by.today,...by.soon,...by.recheck,...by.pending],fresh=list.filter(n=>isNew(n)&&n.type!=='share');/* 공유는 목록에만 */return {today,by,open,fresh,list};}
 const shift=(date,days)=>new Date(Date.parse(date)+days*86400e3).toISOString().slice(0,10);
-function status(){if(!S.token)return S.error?.kind==='revoked'?'revoked':'unregistered';if(S.error)return 'error';if(!S.data)return 'loading';if(isStale())return 'stale';const s=summary();if(s.by.overdue.length)return 'overdue';if(s.by.today.length)return 'today';if(s.fresh.length)return 'new';if(s.open.length)return 'pending';return s.by.done.length?'done':'empty';}
+function status(){if(!S.token)return S.error?.kind==='revoked'?'revoked':'unregistered';if(S.error)return 'error';if(!S.data)return 'loading';if(isStale())return 'stale';const s=summary();if(s.by.overdue.length)return 'overdue';if(s.by.today.length||s.by.soon.length)return 'today';if(s.fresh.length)return 'new';if(s.open.length)return 'pending';return s.by.done.length?'done':'empty';}
 
 // ---------- 알림 기준(2026-12-13 결정) ----------
 // 공유: 목록만 · 새 실행 업무: 최초 1회 · 중요 변경: 재알림 1회 · 마감 전일 미완료: 1회 · 마감 당일 미완료: 오전조·오후조 각 1회
@@ -105,7 +105,7 @@ const PILL={
  overdue:['alert','기한 초과'],today:['clock','오늘 마감'],new:['bell','새 공지'],pending:['dot','미완료'],done:['check','모두 완료'],empty:['check','처리할 공지 없음']};
 function pill(st){const s=S.data&&S.token?summary():null;let [icon,label]=PILL[st];let count='',extra='';
  if(s){if(st==='overdue'){count=s.by.overdue.length;const rest=s.open.length-s.by.overdue.length;if(rest)extra='미완료 '+rest;}
-  else if(st==='today'){count=s.by.today.length;const rest=s.open.length-s.by.today.length;if(rest)extra='미완료 '+rest;}
+  else if(st==='today'){const tod=s.by.today.length;count=tod||s.by.soon.length;if(!tod)label='내일 마감';const rest=s.open.length-count;if(rest)extra='미완료 '+rest;}
   else if(st==='new'){count=s.fresh.length;if(s.fresh.every(n=>n.recheck))label='재확인 필요';if(s.open.length)extra='미완료 '+s.open.length;}
   else if(st==='pending')count=s.open.length;
   else if((st==='error'||st==='stale')&&S.lastOk)extra=clock(S.lastOk)+' 기준';}
@@ -116,7 +116,7 @@ function pill(st){const s=S.data&&S.token?summary():null;let [icon,label]=PILL[s
 function syncLine(st){const t=now();if(st==='error')return '<span class="bad">연결 안 됨</span>'+(S.lastOk?' · 마지막 정상 '+clock(S.lastOk):'');if(st==='stale')return '<span class="warn">예정 갱신('+clock(dueSlot(t-sync().grace*60e3))+') 누락</span> · 마지막 '+clock(S.lastOk);if(!S.lastOk)return '불러오는 중';const n=nextSlot(t);return (kst(S.lastOk).date===kst(t).date?'':'어제 ')+clock(S.lastOk)+' 갱신 · 다음 '+(kst(n).date===kst(t).date?'':'내일 ')+clock(n);}
 
 function card(n,today){const k=kind(n,today),saving=S.saving[n.id],msg=S.cardMsg[n.id],fresh=isNew(n),open=S.open[n.id];
- const badges=[];if(n.type==='share')badges.push('<span class="bd bd-share">공유</span>');if(n.recheck&&!n.done)badges.push('<span class="bd bd-recheck">재확인 필요</span>');if(fresh&&!n.recheck)badges.push('<span class="bd bd-new">새 공지</span>');if(k==='overdue')badges.push('<span class="bd bd-over">기한 초과</span>');else if(k==='today')badges.push('<span class="bd bd-today">오늘 마감</span>');
+ const badges=[];if(n.type==='share')badges.push('<span class="bd bd-share">공유</span>');if(n.recheck&&!n.done)badges.push('<span class="bd bd-recheck">재확인 필요</span>');if(fresh&&!n.recheck)badges.push('<span class="bd bd-new">새 공지</span>');if(k==='overdue')badges.push('<span class="bd bd-over">기한 초과</span>');else if(k==='today')badges.push('<span class="bd bd-today">오늘 마감</span>');else if(k==='soon')badges.push('<span class="bd bd-today">내일 마감</span>');
  const long=(n.body||'').length>70||(n.body||'').split('\n').length>2;
  let act='';if(n.type!=='share'){if(n.done)act='<div class="done-line">'+I(ic.check,14)+'<span>'+clock(Date.parse(n.doneAt))+' 완료'+(n.doneBy?' · '+esc(n.doneBy):'')+'</span><button type="button" class="link" data-act="undo" data-id="'+n.id+'"'+(saving||S.error?' disabled':'')+'>되돌리기</button></div>';
   else act='<button type="button" class="btn-done'+(saving?' is-saving':'')+'" data-act="done" data-id="'+n.id+'"'+(saving||S.error?' disabled':'')+'>'+(saving?'<span class="spin" aria-hidden="true"></span>저장 중':n.recheck?'다시 확인·완료':'확인·완료')+'</button>';}
@@ -129,12 +129,12 @@ function listView(st){const s=S.data?summary():null,today=s?.today;let banner=''
  else if(st==='stale')banner='<div class="banner b-warn" role="status">'+I(ic.clock,16)+'<div><b>예정된 갱신이 이뤄지지 않았습니다</b><span>PC가 절전 중이었거나 연결이 끊겼을 수 있습니다. 아래 목록이 최신이 아닐 수 있습니다.</span><button type="button" class="btn-sm" data-act="refresh">지금 갱신</button></div></div>';
  if(S.welcome)banner+='<div class="banner b-ok" role="status">'+I(ic.check,16)+'<div><b>'+esc(S.store?.name)+'에 연결되었습니다</b><span>이 PC에는 이 매장 공지만 표시됩니다. 매장 변경은 AM이 연결을 해제한 뒤 다시 등록해야 합니다.</span></div></div>';
  if(!s){body='<div class="empty">'+I(ic.refresh,20)+'<p>공지를 불러오는 중입니다.</p></div>';}
- else{const order=[...s.by.overdue,...s.by.today,...s.by.recheck,...s.by.pending],recent=s.by.share.filter(n=>n.createdAt?.slice(0,10)>=shift(today,-14));
+ else{const order=[...s.by.overdue,...s.by.today,...s.by.soon,...s.by.recheck,...s.by.pending],recent=s.by.share.filter(n=>n.createdAt?.slice(0,10)>=shift(today,-14));
   const sec=(title,items,cls='')=>items.length?'<section class="sec '+cls+'"><h2>'+title+' <span class="num">'+items.length+'</span></h2>'+items.map(n=>card(n,today)).join('')+'</section>':'';
   body=order.length?sec('처리할 업무',order):'<div class="empty ok">'+I(ic.check,22)+'<p><b>'+(s.by.done.length?'모든 업무를 완료했습니다':'처리할 공지가 없습니다')+'</b><br>'+clock(S.lastOk)+' 서버 확인 결과입니다.</p></div>';
   body+=sec('공유 · 최근 2주',recent,'sec-share');
   if(s.by.done.length)body+='<details class="sec-done"'+(S.doneOpen?' open':'')+'><summary data-act="toggle-done">완료 <span class="num">'+s.by.done.length+'</span></summary>'+s.by.done.map(n=>card(n,today)).join('')+'</details>';}
- const counts=s?'<div class="counts" aria-label="현황">'+[['overdue','기한 초과'],['today','오늘 마감'],['open','미완료'],['done','완료']].map(([k,l])=>{const v=k==='open'?s.open.length:s.by[k].length;return '<span class="c c-'+k+(v?'':' zero')+'"><b class="num">'+v+'</b>'+l+'</span>';}).join('')+'</div>':'';
+ const counts=s?'<div class="counts" aria-label="현황">'+[['overdue','기한 초과'],['today','마감 임박'],['open','미완료'],['done','완료']].map(([k,l])=>{const v=k==='open'?s.open.length:k==='today'?s.by.today.length+s.by.soon.length:s.by[k].length;return '<span class="c c-'+k+(v?'':' zero')+'"><b class="num">'+v+'</b>'+l+'</span>';}).join('')+'</div>':'';
  return head(st,true)+counts+'<div class="scroll">'+banner+body+'</div>';}
 
 function head(st,showTools){return '<header class="head"><div class="who"><strong>'+esc(S.store?.name||'CLUSTER 10 매장 알림')+'</strong><span class="sync">'+(S.token?syncLine(st):'기기 등록 전')+'</span></div><div class="tools">'+(showTools?'<button type="button" class="ib'+(S.busy?' is-busy':'')+'" data-act="refresh" aria-label="지금 갱신" title="지금 갱신">'+I(ic.refresh,18)+'</button><button type="button" class="ib" data-act="settings" aria-label="설정" title="설정">'+I(ic.gear,18)+'</button>':'')+'<button type="button" class="ib" data-act="collapse" aria-label="접기" title="접기">'+I(ic.down,18)+'</button></div></header>';}

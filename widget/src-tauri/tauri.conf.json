@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "CLUSTER 10 매장 알림",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "kr.cluster10.storealert",
   "build": {
     "frontendDist": "../ui"

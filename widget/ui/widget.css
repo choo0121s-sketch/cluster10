@@ -96,7 +96,7 @@ button:disabled{cursor:default}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px 12px;margin-bottom:8px;box-shadow:0 1px 2px rgba(16,28,46,.05)}
 .card.k-overdue{border-color:#eab3bb;background:#fffafa}
-.card.k-today{border-color:#ecd29a}
+.card.k-today,.card.k-soon{border-color:#ecd29a}
 .card.k-recheck,.card.is-new{border-color:#e5c789}
 .card-top{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
 .card-top:empty{display:none}
@@ -114,7 +114,7 @@ button:disabled{cursor:default}
 .link:disabled{color:#9aa6b6;text-decoration:none}
 .more{margin-top:2px}
 .meta{display:flex;justify-content:space-between;align-items:flex-start;gap:4px 10px;flex-wrap:wrap;margin-top:7px;font-size:12px;color:var(--muted)}
-.k-overdue .due{color:var(--red);font-weight:700}.k-today .due{color:var(--amber);font-weight:700}
+.k-overdue .due{color:var(--red);font-weight:700}.k-today .due,.k-soon .due{color:var(--amber);font-weight:700}
 .ext{display:inline-flex;align-items:center;gap:3px;text-decoration:none;white-space:nowrap;margin-left:auto}
 .btn-done{margin-top:10px;width:100%;min-height:38px;border-radius:8px;border:0;background:var(--navy);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s var(--ease),background .15s}
 .btn-done:hover{background:#1d3150}
