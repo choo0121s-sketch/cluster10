@@ -13,6 +13,59 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const MARGIN: i32 = 8;
 
+// 포커스를 빼앗지 않기 (Windows):
+// - 접힘 상태에서는 WS_EX_NOACTIVATE → 알약을 클릭해도 작업 중인 창(엑셀 등)의 키보드 포커스가 그대로 유지
+// - 펼침 상태에서만 활성화 허용(등록코드 입력 등). 접을 때 원래 쓰던 창으로 포커스를 돌려줌
+#[cfg(windows)]
+mod focus {
+    use std::sync::atomic::{AtomicIsize, Ordering};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowLongPtrW, IsWindow, SetForegroundWindow, SetWindowLongPtrW, GWL_EXSTYLE,
+        WS_EX_NOACTIVATE,
+    };
+    static PREV: AtomicIsize = AtomicIsize::new(0);
+    type H = windows_sys::Win32::Foundation::HWND;
+    fn h(w: &tauri::WebviewWindow) -> Option<H> {
+        w.hwnd().ok().map(|x| x.0 as H)
+    }
+    pub fn no_activate(w: &tauri::WebviewWindow, on: bool) {
+        if let Some(hw) = h(w) {
+            unsafe {
+                let ex = GetWindowLongPtrW(hw, GWL_EXSTYLE);
+                let flag = WS_EX_NOACTIVATE as isize;
+                let next = if on { ex | flag } else { ex & !flag };
+                if next != ex {
+                    SetWindowLongPtrW(hw, GWL_EXSTYLE, next);
+                }
+            }
+        }
+    }
+    pub fn remember_foreground(w: &tauri::WebviewWindow) {
+        if let Some(hw) = h(w) {
+            let fg = unsafe { GetForegroundWindow() };
+            if !fg.is_null() && fg != hw {
+                PREV.store(fg as isize, Ordering::Relaxed);
+            }
+        }
+    }
+    pub fn give_back(w: &tauri::WebviewWindow) {
+        if let Some(hw) = h(w) {
+            let prev = PREV.load(Ordering::Relaxed) as H;
+            unsafe {
+                if GetForegroundWindow() == hw && !prev.is_null() && IsWindow(prev) != 0 {
+                    SetForegroundWindow(prev);
+                }
+            }
+        }
+    }
+}
+#[cfg(not(windows))]
+mod focus {
+    pub fn no_activate(_: &tauri::WebviewWindow, _: bool) {}
+    pub fn remember_foreground(_: &tauri::WebviewWindow) {}
+    pub fn give_back(_: &tauri::WebviewWindow) {}
+}
+
 fn place(window: &WebviewWindow, width: u32, height: u32) -> Result<(), String> {
     let monitor = window
         .current_monitor()
@@ -37,11 +90,15 @@ fn set_mode(window: WebviewWindow, mode: String, width: u32, height: u32) -> Res
     }
     let width = width.clamp(120, 420);
     let height = height.clamp(48, 640);
+    if mode == "expanded" {
+        focus::remember_foreground(&window);
+        focus::no_activate(&window, false);
+    }
     place(&window, width, height)?;
-    // 접힘·펼침 어느 쪽에서도 포커스를 가져오지 않는다. 항상 위 유지.
     window.set_always_on_top(true).map_err(|e| e.to_string())?;
-    if !window.is_visible().unwrap_or(true) {
-        window.show().map_err(|e| e.to_string())?;
+    if mode == "collapsed" {
+        focus::no_activate(&window, true);
+        focus::give_back(&window);
     }
     Ok(())
 }
@@ -49,9 +106,8 @@ fn set_mode(window: WebviewWindow, mode: String, width: u32, height: u32) -> Res
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.show();
-            }
+            // 이미 실행 중이면 아무것도 하지 않음(포커스 이동 없음)
+            let _ = app;
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
@@ -83,8 +139,9 @@ fn main() {
                 })
                 .build(app)?;
             if let Some(w) = app.get_webview_window("main") {
+                // 창은 설정에서 visible=true, focus=false 로 '활성화 없이' 표시됨. show()를 다시 부르지 않는다(부르면 활성화됨).
+                focus::no_activate(&w, true);
                 place(&w, 240, 68).ok();
-                w.show().ok(); // show()는 포커스를 요청하지 않는다(창 설정 focus=false)
             }
             Ok(())
         })
