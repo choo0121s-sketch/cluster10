@@ -114,7 +114,7 @@ globalThis.ClusterImport=(()=>{
   raw.forEach((x,k)=>{const at=i=>x.lead.find(l=>l.i===i)?.t;if(at(bigCol)!==undefined&&bigCol<textCol){big=at(bigCol).replace(/\s+/g,' ');sub='';}const s=x.lead.find(l=>l.i>bigCol&&l.i<textCol);if(s)sub=s.t.replace(/\s+/g,' ');const text=(at(textCol)||'').replace(/\s+/g,' ').trim();
    const pts=typeof x.pts==='number'?x.pts:Number(x.pts);const flags=[];const ox=x.ox==='O'||x.ox==='○'?'O':x.ox==='X'||x.ox==='×'?'X':'';if(!ox)flags.push('O·X 빈칸');
    const sv=x.sc?.v,f=x.sc?.f||'';let score=typeof sv==='number'?sv:null;if(f.includes('#REF!'))flags.push('점수 수식 참조 오류(#REF!)');else{const m=f.match(new RegExp(oxColL+'(\\d+)\\s*=\\s*"O"'));if(m&&+m[1]!==x.r+1)flags.push('점수 수식이 다른 행('+oxColL+m[1]+')을 참조');}
-   if(score===null&&!f.includes('#REF!'))flags.push('점수 값 없음('+String(sv??'빈칸')+')');const expect=ox==='O'&&Number.isFinite(pts)?pts:0;if(score!==null&&Number.isFinite(pts)&&score!==expect)flags.push('점수 '+score+' ≠ O·X 기준 '+expect);
+   if(score===null&&!f.includes('#REF!'))flags.push('점수 값 없음('+String(sv??'빈칸')+')');const expect=ox==='O'&&Number.isFinite(pts)?pts:0;if(score!==null&&Number.isFinite(pts)&&score!==expect)flags.push('점수 '+score+' ≠ O·X 기준 '+expect+(f?'':' · 수식 없는 고정값(의도적 조정인지 확인)'));
    items.push({no:k+1,row:x.r+1,cat:big,sub,text,ox,pts:Number.isFinite(pts)?pts:null,score,flags});});
   const scoreCol=X.utils.encode_col(scC);let total=null;if(totalRow!==null){const c=g[totalRow][scC];total=typeof c?.v==='number'?c.v:null;if(total===null)for(const c of g[totalRow])if(typeof c?.v==='number'){total=c.v;break;}}
   const max=items.reduce((a,x)=>a+(x.pts||0),0),recalc=items.reduce((a,x)=>a+(x.ox==='O'?x.pts||0:0),0),sumScores=items.reduce((a,x)=>a+(x.score||0),0);

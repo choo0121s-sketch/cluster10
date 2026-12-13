@@ -10,3 +10,8 @@ console.log('PASS visit sample: 32 items, official 80 kept, recalc 82, 2 formula
 const g=process.env.VISIT_SAMPLE_CL;if(g&&fs.existsSync(g)){const c=fs.readFileSync(g);const q=ctx.ClusterImport.parse(X,c.buffer.slice(c.byteOffset,c.byteOffset+c.byteLength),{});
  assert.equal(q.code,'MBM020');assert.equal(q.name,'부산사하점');assert.equal(q.items.length,32);assert.equal(q.total,49);assert.equal(q.numbers.monthTarget,60000000);assert.ok(q.note.includes('【총평】'));assert.equal(q.arrival,'');
  console.log('PASS CL visit sample: 32 items, official 49 kept, month target by N월 label, 총평 kept');}
+// 가상 대영시네마 조건(원본 미수령): 같은 샘플의 44행을 K44=O, L44=2, M44=0 고정값(수식 없음)으로 바꿔 불일치·고정값 감지 확인. 원본 총점은 그대로.
+{const wb=X.read(b,{cellFormula:true}),ws=wb.Sheets['입점이력'];ws.K44={t:'s',v:'O'};ws.L44={t:'n',v:2};ws.M44={t:'n',v:0};const o=X.write(wb,{type:'buffer',bookType:'xlsx'});
+ const v=ctx.ClusterImport.parse(X,o.buffer.slice(o.byteOffset,o.byteOffset+o.byteLength),{codes:['MBL019']}),row=v.items.find(x=>x.row===44);
+ assert.equal(v.total,80,'원본 총점 보존');assert.equal(row.score,0);assert.ok(row.flags.some(f=>/0 ≠ O·X 기준 2/.test(f)&&/고정값/.test(f)));assert.ok(v.warnings.some(w=>w.includes('44행')));
+ console.log('PASS 가상 대영시네마 조건: M44=0 고정값 감지(수식 없음 표시), 원본 총점 유지');}
