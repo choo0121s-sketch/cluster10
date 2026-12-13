@@ -93,13 +93,16 @@ globalThis.ClusterImport=(()=>{
   const right=label=>{const p=find(label);if(!p)return null;for(let c=p.c+1;c<g[p.r].length;c++){const cell=g[p.r][c];if(cell&&cell.v!==''&&cell.v!=null)return cell.v;}return null;};
   const serialDate=v=>{if(typeof v==='number'&&v>20000&&v<80000)return new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);const m=String(v??'').match(/(20\d{2})[.\-/년\s]+(\d{1,2})[.\-/월\s]+(\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):'';};
   const time=v=>{if(typeof v==='number'&&v>=0&&v<1){const mm=Math.round(v*1440);return String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');}const m=String(v??'').match(/(\d{1,2}):(\d{2})/);return m?m[1].padStart(2,'0')+':'+m[2]:'';};
-  let code='',name='';for(let r=0;r<Math.min(8,g.length)&&!code;r++)for(let c=0;c<g[r].length;c++){const s=txt(g[r][c]).trim();if(codeRE.test(s)){code=s;for(let k=c+1;k<g[r].length;k++){const t=txt(g[r][k]).trim();if(t&&t!=='입점이력'){name=t;break;}}break;}}
+  let code='',name='';for(let r=0;r<Math.min(8,g.length)&&!code;r++)for(let c=0;c<g[r].length;c++){const s=txt(g[r][c]).trim();if(codeRE.test(s)){code=s;for(let k=c+1;k<g[r].length;k++){const t=txt(g[r][k]).trim();if(t&&t!=='입점이력'){name=t.replace(/\s*입점이력\s*$/,'');break;}}break;}}
   if(!code)fail('입점이력에서 매장코드를 찾지 못했습니다.');
   const date=serialDate(right('입점일자'));if(!date)fail('입점일자를 읽지 못했습니다.');
-  const numOf=l=>{const v=right(l);return typeof v==='number'&&Number.isFinite(v)?v:null;};
-  const numbers={monthTarget:numOf('월 목표'),monthActual:numOf('월 실적'),weekTarget:numOf('주 목표'),weekActual:numOf('주 실적'),laborRate:numOf('인건비율(전월)'),weekGrowth:numOf('신장율(주간)')};
+  const findRe=re=>{for(let r=0;r<g.length;r++)for(let c=0;c<g[r].length;c++)if(re.test(norm(txt(g[r][c]))))return {r,c};return null;};
+  const rightAt=p=>{if(!p)return null;for(let c=p.c+1;c<g[p.r].length;c++){const cell=g[p.r][c];if(cell&&cell.v!==''&&cell.v!=null)return cell.v;}return null;};
+  const numOf=l=>{const v=l instanceof RegExp?rightAt(findRe(l)):right(l);return typeof v==='number'&&Number.isFinite(v)?v:null;};
+  const numbers={monthTarget:numOf(/^(\d{1,2})?월목표$/),monthActual:numOf(/^(\d{1,2})?월실적$/),weekTarget:numOf('주 목표'),weekActual:numOf('주 실적'),laborRate:numOf(/^인건비율/),weekGrowth:numOf(/^신장율/)};
   const gradeOf=l=>{const v=String(right(l)??'').trim();return /^[A-F][+-]?$/i.test(v)?v.toUpperCase():'';};
-  let note='';const np=find('※ 개선점');if(np)for(let r=np.r+1;r<g.length&&!note;r++){if(g[r].some(c=>norm(txt(c))==='※평가항목'))break;for(const c of g[r]){const t=txt(c).trim();if(t.length>20){note=t;break;}}}
+  const section=label=>{const p=find(label);if(!p)return '';for(let r=p.r+1;r<g.length;r++){if(g[r].some(c=>/^※/.test(txt(c).trim())))break;for(const c of g[r]){const t=txt(c).trim();if(t.length>20)return t;}}return '';};
+  const note=[['총평','※ 총평'],['개선점','※ 개선점'],['수치과제','※ 수치과제']].map(([k,l])=>{const t=section(l);return t?'【'+k+'】\n'+t:'';}).filter(Boolean).join('\n\n');
   const hp=find('※ 평가항목'),hr=g[hp.r];const colOf=l=>hr.findIndex(c=>norm(txt(c))===norm(l));const oxC=colOf('O,X'),ptC=colOf('배점'),scC=colOf('점수');
   if(oxC<0||ptC<0||scC<0)fail('평가항목 표의 O,X·배점·점수 열을 찾지 못했습니다.');
   const raw=[];let totalRow=null;
@@ -131,7 +134,7 @@ globalThis.ClusterImport=(()=>{
   let wb;try{wb=sheets(X,bytes,{sheetRows:14});}catch{fail('엑셀 파일을 읽을 수 없습니다. 암호화 여부와 파일 형식을 확인해 주세요.');}
   const heads=wb.SheetNames.map(name=>({name,rows:rowsOf(X,wb.Sheets[name])}));const all=heads.map(s=>textRows(s.rows)).join('|');let out;
   const fpos=heads.find(s=>textRows(s.rows).includes('월별판매리포트')&&textRows(s.rows).includes('누계목표'));
-  if(all.includes('입점정보')&&heads.some(s=>norm(s.name).includes('입점이력')||textRows(s.rows).includes('입점이력')))out=readVisit(X,bytes,o);
+  if((all.includes('입점정보')||all.includes('매장기초정보'))&&heads.some(s=>norm(s.name).includes('입점이력')||textRows(s.rows).includes('입점이력')))out=readVisit(X,bytes,o);
   else if(fpos)out=readFpos(X,bytes,fpos,o);
   else if(all.includes('시즌별재고모니터링'))out=readSeason(X,bytes,heads,o);
   else if(all.includes('주별톱에리어'))out=readTop(X,bytes,heads,o);
