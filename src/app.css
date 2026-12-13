@@ -502,3 +502,38 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 .sch-chip.unk{background:#fff4e0;color:#7a4b00;border:1px dashed #c99a3b}
 .sch-diff{display:block;width:max-content;margin-top:4px;font-weight:600}
 .sch-unk h3{margin-bottom:6px}.sch-unk-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sch-unk-row b{min-width:120px}.sch-unk-row label{flex:1 1 200px;max-width:320px}
+/* ===== 최종 개선안 9: 선형 아이콘 · 하단 메뉴 · 매장 목록/상세 탭 · 통합 알림 ===== */
+.nav-icon{display:inline-flex;align-items:center;justify-content:center;width:20px}.nav-icon .ico{width:19px;height:19px}
+.bottom-nav{display:none}
+@media(max-width:800px){
+ body.has-bottom-nav .sidebar nav,body.has-bottom-nav .side-foot{display:none}
+ body.has-bottom-nav .sidebar{padding:12px 16px 10px}body.has-bottom-nav .brand{padding:0}body.has-bottom-nav .brand .portal{margin-top:6px;padding-top:6px}
+ body.has-bottom-nav .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ body.has-bottom-nav .bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:#101c2e;border-top:1px solid #2a3a52;padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+ .bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:#aebfd4;font-size:12px;font-weight:600;letter-spacing:-.02em}
+ .bottom-nav button .ico{width:22px;height:22px}
+ .bottom-nav button.current{color:#fff;background:#22344f}.bottom-nav button.current .ico{color:#FFDA96}
+ body.typing .bottom-nav,body:has(dialog[open]) .bottom-nav{display:none!important}
+ #toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+.all-menu section{margin-bottom:16px}.all-menu h3{font-size:13px;color:var(--muted);margin-bottom:8px;letter-spacing:.02em}
+.all-menu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.all-menu-grid button,.all-menu-grid .menu-link{display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#263b56;font-weight:650;font-size:14px;text-align:left;text-decoration:none}
+.all-menu-grid .current{border-color:#2d4f77;background:#eef3f9}
+/* 매장 목록 */
+.store-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.store-row{width:100%;display:grid;grid-template-columns:minmax(150px,1.1fr) minmax(0,2.4fr) 118px 92px 84px;gap:14px;align-items:center;text-align:left;padding:14px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:400;color:#1b2a3e;min-height:64px}
+.store-row:hover{background:#f6f9fd;border-color:#c5d3e4}
+.sr-name b{display:block;font-size:16px}.sr-name small,.store-row small{display:block;font-size:12px;color:var(--muted)}.sr-name .sch-tag{margin-top:4px;display:inline-block}
+.sr-focus{font-size:14px;color:#3d5170;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sr-visit,.sr-task{font-size:14px;font-variant-numeric:tabular-nums}.store-row em{font-style:normal;font-size:12.5px}.sr-pri{justify-self:end}
+@media(max-width:800px){.store-row{grid-template-columns:1fr auto;gap:6px 12px;padding:12px 14px}.sr-focus{grid-column:1/-1;order:3}.sr-visit,.sr-task{order:4;font-size:13px}.sr-task{justify-self:end;text-align:right}.sr-pri{grid-row:1;grid-column:2}}
+/* 매장 상세 탭 · 라운딩 요약 */
+.store-tabs{position:sticky;top:0;z-index:5;background:#f2f5fa;padding:6px 0;margin-bottom:14px}
+.round-flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin-bottom:14px;border:1px solid #e7d7b0;background:#fffaf0;border-radius:10px;font-size:13.5px;color:#4b3d1e}
+.round-kpi{margin:0 0 20px}.round-grid{margin-bottom:20px}
+.round-check,.memo-list,.visit-mini{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;font-size:14px}.round-check li,.memo-list li{line-height:1.5}.memo-list small{color:var(--muted);font-variant-numeric:tabular-nums}
+.visit-mini button{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;width:100%;min-height:44px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:8px 2px;font-weight:400;text-align:left}
+/* 통합 알림 · 라운딩 띠 높이 */
+.am-alerts.compact{padding:16px 23px}.am-alerts.compact .panel-head{margin-bottom:6px}
+.sch-strip.compact{padding-bottom:12px}.sch-strip.compact .sch-head{margin:0}
