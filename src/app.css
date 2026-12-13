@@ -498,3 +498,7 @@ details.reflect li{margin:2px 0}
 .vi-status{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:6px}.vi-status li{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5}.vi-status .pill{flex:none}
 .vi-cl{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 select.need{border-color:#b8892b;background-color:#fffaf0}
+/* 라운딩 붙여넣기 (최종 개선안 7) */
+.sch-chip.unk{background:#fff4e0;color:#7a4b00;border:1px dashed #c99a3b}
+.sch-diff{display:block;width:max-content;margin-top:4px;font-weight:600}
+.sch-unk h3{margin-bottom:6px}.sch-unk-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.sch-unk-row b{min-width:120px}.sch-unk-row label{flex:1 1 200px;max-width:320px}
