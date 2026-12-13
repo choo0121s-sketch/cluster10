@@ -32,13 +32,14 @@ const kst=ms=>{const d=new Date(ms+9*3600e3);return {date:d.toISOString().slice(
 const hm=s=>{const [h,m]=String(s).split(':').map(Number);return h*60+m;};
 const clock=ms=>{const d=new Date(ms+9*3600e3);return String(d.getUTCHours()).padStart(2,'0')+':'+String(d.getUTCMinutes()).padStart(2,'0');};
 const dayStart=ms=>Date.parse(kst(ms).date+'T00:00:00+09:00');
-const sync=()=>({open:'09:30',close:'22:30',every:15,grace:10,...(S.data?.sync||{})});
-// 영업시간 안의 가장 최근 예정 갱신 시각(ms). 영업시간 밖이면 null.
-function dueSlot(t=now()){const c=sync(),{min}=kst(t),o=hm(c.open),cl=hm(c.close);if(min<o||min>cl)return null;return dayStart(t)+(o+Math.floor((min-o)/c.every)*c.every)*60e3;}
-function nextSlot(t=now()){const c=sync(),{min}=kst(t),o=hm(c.open),cl=hm(c.close);if(min<o)return dayStart(t)+o*60e3;const n=o+(Math.floor((min-o)/c.every)+1)*c.every;if(n<=cl)return dayStart(t)+n*60e3;return dayStart(t)+86400e3+o*60e3;}
-const inHours=(t=now())=>dueSlot(t)!==null;
-// 유예시간(grace)이 지난 가장 최근 예정 시각에 정상 갱신이 없으면 '갱신 지연'
-function isStale(t=now()){const s=dueSlot(t-sync().grace*60e3);return !!(s&&S.lastOk<s);}
+const sync=()=>({slots:['09:30','12:30','16:00','19:30'],dedupeMin:30,grace:10,shiftSplit:'14:00',...(S.data?.sync||{})});
+const slotTimes=t=>{const base=dayStart(t);return sync().slots.map(hm).sort((a,b)=>a-b).map(m=>base+m*60e3);};
+// 오늘 정해진 갱신 시각 중 지금 이전의 가장 최근 시각(ms). 오늘 첫 시각 전이면 null.
+function dueSlot(t=now()){const p=slotTimes(t).filter(x=>x<=t);return p.length?p.at(-1):null;}
+function nextSlot(t=now()){const n=slotTimes(t).find(x=>x>t);return n??slotTimes(t+86400e3)[0];}
+const dedupe=()=>sync().dedupeMin*60e3;
+// 유예(grace)가 지난 최근 예정 시각에 정상 갱신(그 시각 전 dedupe 범위 포함)이 없으면 '갱신 지연'
+function isStale(t=now()){const s=dueSlot(t-sync().grace*60e3);return !!(s&&S.lastOk<s-dedupe());}
 
 // ---------- 서버 ----------
 async function api(path,body){const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);let r;
@@ -49,12 +50,10 @@ async function api(path,body){const ctl=new AbortController(),timer=setTimeout((
  return j;}
 
 async function refresh(reason='manual'){if(!S.token||S.busy)return;S.busy=true;S.lastTry=now();if(reason==='manual')render();
- try{const d=await api('/widget/api/state');const first=!S.data;S.data=d;S.store=d.store;S.device=d.device;S.lastOk=now();S.error=null;S.failures=0;S.nextRetry=0;S.errorSince=0;
-  if(first)for(const n of d.notices)S.notified['n:'+n.id+':'+n.rev]=1; // 처음 등록 직후 기존 공지로 알림 폭탄 방지
-  alerts(d);persist();}
+ try{const d=await api('/widget/api/state');const first=!S.data||S.justRegistered;S.justRegistered=false;S.data=d;S.store=d.store;S.device=d.device;S.lastOk=now();S.error=null;S.failures=0;S.nextRetry=0;S.errorSince=0;
+  alerts(d,first);persist();} // first: 등록 직후 기존 공지는 '새 업무' 알림 생략
  catch(e){if(e.kind==='revoked'||e.kind==='unregistered'){S.error={kind:e.kind,message:e.message};S.token='';persist();}
-  else{S.failures++;S.error={kind:e.kind||'network',message:e.kind==='network'?'서버에 연결하지 못했습니다.':e.message};if(!S.errorSince)S.errorSince=now();S.nextRetry=now()+[30,60,120,300][Math.min(S.failures-1,3)]*1e3;
-   if(inHours()&&now()-S.errorSince>30*60e3&&!S.notified['err:'+S.errorSince]){S.notified['err:'+S.errorSince]=1;host.notify('매장 알림 연결 확인','30분 넘게 서버에 연결되지 않았습니다. 인터넷 연결을 확인해 주세요.');}}}
+  else{S.failures++;S.error={kind:e.kind||'network',message:e.kind==='network'?'서버에 연결하지 못했습니다.':e.message};if(!S.errorSince)S.errorSince=now();S.nextRetry=now()+[30,60,120,300,900][Math.min(S.failures-1,4)]*1e3;}}
  finally{S.busy=false;render();}}
 
 // ---------- 분류 ----------
@@ -65,13 +64,20 @@ function summary(){const d=S.data,today=d?.today||kst(now()).date,list=d?.notice
 const shift=(date,days)=>new Date(Date.parse(date)+days*86400e3).toISOString().slice(0,10);
 function status(){if(!S.token)return S.error?.kind==='revoked'?'revoked':'unregistered';if(S.error)return 'error';if(!S.data)return 'loading';if(isStale())return 'stale';const s=summary();if(s.by.overdue.length)return 'overdue';if(s.by.today.length)return 'today';if(s.fresh.length)return 'new';if(s.open.length)return 'pending';return s.by.done.length?'done':'empty';}
 
-// ---------- 알림(임시 기준: 시범 운영 후 확정) ----------
-function alerts(d){const s=summary(),t=kst(now()),day=t.date;
- const fresh=s.list.filter(n=>!S.notified['n:'+n.id+':'+n.rev]&&!n.done);for(const n of fresh)S.notified['n:'+n.id+':'+n.rev]=1;
- if(fresh.length===1){const n=fresh[0];host.notify(n.rev>1?'공지 변경 · 다시 확인해 주세요':'새 공지',n.title);}else if(fresh.length>1)host.notify('새 공지 '+fresh.length+'건',fresh.slice(0,2).map(n=>n.title).join(' / ')+(fresh.length>2?' 외':''));
- if(!inHours())return;
- if(s.by.overdue.length&&!S.notified['over:'+day]){S.notified['over:'+day]=1;host.notify('기한이 지난 업무 '+s.by.overdue.length+'건','위젯을 눌러 확인해 주세요.');}
- for(const at of ['10:00','17:00'])if(t.min>=hm(at)&&s.by.today.length&&!S.notified['today:'+day+':'+at]){S.notified['today:'+day+':'+at]=1;host.notify('오늘 마감 업무 '+s.by.today.length+'건',s.by.today.slice(0,2).map(n=>n.title).join(' / '));}}
+// ---------- 알림 기준(2026-12-13 결정) ----------
+// 공유: 목록만 · 새 실행 업무: 최초 1회 · 중요 변경: 재알림 1회 · 마감 전일 미완료: 1회 · 마감 당일 미완료: 오전조·오후조 각 1회
+// 기한 초과: 하루 1회 · 완료/취소: 알림 없음 · 한 번 갱신에 알림은 최대 1개로 묶음(같은 알림 키는 다시 안 냄)
+function alerts(d,first){const t=kst(now()),day=t.date,tomorrow=shift(day,1),half=t.min<hm(sync().shiftSplit)?'am':'pm';
+ const act=d.notices.filter(n=>n.type!=='share'&&!n.done),hit={over:[],today:[],tomorrow:[],fresh:[],changed:[]},once=(k)=>S.notified[k]?false:(S.notified[k]=1,true);
+ for(const n of act){const nk='n:'+n.id+':'+n.rev;if(first){S.notified[nk]=1;}else if(once(nk))(n.rev>1?hit.changed:hit.fresh).push(n);
+  if(n.due&&n.due===tomorrow&&once('d1:'+n.id))hit.tomorrow.push(n);
+  if(n.due&&n.due===day&&once('dd:'+n.id+':'+day+':'+half))hit.today.push(n);
+  if(n.due&&n.due<day)hit.over.push(n);}
+ if(hit.over.length&&!once('ov:'+day))hit.over=[];
+ const parts=[['over','기한 초과'],['today','오늘 마감'],['tomorrow','내일 마감'],['changed','변경·재확인'],['fresh','새 업무']].filter(([k])=>hit[k].length);
+ if(!parts.length)return;const [k0,l0]=parts[0],all=[...new Set(parts.flatMap(([k])=>hit[k]))];
+ const title=parts.length===1&&hit[k0].length===1?(k0==='changed'?'공지 변경 · 다시 확인해 주세요':k0==='fresh'?'새 업무':l0+' 업무'):parts.map(([k,l])=>l+' '+hit[k].length).join(' · ');
+ host.notify(title,all.slice(0,2).map(n=>n.title).join(' / ')+(all.length>2?' 외 '+(all.length-2)+'건':''));}
 
 // ---------- 아이콘(직접 그린 SVG, 선 굵기 1.75) ----------
 const I=(p,size=16)=>'<svg class="ic" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
@@ -107,7 +113,7 @@ function pill(st){const s=S.data&&S.token?summary():null;let [icon,label]=PILL[s
  const aria='매장 알림 펼치기. '+label+(count!==''?' '+count+'건':'')+(extra?', '+extra:'');
  return '<button type="button" class="pill st-'+st+'" data-act="expand" aria-expanded="false" aria-label="'+esc(aria)+'"><span class="pill-ic">'+I(ic[icon],16)+'</span><span class="pill-text"><b>'+label+(count!==''?' <span class="num">'+count+'</span>':'')+'</b>'+(extra?'<span class="pill-extra">'+esc(extra)+'</span>':'')+'</span>'+name+'</button>';}
 
-function syncLine(st){const t=now();if(st==='error')return '<span class="bad">연결 안 됨</span>'+(S.lastOk?' · 마지막 정상 '+clock(S.lastOk):'');if(st==='stale')return '<span class="warn">예정 갱신('+clock(dueSlot())+') 누락</span> · 마지막 '+clock(S.lastOk);if(!S.lastOk)return '불러오는 중';return clock(S.lastOk)+' 갱신 · '+(inHours(t)?'다음 '+clock(nextSlot(t)):'영업시간 외 · 다음 '+clock(nextSlot(t)));}
+function syncLine(st){const t=now();if(st==='error')return '<span class="bad">연결 안 됨</span>'+(S.lastOk?' · 마지막 정상 '+clock(S.lastOk):'');if(st==='stale')return '<span class="warn">예정 갱신('+clock(dueSlot(t-sync().grace*60e3))+') 누락</span> · 마지막 '+clock(S.lastOk);if(!S.lastOk)return '불러오는 중';const n=nextSlot(t);return (kst(S.lastOk).date===kst(t).date?'':'어제 ')+clock(S.lastOk)+' 갱신 · 다음 '+(kst(n).date===kst(t).date?'':'내일 ')+clock(n);}
 
 function card(n,today){const k=kind(n,today),saving=S.saving[n.id],msg=S.cardMsg[n.id],fresh=isNew(n),open=S.open[n.id];
  const badges=[];if(n.type==='share')badges.push('<span class="bd bd-share">공유</span>');if(n.recheck&&!n.done)badges.push('<span class="bd bd-recheck">재확인 필요</span>');if(fresh&&!n.recheck)badges.push('<span class="bd bd-new">새 공지</span>');if(k==='overdue')badges.push('<span class="bd bd-over">기한 초과</span>');else if(k==='today')badges.push('<span class="bd bd-today">오늘 마감</span>');
@@ -137,7 +143,7 @@ function registerView(){const revoked=S.error?.kind==='revoked';return head('unr
 
 function settingsView(){const since=S.device?.since?new Date(S.device.since):null;return '<header class="head"><div class="who"><button type="button" class="ib back" data-act="back" aria-label="목록으로">'+I(ic.back,18)+'</button><strong>설정</strong></div><div class="tools"><button type="button" class="ib" data-act="collapse" aria-label="접기">'+I(ic.down,18)+'</button></div></header><div class="scroll set">'
  +'<section class="set-row"><div><b>알림음</b><span>윈도우 알림이 뜰 때 소리를 냅니다. 기본은 꺼짐입니다.</span></div><button type="button" role="switch" aria-checked="'+S.sound+'" class="sw" data-act="sound" aria-label="알림음"><span></span></button></section>'
- +'<section class="set-info"><h3>연결 정보</h3><dl><dt>매장</dt><dd>'+esc(S.store?.name||'')+' <span class="muted">'+esc(S.store?.code||'')+'</span></dd><dt>기기 이름</dt><dd>'+esc(S.device?.label||'매장 PC')+'</dd><dt>등록일</dt><dd>'+(since?since.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'')+'</dd><dt>갱신 시간</dt><dd>'+esc(sync().open)+'–'+esc(sync().close)+' · '+sync().every+'분마다, PC 시작·절전 복귀·인터넷 복구 때</dd><dt>버전</dt><dd>'+esc(CFG.version||'')+'</dd></dl><p class="fine">매장 변경은 AM이 연결을 해제한 뒤 새 등록코드로 다시 등록해야 합니다.</p></section></div>';}
+ +'<section class="set-info"><h3>연결 정보</h3><dl><dt>매장</dt><dd>'+esc(S.store?.name||'')+' <span class="muted">'+esc(S.store?.code||'')+'</span></dd><dt>기기 이름</dt><dd>'+esc(S.device?.label||'매장 PC')+'</dd><dt>등록일</dt><dd>'+(since?since.toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}):'')+'</dd><dt>갱신 시간</dt><dd>'+esc(sync().slots.join(', '))+' · PC 시작·절전 복귀·인터넷 복구·수동 새로고침 때도</dd><dt>버전</dt><dd>'+esc(CFG.version||'')+'</dd></dl><p class="fine">매장 변경은 AM이 연결을 해제한 뒤 새 등록코드로 다시 등록해야 합니다.</p></section></div>';}
 
 let lastSize='';
 function render(){const st=status(),app=$('#app');app.dataset.mode=S.mode;app.dataset.state=st;
@@ -155,7 +161,7 @@ async function mark(id,done){const n=S.data?.notices.find(x=>x.id===id);if(!n||S
   else S.cardMsg[id]={tone:'bad',text:(e.kind==='network'?'인터넷 연결 문제로 저장하지 못했습니다.':'서버에 저장하지 못했습니다.')+' 완료로 표시하지 않았습니다.',retry:done};
   render();}}
 async function register(code){S.registering=true;S.regError='';render();
- try{const r=await api('/widget/api/register',{code,label:'매장 PC'});S.token=r.token;S.store=r.store;S.device=r.device;S.data=null;S.error=null;S.seen={};S.notified={};S.welcome=true;persist();S.registering=false;await refresh('register');}
+ try{const r=await api('/widget/api/register',{code,label:'매장 PC'});S.token=r.token;S.store=r.store;S.device=r.device;S.data=null;S.error=null;S.seen={};S.notified={};S.welcome=true;S.justRegistered=true;persist();S.registering=false;await refresh('register');}
  catch(e){S.registering=false;S.regError=e.kind==='network'?'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.':e.message;render();$('#code')?.focus();}}
 function setMode(m){S.mode=m;if(m==='expanded'){S.view='list';}else{if(S.data)for(const n of S.data.notices)if(!n.done)S.seen[n.id]=Math.max(S.seen[n.id]||0,n.rev);S.welcome=false;S.cardMsg={};persist();}render();}
 // 펼쳐서 목록을 본 뒤 접으면 '새 공지' 표시를 끈다(펼치기만 해서는 끄지 않음 → 실수로 열어도 정보 유지)
@@ -168,16 +174,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.mode==='expanded'
 
 // ---------- 갱신 일정: 예정 시각 · PC 시작 · 절전 복귀 · 네트워크 복구 ----------
 let lastTick=now();
+const recent=()=>now()-S.lastOk<dedupe(); // 최근 30분 안에 정상 갱신했으면 자동 갱신 생략
 function tick(){const t=now(),gap=t-lastTick;lastTick=t;if(!S.token)return;
- if(gap>90e3)return refresh('resume'); // 타이머가 오래 멈춤 = 절전/최대 절전에서 복귀
+ if(gap>90e3){if(!recent())refresh('resume');return render();} // 타이머가 오래 멈춤 = 절전/최대 절전에서 복귀
  if(S.error&&S.error.kind!=='revoked'){if(t>=S.nextRetry)refresh('retry');return;}
- const slot=dueSlot(t);if(slot&&S.lastTry<slot)return refresh('slot');
- if(!slot&&t-S.lastTry>60*60e3)return refresh('hourly');
+ const slot=dueSlot(t);if(slot&&S.lastTry<slot){if(S.lastOk>=slot-dedupe()){S.lastTry=slot;}else return refresh('slot');}
  render();}
 setInterval(tick,20e3);
-window.addEventListener('online',()=>refresh('online'));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.token&&now()-S.lastTry>5*60e3)refresh('visible');});
-if(T?.event)T.event.listen('c10-resume',()=>refresh('resume')).catch(()=>{});
+window.addEventListener('online',()=>{if(S.error||!recent())refresh('online');});
+if(T?.event)T.event.listen('c10-resume',()=>{if(!recent())refresh('resume');}).catch(()=>{});
 window.C10W={S,refresh,setMode,render,status}; // 시험용
 render();if(S.token)refresh('startup');
 })();

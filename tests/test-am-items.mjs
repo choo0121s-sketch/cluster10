@@ -20,10 +20,12 @@ const [,man]=await get('/api/am/backup/manifest',a);assert.ok(man.tables.include
 // 수신함 공지: 대상 없이 저장, 매장에 안 보임, 게시하면 대상 매장에만 보임
 let r=await post('/api/am/notices',a,{inbox:true,type:'ack',title:'탑톡 정리',targets:[]});assert.equal(r.status,200);const id=(await r.json()).id;
 assert.equal((await post('/api/am/notices',a,{type:'ack',title:'대상 없음',targets:[]})).status,400,'normal notice still needs targets');
-[s,b]=await get('/api/notices?code=MBM021',hub);assert.ok(!b.notices.some(n=>n.id===id),'inbox hidden from hub');
+// 공지는 매장에 등록된 브라우저로만 조회·완료(2단계)
+const pr=(await (await post('/api/am/widget/pair',a,{code:'MBM021'})).json()).pair;const rr=await post('/api/notices/register',hub,{code:pr});const hubS=hub+'; '+rr.headers.get('set-cookie').split(';')[0];
+[s,b]=await get('/api/notices?code=MBM021',hubS);assert.ok(!b.notices.some(n=>n.id===id),'inbox hidden from hub');
 assert.equal((await post('/api/am/notices',a,{id,type:'ack',title:'탑톡 정리',targets:[]})).status,200,'inbox edit without targets stays inbox');
 assert.equal((await post('/api/am/notices',a,{id,publish:true,type:'ack',title:'탑톡 정리',targets:[]})).status,400,'publish needs targets');
 assert.equal((await post('/api/am/notices',a,{id,publish:true,type:'ack',title:'탑톡 정리',targets:['MBM021']})).status,200);
-[s,b]=await get('/api/notices?code=MBM021',hub);assert.ok(b.notices.some(n=>n.id===id),'published notice visible to target');
-assert.equal((await post('/api/notices/mark',hub,{id,code:'MBM021',done:true})).status,200);
+[s,b]=await get('/api/notices?code=MBM021',hubS);assert.ok(b.notices.some(n=>n.id===id),'published notice visible to target');
+assert.equal((await post('/api/notices/mark',hubS,{id,code:'MBM021',done:true})).status,200);
 console.log('PASS AM items: AM-only, period query, overwrite/remove, kind/size/id validation, backup coverage; notice inbox hidden until published to targets.');

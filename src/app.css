@@ -412,3 +412,10 @@ tr.muted-row td{color:#8a97a8;text-decoration:line-through}
 .wg-dev+.wg-dev{border-top:1px solid var(--line)}
 .sub.bad{color:var(--red)}
 .nb-check input{flex:none}
+.wg-kind{display:inline-block;font-size:12px;font-weight:700;padding:2px 6px;border-radius:5px;margin-right:2px}
+.wg-widget{background:#101c2e;color:#ffda96}.wg-web{background:#e8eef7;color:#2f4b72}
+.wg-link{display:flex;gap:8px;align-items:center;margin:8px 0}.wg-link input{flex:1;min-width:0;font-size:13px}
+.wg-sync{margin-top:14px;align-items:flex-end;gap:10px}.wg-sync input{min-width:240px}
+.cell-btn{min-height:32px!important;padding:2px 8px!important;font-size:13px;border:1px dashed #e3b6bd;background:#fff;color:var(--red);border-radius:6px;cursor:pointer}
+.ok.proxy{color:#6a4b00;font-weight:700}
+.reg-panel{max-width:560px}.reg-form{display:flex;gap:10px;align-items:flex-end;margin:12px 0}.reg-form label{flex:1}.reg-form input{font-size:22px;letter-spacing:.25em;text-align:center;font-weight:700}

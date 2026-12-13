@@ -53,7 +53,7 @@ o=await scene('recheck','26-recheck');await o.ctx.close();
 // 연결 오류(이전에 받은 내용은 흐리게, 완료 버튼 잠금)
 o=await scene('mixed','27-error',async p=>{await dev('net?down=1');await W(p).evaluate(()=>C10W.refresh('manual'));await p.waitForTimeout(800);});await o.ctx.close();await dev('net?down=0');
 // 갱신 지연(예정 갱신 누락: 절전 등)
-o=await scene('pending','28-stale',async p=>{await expand(p);await collapse(p);await W(p).evaluate(()=>{C10W.S.lastOk=Date.now()-45*60e3;C10W.render();});});await o.ctx.close();
+o=await scene('pending','28-stale',async p=>{await expand(p);await collapse(p);await W(p).evaluate(()=>{C10W.S.lastOk=Date.now()-6*3600e3;C10W.render();});});await o.ctx.close();
 // 새 공지 윈도우 알림(가상 토스트) — 캐시된 목록 이후 새 공지 도착
 {await dev('scenario?name=pending');const q=await page(storeA,{toast:true});await q.p.waitForTimeout(900);await dev('scenario?name=new');await W(q.p).evaluate(()=>C10W.refresh('slot'));await q.p.waitForTimeout(900);await shot(q.p,'29-new-toast-desktop',{full:true});await q.ctx.close();}
 // 4) 매장 분리: B점 위젯

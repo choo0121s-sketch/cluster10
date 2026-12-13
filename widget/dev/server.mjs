@@ -23,13 +23,16 @@ async function login(account,password){const r=await call('/auth/login',{form:{a
 const am=await login('AM','qa-am-fake'),hub=await login('HUB','qa-hub-fake');
 const kst=(d=0)=>new Date(Date.now()+9*3600e3+d*86400e3).toISOString().slice(0,10);
 async function notice(n){const r=await call('/api/am/notices',{cookie:am,data:{type:'ack',body:'',link:'',due:'',publish:true,...n}});return (await r.json()).id;}
-const markHub=(id,code)=>call('/api/notices/mark',{cookie:hub,data:{id,code,done:true}});
+// 가상 매장 브라우저 등록(공지 완료는 등록된 브라우저로만 가능)
+const webCookie={};for(const code of ['TST001','TST002','TST003']){const p=(await (await call('/api/am/widget/pair',{cookie:am,data:{code}})).json()).pair;const r=await call('/api/notices/register',{cookie:hub,data:{code:p}});webCookie[code]=hub+'; '+r.headers.get('set-cookie').split(';')[0];}
+const markHub=(id,code)=>call('/api/notices/mark',{cookie:webCookie[code],data:{id,done:true}});
 const ALL=['TST001','TST002','TST003'];
 async function scenario(name){sql.exec('DELETE FROM cluster_notices; DELETE FROM cluster_notice_marks;');const T=ALL;
  const long='본사 VMD팀 지침에 따라 매장 입구 메인 테이블과 마네킹 3개 연출을 겨울 아우터 중심으로 교체합니다. 교체 후 정면·측면 사진 2장을 탑톡 매장 게시판에 올려 주세요. 행거 간격은 15cm를 유지합니다.';
  if(name==='empty')return;
  if(name==='new'){await notice({title:'동계 아우터 가격 리테그 (2차)',body:'대상 품번 42개, 첨부 리스트 확인 후 교체',due:kst(3),targets:T,link:'https://example.com/toptalk/1203'});await notice({type:'share',title:'연말 영업시간 변경 안내 (12/24·12/31)',body:'백화점 영업시간에 맞춰 마감 30분 연장',targets:T});return;}
  if(name==='today'){await notice({title:'연말 VMD 사진 탑톡 업로드',body:long,due:kst(0),targets:T});await notice({title:'재고 실사 사전 점검표 제출',due:kst(3),targets:T});return;}
+ if(name==='soon'){await notice({title:'재고 실사 사전 점검표 제출',body:'점검표 3장, 매장 사진 포함',due:kst(1),targets:T});await notice({title:'고객 응대 매뉴얼 개정본 숙지',targets:T});return;}
  if(name==='pending'){await notice({title:'고객 응대 매뉴얼 개정본 숙지',body:'개정 3장 교환·환불 기준 확인',targets:T});await notice({title:'재고 실사 사전 점검표 제출',due:kst(3),targets:T});return;}
  if(name==='overdue'){await notice({title:'동계 아우터 가격 리테그',body:'대상 품번 42개',due:kst(-1),targets:T});await notice({title:'연말 VMD 사진 탑톡 업로드',due:kst(0),targets:T});await notice({title:'재고 실사 사전 점검표 제출',due:kst(3),targets:T});return;}
  if(name==='done'){for(const t of ['동계 아우터 가격 리테그','연말 VMD 사진 탑톡 업로드']){const id=await notice({title:t,due:kst(1),targets:T});for(const c of T)await markHub(id,c);}await notice({type:'share',title:'연말 영업시간 변경 안내',targets:T});return;}
@@ -52,7 +55,7 @@ http.createServer(async(req,res)=>{try{const url=new URL(req.url,ORIGIN);
   if(url.pathname==='/__dev/scenario'){await scenario(url.searchParams.get('name')||'mixed');return res.end('{"ok":true}');}
   if(url.pathname==='/__dev/pair'){const r=await call('/api/am/widget/pair',{cookie:am,data:{code:url.searchParams.get('code')||'TST001'}});return res.end(await r.text());}
   if(url.pathname==='/__dev/revoke'){const list=await (await call('/api/am/widget',{cookie:am})).json();for(const d of list.devices.filter(d=>d.code===(url.searchParams.get('code')||'TST001')&&!d.revoked_at))await call('/api/am/widget/revoke',{cookie:am,data:{id:d.id}});return res.end('{"ok":true}');}
-  if(url.pathname==='/__dev/am-cookie'){return res.end(JSON.stringify({cookie:am,hub}));}}
+  if(url.pathname==='/__dev/am-cookie'){return res.end(JSON.stringify({cookie:am,hub,web:webCookie}));}}
  if(netDown&&url.pathname.startsWith('/widget/')){req.socket.destroy();return;}
  const chunks=[];for await(const c of req)chunks.push(c);const headers=new Headers();for(const[k,v]of Object.entries(req.headers))if(v)headers.set(k,Array.isArray(v)?v.join(','):v);const body=Buffer.concat(chunks);
  await send(res,await worker.fetch(new Request(url,{method:req.method,headers,...['GET','HEAD'].includes(req.method)?{}:{body}}),env));}catch(e){console.error(e);res.writeHead(500);res.end('err');}}).listen(API_PORT,()=>console.log('API·AM 웹 '+ORIGIN+'  (AM 비밀번호 qa-am-fake, HUB qa-hub-fake)'));

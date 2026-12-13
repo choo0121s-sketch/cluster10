@@ -56,7 +56,6 @@ fn main() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![set_mode])
         .setup(|app| {
             // 첫 실행 때 자동 실행 등록(HKCU Run 키: 관리자 권한 불필요). 사용자가 끄면 다시 켜지 않도록 표식 파일 사용.

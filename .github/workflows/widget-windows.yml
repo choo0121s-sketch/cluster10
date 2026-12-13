@@ -1,0 +1,38 @@
+# 매장 알림 위젯 Windows 설치 파일 빌드 (무료: 공개 저장소의 표준 실행기는 무료)
+# 실행 조건: 이 작업 브랜치에 커밋 메시지 [widget-build] 가 있을 때만. main·다른 브랜치·평소 커밋에는 실행 안 됨.
+# 결과: 시범용 사전 출시(prerelease)에 설치 파일 첨부. 30분 시간 제한, 동시 실행 1개.
+name: widget-windows
+on:
+  push:
+    branches: ['claude/project-thread-ys5pu6']
+    paths: ['widget/**', '.github/workflows/widget-windows.yml']
+concurrency: { group: widget-build, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, '[widget-build]')
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trial config (local test server)
+        shell: bash
+        run: cp widget/ui/config.trial.js widget/ui/config.js
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: widget/src-tauri }
+      - name: Install tauri-cli
+        run: cargo install tauri-cli --version "^2" --locked
+      - name: Build
+        working-directory: widget/src-tauri
+        run: cargo tauri build --bundles nsis
+      - name: Publish trial prerelease
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          TAG="widget-trial-${GITHUB_SHA::7}"
+          F=$(ls widget/src-tauri/target/release/bundle/nsis/*.exe | head -1)
+          cp "$F" CLUSTER10-store-alert-trial-setup.exe
+          gh release create "$TAG" CLUSTER10-store-alert-trial-setup.exe --prerelease --target "$GITHUB_SHA" \
+            --title "매장 알림 위젯 시범 빌드 ${GITHUB_SHA::7} (로컬 시험 서버 전용)" \
+            --notes "내 PC 로컬 시범용. 운영 서버에 연결하지 않습니다(http://localhost:8790). 매장 설치용 아님."

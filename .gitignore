@@ -4,3 +4,5 @@ tests/.app-check.js
 .preview/
 .wrangler/
 node_modules/
+widget/src-tauri/target/
+widget/src-tauri/gen/

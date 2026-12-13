@@ -65,7 +65,7 @@ async function route(req,env){if(env.DB){schemaReady??=ensureSchema(env.DB).catc
  if(active.mustChange)return json({error:'운영 비밀번호로 먼저 변경해 주세요.',code:'password_change_required'},403);
  if(read&&pathname==='/legacy'){ClusterAPI.am(active);return pageHTML(workspaceHTML);}
  if(!read&&pathname==='/auth/device-key')return deviceKey(req,db,active);
- return await ClusterWidget.amHandle(req,db,active)||await ClusterAPI.handle(req,env,active)||json({error:'not_found'},404);
+ return await ClusterWidget.hubHandle(req,db,active)||await ClusterWidget.amHandle(req,db,active)||await ClusterAPI.handle(req,env,active)||json({error:'not_found'},404);
 }
 // Cloudflare self-hosting: R2(BUCKET)가 없으면 무료 KV(FILES)를 같은 방식으로 사용
 function kvBucket(kv){return{limitBytes:1e9,async put(key,value,opts={}){await kv.put(key,value,{metadata:{contentType:opts.httpMetadata?.contentType||'application/octet-stream'}});},async get(key){const r=await kv.getWithMetadata(key,{type:'stream'});if(!r||r.value===null)return null;return{body:r.value,httpMetadata:{contentType:r.metadata?.contentType||'application/octet-stream'}};},async delete(key){await kv.delete(key);}};}
