@@ -1,0 +1,179 @@
+// ===== AM WORKSPACE 2차: 종합 현황 · 공통 기간 조회 · 라운딩 일정 · 주간관리 =====
+// 새 AM 기록(라운딩 등)은 AM 기록 묶음과 분리된 /api/am/items 에 종류·기간별로 저장한다.
+
+// ---- 공통 기간: [직접 설정][전일][금주][전주][월 누계][기간 더보기] ----
+const spanKinds=[['month','월별'],['quarter','분기'],['h1','상반기 (1~6월)'],['h2','하반기 (7~12월)'],['year','연간']];
+function spanBounds(sp){const y=+sp.year||+D.today().slice(0,4),p=n=>String(n).padStart(2,'0');
+ if(sp.kind==='month'){const m=+sp.idx||1;const mm=y+'-'+p(m);return {from:mm+'-01',to:mm+'-'+p(D.days(mm)),label:y+'년 '+m+'월'};}
+ if(sp.kind==='quarter'){const q=+sp.idx||1,m0=(q-1)*3+1,end=y+'-'+p(m0+2);return {from:y+'-'+p(m0)+'-01',to:end+'-'+p(D.days(end)),label:y+'년 '+q+'분기'};}
+ if(sp.kind==='h1')return {from:y+'-01-01',to:y+'-06-30',label:y+'년 상반기'};
+ if(sp.kind==='h2')return {from:y+'-07-01',to:y+'-12-31',label:y+'년 하반기'};
+ return {from:y+'-01-01',to:y+'-12-31',label:y+'년 연간'};}
+function spanRange(sp){const b=spanBounds(sp),y=yesterday();if(b.from>y)return {from:b.from,to:b.to,basis:'',span:true,label:b.label,empty:b.label+'은 아직 시작되지 않았습니다.'};const to=b.to<y?b.to:y;return {from:b.from,to,basis:to,span:true,label:b.label,partial:to<b.to};}
+function defaultSpan(){const t=D.today();return {kind:'h'+(+t.slice(5,7)<=6?1:2),year:+t.slice(0,4),idx:+t.slice(5,7)};}
+
+function amPeriodControls(r){const d=dashState(),t=D.today(),open=!!A.moreOpen,sp=d.span||defaultSpan();
+ const presets=dashPresets.map(([k,l])=>'<button type="button" class="'+(d.preset===k?'on':'')+'" aria-pressed="'+(d.preset===k)+'" data-act="dash-preset" data-preset="'+k+'">'+l+'</button>').join('');
+ const more='<button type="button" class="more '+(d.preset==='span'?'on':'')+'" aria-expanded="'+open+'" data-act="span-toggle">'+(d.preset==='span'?esc(spanBounds(sp).label):'기간 더보기')+' ▾</button>';
+ let row2='';if(d.preset==='custom')row2='<label>시작일<input type="date" id="dash-from" max="'+t+'" value="'+r.from+'"></label><label>종료일<input type="date" id="dash-to" max="'+t+'" value="'+r.to+'"></label>';
+ const years=[];for(let y=+t.slice(0,4);y>=2026;y--)years.push(y);
+ const idxOpts=sp.kind==='month'?Array.from({length:12},(_,i)=>[i+1,(i+1)+'월']):sp.kind==='quarter'?[[1,'1분기'],[2,'2분기'],[3,'3분기'],[4,'4분기']]:[];
+ const pop=open?'<div class="span-pop" role="group" aria-label="기간 더보기"><label>단위<select id="span-kind">'+spanKinds.map(([k,l])=>option(k,l,sp.kind)).join('')+'</select></label><label>연도<select id="span-year">'+years.map(y=>option(String(y),y+'년',String(sp.year))).join('')+'</select></label>'+(idxOpts.length?'<label>'+(sp.kind==='month'?'월':'분기')+'<select id="span-idx">'+idxOpts.map(([v,l])=>option(String(v),l,String(sp.idx||1))).join('')+'</select></label>':'')+'<button type="button" class="primary" data-act="span-apply">조회</button></div>':'';
+ return '<div class="am-period"><div class="seg dash-presets" role="group" aria-label="조회 기간">'+presets+more+'</div>'+pop+'<div class="controls">'+row2+'<label>지역<select id="region-filter">'+option('','전체',A.region)+option('부산','부산',A.region)+option('울산','울산',A.region)+'</select></label><label>유통<select id="channel-filter">'+option('','전체',A.channel||'')+D.channels.map(c=>option(c,c,A.channel||'')).join('')+option('none','미분류',A.channel||'')+'</select></label></div></div>';}
+
+// ---- 라운딩 일정 ----
+const SCH={days:new Map(),loaded:new Set(),busy:false};
+const schTypes={store:['매장',''],hq:['본사','hq'],off:['휴무','off'],annual:['연차','leave'],half:['반차','leave'],etc:['기타','etc']};
+function wantSchedule(from,to){const weeks=[];for(let d=D.monday(from);d<=to;d=D.plus(d,7))weeks.push(d);const need=weeks.filter(w=>!SCH.loaded.has(w));if(!need.length)return true;if(!SCH.busy){SCH.busy=true;const f=need[0],t=D.plus(need.at(-1),6);api('/api/am/items?kind=schedule&from='+f+'&to='+t).then(b=>{for(const d of D.between(f,t))SCH.days.delete(d);for(const it of b.items)SCH.days.set(it.id,it);for(const w of need)SCH.loaded.add(w);}).catch(e=>{notify(e.message);for(const w of need)SCH.loaded.add(w);}).finally(()=>{SCH.busy=false;render();});}return false;}
+function schedOf(date){return SCH.days.get(date)?.entries||[];}
+const normName=v=>String(v||'').toUpperCase().replace(/\s+/g,'').replace(/점$/,'');
+// 매장 이름 일부로 매장을 찾는다. 두 매장 이상에 걸리면(예: '해운대') 확정하지 않는다.
+function matchStore(token){const t=normName(token);if(t.length<2)return null;const list=activeStores().map(s=>({s,k:normName(s.name)}));
+ const exact=list.filter(x=>x.k===t);if(exact.length===1)return exact[0].s.code;
+ const inside=list.filter(x=>t.includes(x.k)).sort((a,b)=>b.k.length-a.k.length);if(inside.length&&(inside.length===1||inside[0].k.length>inside[1].k.length))return inside[0].s.code;
+ const part=list.filter(x=>x.k.includes(t));return part.length===1?part[0].s.code:null;}
+function parseSchedCell(text){const entries=[];let time='';
+ for(let tok of String(text||'').split(/[\n\r,;·/]+/)){tok=tok.trim();if(!tok)continue;
+  const tm=tok.match(/(\d{1,2})\s*[:시]\s*(\d{2})?/);if(tm&&+tm[1]<24){time=tm[1].padStart(2,'0')+':'+(tm[2]||'00');tok=tok.replace(tm[0],'').trim();if(!tok)continue;}
+  if(/연차/.test(tok)){entries.push({t:'annual'});continue;}
+  if(/반차/.test(tok)){entries.push({t:'half',label:tok});continue;}
+  if(/^(휴무|휴일|공휴일|대휴|OFF)$/i.test(tok)||/휴무/.test(tok)){entries.push({t:'off'});continue;}
+  const code=matchStore(tok);if(code){if(!entries.some(e=>e.code===code))entries.push({t:'store',code});continue;}
+  if(/본사|회의|교육|워크숍|워크샵|출장|미팅/.test(tok)){entries.push({t:'hq',label:tok==='본사'?'':tok});continue;}
+  entries.push({t:'etc',label:tok.slice(0,40)});}
+ return {entries,time};}
+function entryText(e){return e.t==='store'?storeName(e.code):e.t==='hq'?(e.label||'본사'):e.t==='etc'?e.label:e.t==='half'?(e.label||'반차'):schTypes[e.t][0];}
+function schedText(day){return [...(day?.entries||[]).map(entryText),day?.time||''].filter(Boolean).join(', ');}
+// 구글 시트 복사본(탭 구분, 줄바꿈 칸은 큰따옴표)을 표로 읽는다.
+function parseTSV(text){const rows=[[]];let cell='',q=false;text=String(text||'').replace(/\r\n?/g,'\n');
+ for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=c;}else if(c==='"'&&cell==='')q=true;else if(c==='\t'){rows.at(-1).push(cell);cell='';}else if(c==='\n'){rows.at(-1).push(cell);cell='';rows.push([]);}else cell+=c;}
+ rows.at(-1).push(cell);return rows.filter(r=>r.some(v=>v.trim()));}
+function pasteToWeek(text,monday){const grid=parseTSV(text);if(!grid.length)return [];const width=Math.max(...grid.map(r=>r.length));
+ // 날짜 머리행(예: 12/15, 15(월), 15일)이 있으면 그 날짜로, 없으면 오른쪽 7칸을 월~일로 본다.
+ const dateOf=v=>{const s=String(v).trim();let m=s.match(/^(\d{1,2})[./월-]\s*(\d{1,2})/);if(m)return [+m[1],+m[2]];m=s.match(/^(\d{1,2})\s*(일|\()/);return m?[null,+m[1]]:null;};
+ const week=D.between(monday,D.plus(monday,6));let cols=null,body=grid;
+ const hi=grid.findIndex(r=>r.filter(v=>dateOf(v)).length>=3);
+ if(hi>=0){cols=grid[hi].map(v=>{const x=dateOf(v);if(!x)return null;return week.find(d=>+d.slice(8)===x[1]&&(!x[0]||+d.slice(5,7)===x[0]))||null;});body=grid.filter((_,i)=>i!==hi);}
+ else{const start=Math.max(0,width-7);cols=Array.from({length:width},(_,i)=>i>=start?week[i-start]:null);}
+ return week.map(date=>{const texts=[];cols.forEach((d,c)=>{if(d===date)for(const r of body)if(r[c]&&r[c].trim())texts.push(r[c]);});const raw=texts.join('\n');return {date,raw,...parseSchedCell(raw)};});}
+async function saveWeekSchedule(days){const items=days.filter(d=>d.entries.length||d.time).map(d=>({id:d.date,from:d.date,to:d.date,data:{entries:d.entries,time:d.time,raw:String(d.raw||'').slice(0,500)}})),remove=days.filter(d=>!d.entries.length&&!d.time).map(d=>d.date);await api('/api/am/items',{kind:'schedule',items,remove});for(const d of days){if(d.entries.length||d.time)SCH.days.set(d.date,{id:d.date,entries:d.entries,time:d.time,raw:d.raw});else SCH.days.delete(d.date);}}
+
+function chipHTML(e,date){const [label,cls]=schTypes[e.t]||schTypes.etc;if(e.t==='store')return '<button type="button" class="sch-chip store" data-act="view-store" data-code="'+esc(e.code)+'">'+esc(storeName(e.code))+'</button>';return '<span class="sch-chip '+cls+'">'+esc(e.t==='hq'?(e.label||'본사'):e.t==='etc'?e.label:e.t==='half'&&e.label&&e.label!=='반차'?e.label:label)+'</span>';}
+function weekStrip(){const t=D.today(),mon=D.monday(t),days=D.between(mon,D.plus(mon,6)),tm=D.plus(t,1);const ready=wantSchedule(mon,D.plus(mon,13));const any=days.some(d=>schedOf(d).length);
+ const cells=days.map(d=>{const day=SCH.days.get(d),mark=d===t?'today':d===tm?'next':'';return '<li class="sch-day '+mark+(d<t?' past':'')+'"><button type="button" class="sch-date" data-act="sched-open" data-date="'+d+'"><b>'+D.weekday(d)+'</b> '+(+d.slice(5,7))+'.'+(+d.slice(8))+(mark?'<span class="sch-tag">'+(mark==='today'?'오늘':'내일')+'</span>':'')+'</button><div class="sch-items">'+(day?.entries?.length?day.entries.map(e=>chipHTML(e,d)).join(''):'<span class="sch-none">—</span>')+'</div>'+(day?.time?'<span class="sch-time">'+esc(day.time)+'</span>':'')+'</li>';}).join('');
+ const nextOut=!days.includes(tm),nx=SCH.days.get(tm);const nextLine=nextOut?'<p class="sch-next"><span class="sch-tag">내일</span> '+shortDay(tm)+' '+(nx?.entries?.length?nx.entries.map(e=>chipHTML(e,tm)).join(''):'<span class="sch-none">일정 없음</span>')+'</p>':'';
+ return '<div class="sch-strip"><div class="sch-head"><h3>이번 주 라운딩</h3>'+(ready&&!any?'<span class="meta">등록된 일정이 없습니다</span>':'')+button('일정 관리','sched-open',{date:t},'mini')+'</div><ol class="sch-week">'+cells+'</ol>'+nextLine+'</div>';}
+function visitMarks(){const t=D.today(),out=new Map();for(const [d,label] of [[t,'오늘'],[D.plus(t,1),'내일']])for(const e of schedOf(d))if(e.t==='store'&&!out.has(e.code))out.set(e.code,label);return out;}
+
+// ---- 업무 목록 (개선과제 · 주간 업무 · 입점 FB 기한을 한곳에) ----
+function dLabel(due){const t=D.today();if(!due)return '';const n=Math.round((Date.parse(due)-Date.parse(t))/864e5);return n===0?'오늘':n<0?'D+'+(-n):'D-'+n;}
+function amTasks(){const t=D.today(),we=D.plus(D.monday(t),6),s=A.state||{},out=[];
+ for(const r of s.actions||[])if(openTask(r)&&((r.due&&r.due<=we)||r.priority==='긴급'))out.push({kind:'actions',id:r.id,title:titleOf('actions',r),code:r.code,due:r.due||'',src:'개선과제',urgent:r.priority==='긴급'});
+ for(const r of s.weeks||[]){const due=r.due||r.date||'';if(openTask(r)&&due&&due<=we)out.push({kind:'weeks',id:r.id,title:titleOf('weeks',r),code:r.code,due,src:'AM 업무',urgent:r.priority==='긴급'});}
+ for(const r of s.visits||[])if(r.fbStatus!=='완료'&&r.due&&r.due<=we)out.push({kind:'visits',id:r.id,title:'입점 FB · '+(String(r.feedback||'').split('\n')[0].slice(0,40)||storeName(r.code)),code:r.code,due:r.due,src:'입점이력',urgent:false});
+ return out.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.urgent-a.urgent);}
+function taskRow(x){const t=D.today(),tone=x.due&&x.due<t?'late':x.due&&x.due<=D.plus(t,1)?'soon':x.urgent?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="detail" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(x.title)+'</span><span class="task-sub">'+esc(storeName(x.code))+' · '+x.src+(x.urgent?' · 긴급':'')+'</span></button><span class="task-due">'+(x.due?dLabel(x.due):'기한 없음')+'</span></li>';}
+function taskBoard(){const t=D.today(),list=amTasks(),groups=[['기한 지남',list.filter(x=>x.due&&x.due<t)],['오늘',list.filter(x=>x.due===t)],['이번 주',list.filter(x=>x.due>t)],['긴급 · 기한 없음',list.filter(x=>!x.due)]].filter(g=>g[1].length);const limit=A.taskAll?999:8;let shown=0;
+ const body=groups.length?groups.map(([g,rows])=>{const take=rows.slice(0,Math.max(0,limit-shown));shown+=take.length;return take.length?'<h4 class="task-group">'+g+' <span>'+rows.length+'</span></h4><ul class="tasks">'+take.map(taskRow).join('')+'</ul>':'';}).join('')+(list.length>8?'<button type="button" class="link-btn" data-act="task-all">'+(A.taskAll?'접기':'전체 '+list.length+'건 보기')+'</button>':''):empty('이번 주까지 처리할 업무가 없습니다.');
+ return '<section class="panel am-tasks"><div class="panel-head"><h2>금일 · 금주 업무</h2><div class="buttons">'+button('업무 추가','new',{kind:'weeks'},'mini')+'</div></div>'+body+'</section>';}
+function shareBoard(){const all=activeStores(),t=D.today(),list=(A.notices?.notices||[]),act=list.filter(n=>n.status==='active'&&n.type!=='share'),inbox=list.filter(n=>n.status==='inbox').length,drafts=list.filter(n=>n.status==='draft').length;
+ const rows=act.map(n=>{const tg=n.targets.filter(c=>all.some(s=>s.code===c)),miss=tg.filter(c=>!noticeMark(n.id,c)?.done);return {n,tg,miss};}).filter(x=>x.miss.length||(x.n.due&&x.n.due>=D.plus(t,-3))).sort((a,b)=>(a.n.due||'9999').localeCompare(b.n.due||'9999'));
+ const row=({n,tg,miss})=>{const tone=n.due&&n.due<t&&miss.length?'late':n.due&&n.due<=D.plus(t,1)&&miss.length?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="route-tab" data-page="weeks" data-tab="share"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(n.title)+'</span><span class="task-sub">'+(miss.length?'미완료 '+esc(miss.slice(0,3).map(storeName).join(', '))+(miss.length>3?' 외 '+(miss.length-3)+'곳':''):'전 매장 완료')+'</span></button><span class="task-due"><b>'+(tg.length-miss.length)+'/'+tg.length+'</b>'+(n.due?' · '+dLabel(n.due):'')+'</span></li>';};
+ const meta=(inbox||drafts)?'<p class="share-meta">'+(inbox?'<button type="button" class="link-btn" data-act="route-tab" data-page="weeks" data-tab="share">본사 공지 수신함 '+inbox+'건 선별 대기</button>':'')+(drafts?'<span>매장 미게시 초안 '+drafts+'건</span>':'')+'</p>':'';
+ return '<section class="panel am-share"><div class="panel-head"><h2>매장 공유 업무 이행</h2><div class="buttons">'+button('공유 등록','notice-new',{},'mini')+'</div></div>'+meta+(rows.length?'<ul class="tasks">'+rows.slice(0,6).map(row).join('')+'</ul>':empty('확인·완료가 필요한 공유 업무가 없습니다.'))+'</section>';}
+
+// ---- 영업 실적 현황 ----
+function amMetrics(g,r,inc){const label=r.month?(r.running?'누계':'월'):'기간',ach=inc.filter(x=>D.finite(x.p.achievement)),yoy=inc.filter(x=>D.finite(x.p.yoy));
+ const m1=metric(label+' 매출',money(g.actual),gapText(g.gap,'목표 대비 ')||'목표 미등록 매장 포함',true),
+  m2=metric(label+' 목표비','<span class="'+tone(g.achievement)+'">'+pct(g.achievement)+'</span>','목표 달성 '+ach.filter(x=>x.p.achievement>=1).length+'/'+ach.length+'개점'),
+  m3=metric(label+' 전년비','<span class="'+tone(g.yoy)+'">'+pct(g.yoy)+'</span>','전년 신장 '+yoy.filter(x=>x.p.yoy>1).length+'/'+yoy.length+'개점 · 전년 동요일');
+ let m4;if(r.running)m4=metric('예상착지',money(g.forecast),'예상 목표비 '+pct(g.forecastAchievement)+' · 예상 전년비 '+pct(g.forecastYoyWeekday));
+ else{const days=inc.length?Math.max(...inc.map(x=>x.p.dayCount-x.p.closedDays)):0;m4=metric('일평균 매출',D.finite(g.actual)&&days?money(g.actual/days):'—','영업일 '+days+'일 기준 · 객단가 '+(D.finite(g.atv)?won(g.atv)+'원':'—'));}
+ return '<div class="metric-grid am-metrics">'+m1+m2+m3+m4+'</div>';}
+const amTabs=[['sales','매출 현황'],['kpi','KPI 현황'],['mix','성별 구성비'],['ops','운영 현황']];
+function lastVisit(code){const v=(A.state?.visits||[]).filter(v=>v.code===code&&v.date).sort((a,b)=>b.date.localeCompare(a.date));return {last:v[0],prev:v.find((x,i)=>i>0&&D.finite(x.score))};}
+function amTable(stats,r){const d=dashState(),tab=amTabs.some(([k])=>k===d.metric)?d.metric:'sales',marks=visitMarks(),vis=stats.some(x=>D.finite(x.p.visitors)),kids=stats.some(x=>D.finite(x.p.kids));
+ const unitAllowed=tab==='sales'||tab==='kpi',unit=unitAllowed?d.unit:'store';
+ const nameCell=x=>'<button type="button" class="store-link" data-act="dash-store" data-code="'+x.s.code+'">'+esc(x.s.name)+'</button>'+(marks.has(x.s.code)?'<span class="visit-dot" title="'+marks.get(x.s.code)+' 방문 예정">'+marks.get(x.s.code)+' 방문</span>':'')+(tab==='ops'?'':statPill(x,r))+'<span class="sub">'+esc(x.s.region+' · '+channelText(x.s))+'</span>';
+ let rows;
+ if(unit==='store')rows=stats.map(x=>{const lv=lastVisit(x.s.code),last=lv.last?.date||privateStore(x.s.code).round||'',gap=last?Math.floor((Date.parse(D.today())-Date.parse(last))/864e5):null,tasks=(A.state?.actions||[]).filter(t=>t.code===x.s.code&&openTask(t));
+  return {name:nameCell(x),v:{...x.p,yoyGap:D.finite(x.p.actual)&&D.finite(x.p.prior)?x.p.actual-x.p.prior:null,forecastAchievement:x.mm?.forecastAchievement,required:x.mm?.requiredStatus==='ok'?x.mm.required:null,last,gapDays:gap,score:lv.last?.score,scoreDelta:D.finite(lv.last?.score)&&D.finite(lv.prev?.score)?lv.last.score-lv.prev.score:null,openTasks:tasks.length,lateTasks:tasks.filter(late).length,focus:privateStore(x.s.code).focus||''},ok:tab==='ops'||x.ok,cls:(marks.has(x.s.code)?'visit ':'')+(tab==='ops'||x.ok?'':'dim')};});
+ else{const keys=unit==='channel'?[...D.channels,'']:['부산','울산'],of=x=>unit==='channel'?(channelOf(x.s)||''):x.s.region;rows=keys.map(k=>{const list=stats.filter(x=>of(x)===k);if(!list.length)return null;const a=groupAgg(list);return {name:'<b>'+esc(k||'미분류')+'</b><span class="sub">'+(a.n?a.n+'/'+a.N+'개점 반영':'집계 전')+'</span>',v:{...a,yoyGap:D.finite(a.actual)&&D.finite(a.prior)?a.actual-a.prior:null},ok:a.n>0,cls:a.n?'':'dim'};}).filter(Boolean);}
+ const won2=v=>D.finite(v)?won(v):'—',signed=v=>D.finite(v)?'<span class="'+(v<0?'bad':'good')+'">'+(v<0?'−':'+')+won(Math.abs(v))+'</span>':'—',tp=v=>'<span class="'+tone(v)+'">'+pct(v)+'</span>';
+ let cols;
+ if(tab==='kpi')cols=[['name','매장'],['transactions','구매건수',v=>n(v)],['units','판매수량',v=>n(v)],['atv','객단가',won2],['upt','객수량',v=>n(v,2)],['asp','평균단가',won2],...(vis?[['visitors','입점객',v=>n(v)],['conversion','구매율',pct]]:[]),...(kids?[['kidsShare','키즈 구성비',pct]]:[])];
+ else if(tab==='ops')cols=[['name','매장'],['last','최근 입점',v=>v?shortDay(v):'<span class="muted">기록 없음</span>','text'],['gapDays','미방문',v=>D.finite(v)?'<span class="'+(v>30?'warn':'')+'">'+v+'일</span>':'—'],['score','최근 점수',v=>D.finite(v)?n(v,1):'—'],['scoreDelta','직전 대비',v=>D.finite(v)?'<span class="'+(v<0?'bad':v>0?'good':'')+'">'+(v>0?'+':v<0?'−':'')+n(Math.abs(v),1)+'</span>':'—'],['openTasks','진행 과제',(v,x)=>n(v)+(x.lateTasks?' <span class="bad">(지연 '+x.lateTasks+')</span>':'')],['focus','핵심 관리 방향',v=>v?'<span class="focus-cell">'+esc(v)+'</span>':'<span class="muted">미등록</span>','text']];
+ else cols=[['name','매장'],['target','기간 목표',won2],['actual','기간 실적',won2],['achievement','목표비',tp],['yoy','전년비',tp],['gap','목표 대비',signed],['yoyGap','전년 대비',signed],...(r.running?[['forecastAchievement','예상 목표비',pct],['required','필요 목표비',v=>'<span class="'+(D.finite(v)&&v>1?'warn':'')+'">'+pct(v)+'</span>']]:[])];
+ if(unit!=='store')cols[0][1]=unit==='channel'?'유통':'지역';
+ const sort=d.sort&&cols.some(c=>c[0]===d.sort.key)?d.sort:null;
+ if(sort){const k=sort.key,dir=sort.dir==='asc'?1:-1,text=cols.find(c=>c[0]===k)[3]==='text',has=x=>text?!!x.v[k]:D.finite(x.v[k]);const a=rows.filter(x=>x.ok&&has(x)).sort((p,q)=>text?String(p.v[k]).localeCompare(String(q.v[k]))*dir:(p.v[k]-q.v[k])*dir);rows=[...a,...rows.filter(x=>!a.includes(x))];}
+ const th=cols.map(([k,l],i)=>i===0?'<th>'+l+'</th>':'<th class="'+(cols[i][3]==='text'?'':'num')+'"><button type="button" class="sort-btn" data-act="dash-sort" data-key="'+k+'" aria-label="'+l+' 정렬">'+l+(sort?.key===k?(sort.dir==='asc'?' ▲':' ▼'):'')+'</button></th>').join('');
+ const body=tab==='mix'?'':rows.map(x=>'<tr class="'+x.cls+'">'+cols.map(([k,l,f,ty],i)=>i===0?'<td>'+x.name+'</td>':'<td class="'+(ty==='text'?'':'num')+'">'+f(x.v[k],x.v)+'</td>').join('')+'</tr>').join('');
+ const seg=(act,cur,opts,aria)=>'<div class="seg" role="group" aria-label="'+aria+'">'+opts.map(([k,l])=>'<button type="button" class="'+(cur===k?'on':'')+'" aria-pressed="'+(cur===k)+'" data-act="'+act+'" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
+ const content=tab==='mix'?'<div class="empty">성별 구성비는 본사 수불 자료를 등록하면 매장별 여성·남성·공용 비중과 전주 대비 증감(%p)으로 표시됩니다. 수불 집계 주차가 조회 기간과 다를 수 있어 주차를 함께 적습니다.</div>':'<div class="table-wrap"><table><thead><tr>'+th+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+ const note=tab==='ops'?'최근 입점·점수는 입점이력, 진행 과제는 개선과제 기준입니다. 매출 조회 기간과 관계없이 오늘 기준입니다.':tab==='mix'?'':'흐린 행은 기간 내 미입력이 있어 합계·정렬에서 제외했습니다. 골드 표시는 오늘·내일 방문 예정 매장입니다.';
+ return '<section class="panel dash-table am-table"><div class="dash-switch">'+seg('dash-metric',tab,amTabs,'지표')+(unitAllowed?seg('dash-unit',unit,[['store','매장별'],['channel','유통별'],['region','지역별']],'비교 단위'):'')+'</div>'+content+(note?'<p class="meta">'+note+'</p>':'')+'</section>';}
+
+// ---- 입점 및 개선 현황 ----
+function improveBoard(){const t=D.today(),s=A.state||{},stores=activeStores();
+ const longGap=stores.map(st=>{const lv=lastVisit(st.code),last=lv.last?.date||privateStore(st.code).round||'';return {st,last,gap:last?Math.floor((Date.parse(t)-Date.parse(last))/864e5):null};}).filter(x=>x.gap===null||x.gap>30).sort((a,b)=>(b.gap??1e9)-(a.gap??1e9));
+ const fb=(s.visits||[]).filter(v=>v.fbStatus!=='완료'&&v.feedback).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+ const pri=stores.map(st=>{const tasks=(s.actions||[]).filter(r=>r.code===st.code&&openTask(r));const lv=lastVisit(st.code);const drop=D.finite(lv.last?.score)&&D.finite(lv.prev?.score)&&lv.last.score<lv.prev.score;const score=tasks.filter(late).length*3+tasks.filter(r=>r.priority==='긴급').length*2+(drop?2:0)+tasks.length;return {st,tasks,drop,score,lateN:tasks.filter(late).length};}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+ const li=(main,sub,code)=>'<li><button type="button" class="store-link plain" data-act="view-store" data-code="'+esc(code)+'">'+esc(main)+'</button><span>'+sub+'</span></li>';
+ const col=(title,items,emptyText)=>'<div class="imp-col"><h3>'+title+'</h3>'+(items.length?'<ul class="imp-list">'+items.join('')+'</ul>':'<p class="meta">'+emptyText+'</p>')+'</div>';
+ return '<section class="panel am-improve"><div class="panel-head"><h2>입점 및 개선 현황</h2><div class="buttons">'+button('입점이력','route',{page:'visits'},'mini')+button('개선과제','route',{page:'actions'},'mini')+'</div></div><div class="imp-grid">'+
+  col('개선 우선 매장',pri.map(x=>li(x.st.name,'진행 과제 '+x.tasks.length+(x.lateN?' · <b class="bad">지연 '+x.lateN+'</b>':'')+(x.drop?' · 점수 하락':''),x.st.code)),'진행 중인 개선과제가 없습니다.')+
+  col('미완료 입점 피드백',fb.slice(0,5).map(v=>li(storeName(v.code),esc(String(v.feedback).split('\n')[0].slice(0,28))+(v.due?' · '+dLabel(v.due):''),v.code)),'미완료 피드백이 없습니다.')+
+  col('장기 미방문 (30일 초과)',longGap.slice(0,5).map(x=>li(x.st.name,x.gap===null?'입점 기록 없음':x.gap+'일',x.st.code)),'30일 넘게 방문하지 않은 매장이 없습니다.')+
+  '</div><p class="meta">반복 미비 항목 TOP 5는 본사 입점이력 엑셀의 항목별 O·X를 읽어 오는 기능과 함께 추가됩니다.</p></section>';}
+
+function amDashboard(){const d=dashState(),list=hubList(),t=D.today();let r=dashRange();
+ let out='<div class="page-head am-head"><div><div class="eyebrow">AM OVERVIEW</div><h1>'+(+t.slice(5,7))+'월 '+(+t.slice(8))+'일 '+D.weekday(t)+'요일</h1></div><div class="buttons">'+button('입점 기록','new',{kind:'visits'})+button('업무 추가','new',{kind:'weeks'},'primary')+'</div></div>'+wxLine(A.region?[A.region]:['부산','울산']);
+ out+='<h2 class="zone">업무 및 일정</h2>'+weekStrip()+'<div class="am-work">'+taskBoard()+shareBoard()+'</div>';
+ out+='<h2 class="zone">영업 실적 현황</h2>'+amPeriodControls(r);
+ if(r.empty)out+='<div class="panel">'+empty(r.empty)+'</div>';
+ else if(r.from>r.to)out+='<div class="panel">'+empty('시작일이 종료일보다 늦습니다. 기간을 다시 선택해 주세요.')+'</div>';
+ else if(!want(r.from.slice(0,7),r.to.slice(0,7)))out+='<p class="basis-line">조회 기간 <b>'+rangeText(r)+'</b></p><div class="panel">'+loadingBox()+'</div>';
+ else{if(!r.month){let first='';for(const s of list)for(const row of cachedRows(s.code,r.from,r.to))if((D.finite(D.actual(row))||D.finite(row.target))&&(!first||row.date<first))first=row.date;if(first>r.from&&first<=r.to)r={...r,from:first,clipped:true};}
+  const stats=list.map(s=>storeStat(s,r)),g=groupAgg(stats),inc=stats.filter(x=>x.ok),noData=stats.every(x=>!x.p.days.some(dd=>D.finite(D.actual(dd))));
+  out+='<p class="basis-line">'+(r.span?'<b>'+esc(r.label)+'</b> · ':'')+'조회 기간 <b>'+rangeText(r)+'</b>'+(r.month?' · 기준일 '+md(r.basis):'')+(r.partial?' · 진행 중(전일까지)':'')+(r.clipped?' · <span class="warn">실적 자료가 '+md(r.from)+'부터 있어 그 이전은 제외</span>':'')+' · 반영 <b>'+inc.length+'/'+g.N+'개점</b>'+(g.N-inc.length?' · 미입력 '+(g.N-inc.length)+'개점은 합계 제외':'')+'</p>';
+  if(noData)out+='<div class="panel">'+empty('이 기간에는 등록된 실적이 없습니다. 실적은 2026년 12월부터 쌓입니다.')+'</div>';
+  else{if(inc.length<g.N)out+='<details class="partial"><summary><b>미입력 '+(g.N-inc.length)+'개점</b> · 합계는 입력을 마친 매장만 반영</summary><ul>'+stats.filter(x=>!x.ok&&!x.p.allClosed).map(x=>'<li>'+esc(x.s.name)+' — '+(x.p.days.some(dd=>D.finite(D.actual(dd)))?'미입력 '+x.p.missing+'일 ('+x.p.missingDates.slice(0,5).map(dd=>(+dd.slice(5,7))+'/'+(+dd.slice(8))).join(', ')+(x.p.missing>5?' …':'')+')':'기간 내 입력 없음')+'</li>').join('')+'</ul></details>';
+   out+=amMetrics(g,r,inc)+amTable(stats,r);}}
+ out+='<div class="zone-gap"></div>'+improveBoard();
+ return out;}
+
+// ---- 주간관리: [라운딩 일정] [매장 공유·이행] [AM 업무] ----
+const weekTabs=[['sched','라운딩 일정'],['share','본사 공지 · 매장 공유'],['tasks','AM 업무']];
+function weeklyView(){const tab=weekTabs.some(([k])=>k===A.wtab)?A.wtab:'sched';
+ const tabs='<div class="seg week-tabs" role="tablist" aria-label="주간관리">'+weekTabs.map(([k,l])=>'<button type="button" role="tab" class="'+(tab===k?'on':'')+'" aria-selected="'+(tab===k)+'" data-act="wtab" data-v="'+k+'">'+l+'</button>').join('')+'</div>';
+ if(tab==='share'){const inner=amNoticesView().replace(/^<div class="page-head">[\s\S]*?<\/div><\/div>/,'');return head('WEEKLY','주간관리','라운딩 일정, 본사 공지 선별과 매장 공유, AM 업무를 한곳에서 관리합니다.',button('공유 등록','notice-new',{},'primary'))+tabs+inboxPanel()+inner;}
+ if(tab==='tasks'){const inner=recordsView('weeks').replace(/^<div class="page-head">[\s\S]*?<\/div><\/div>/,'');return head('WEEKLY','주간관리','라운딩 일정, 본사 공지 선별과 매장 공유, AM 업무를 한곳에서 관리합니다.',button('업무 추가','new',{kind:'weeks'},'primary'))+tabs+inner;}
+ return head('WEEKLY','주간관리','라운딩 일정, 본사 공지 선별과 매장 공유, AM 업무를 한곳에서 관리합니다.')+tabs+schedPanel();}
+function inboxPanel(){const list=(A.notices?.notices||[]).filter(n=>n.status==='inbox');if(!list.length)return '';return panel('본사 공지 수신함 <span class="count">'+list.length+'</span>','<p class="meta">탑톡 본사 공지를 정리해 둔 목록입니다. 매장에는 보이지 않습니다. 필요한 것만 골라 대상 매장과 기한을 정해 공유하세요.</p><ul class="tasks inbox">'+list.map(n=>'<li class="task"><div class="task-main static"><span class="task-title">'+esc(n.title)+'</span><span class="task-sub">'+esc(String(n.body||'').slice(0,90))+'</span></div><span class="task-due">'+button('공유 설정','notice-edit',{id:n.id},'mini primary')+button('보관','notice-archive',{id:n.id},'mini')+'</span></li>').join('')+'</ul>');}
+function schedPanel(){const mon=A.schedWeek||D.monday(D.today()),days=D.between(mon,D.plus(mon,6)),t=D.today();const ready=wantSchedule(mon,D.plus(mon,6));
+ const nav='<div class="month-bar" role="group" aria-label="주 선택">'+button('‹ 이전 주','sched-week',{week:D.plus(mon,-7)},'mini')+'<label><span class="sr-only">주 시작일</span><input type="date" id="sched-week" value="'+mon+'"></label>'+button('다음 주 ›','sched-week',{week:D.plus(mon,7)},'mini')+(mon!==D.monday(t)?button('이번 주','sched-week',{week:D.monday(t)},'mini primary-soft'):'')+'<span class="month-state">'+md(mon)+' ~ '+md(D.plus(mon,6))+'</span></div>';
+ const preview=A.schedPreview&&A.schedPreview[0]?.date===mon?A.schedPreview:null;
+ const rows=(preview||days.map(d=>({date:d,...(SCH.days.get(d)||{entries:[],time:''})}))).map((day,i)=>'<tr class="'+(day.date===t?'visit':'')+'"><th scope="row">'+shortDay(day.date)+'</th><td>'+(A.schedEdit||preview?'<input class="sched-text" data-i="'+i+'" aria-label="'+shortDay(day.date)+' 일정" value="'+esc(schedText(day))+'" placeholder="예: 롯데 동래, 신세계 센텀, 08:30">':'')+'<div class="sch-items">'+(day.entries.length?day.entries.map(e=>chipHTML(e,day.date)).join(''):'<span class="sch-none">일정 없음</span>')+(day.time?'<span class="sch-time">'+esc(day.time)+'</span>':'')+'</div>'+(day.entries.some(e=>e.t==='etc')?'<p class="meta warn-text">매장을 확정하지 못한 항목이 있습니다. 매장명을 정확히 고쳐 주세요.</p>':'')+'</td></tr>').join('');
+ const editing=A.schedEdit||preview;
+ const tools=editing?button('취소','sched-cancel')+'<button type="button" class="primary" data-act="sched-save">'+(preview?'이 주 일정으로 저장':'저장')+'</button>':button('직접 수정','sched-edit');
+ const pasteBox='<details class="paste-box"'+(A.schedPasteOpen?' open':'')+'><summary>구글 시트에서 붙여넣기</summary><p class="meta">AM 스케줄 시트에서 본인 줄의 월~일 7칸을 복사해 붙여넣으세요. 날짜 머리행을 함께 복사하면 날짜로 맞춥니다. 원본 시트에는 아무것도 쓰지 않습니다.</p><textarea id="sched-paste" rows="4" placeholder="여기에 붙여넣기 (Ctrl+V)"></textarea><div class="buttons">'+button('분류해서 미리보기','sched-parse',{},'primary')+'</div></details>';
+ return nav+(ready?'':loadingBox())+(preview?notice('미리보기입니다. 확인하고 고친 뒤 저장하면 '+md(mon)+' 주 일정이 바뀝니다.','warning'):'')+'<section class="panel"><div class="panel-head"><h2>'+(preview?'붙여넣기 미리보기':'라운딩 일정')+'</h2><div class="buttons">'+tools+'</div></div><div class="table-wrap"><table class="sched-table"><tbody>'+rows+'</tbody></table></div><p class="meta">한 칸에 여러 매장을 넣을 수 있습니다. 본사·휴무·연차·반차와 출근시간(08:30)도 같은 칸에 쉼표로 적습니다. 매장명을 누르면 매장 상세로 갑니다.</p></section>'+(editing?'':pasteBox);}
+function schedEditorDays(){const mon=A.schedWeek||D.monday(D.today());const base=A.schedPreview&&A.schedPreview[0]?.date===mon?A.schedPreview:D.between(mon,D.plus(mon,6)).map(d=>({date:d,raw:SCH.days.get(d)?.raw||'',...(SCH.days.get(d)||{entries:[],time:''})}));return base.map((day,i)=>{const el=document.querySelector('.sched-text[data-i="'+i+'"]');if(!el)return day;const p=parseSchedCell(el.value);return {date:day.date,raw:day.raw||el.value,...p};});}
+
+// ---- 동작 (app-main.js 의 action 보다 먼저 확인) ----
+async function amAction(el){const act=el.dataset.act,d=el.dataset;
+ if(act==='span-toggle'){A.moreOpen=!A.moreOpen;render();return true;}
+ if(act==='span-apply'){const ds=dashState(),sp={kind:$('#span-kind')?.value||'h1',year:+($('#span-year')?.value||D.today().slice(0,4)),idx:+($('#span-idx')?.value||1)};ds.span=sp;ds.preset='span';A.moreOpen=false;render();return true;}
+ if(act==='task-all'){A.taskAll=!A.taskAll;render();return true;}
+ if(act==='route-tab'){A.wtab=d.tab;nav(d.page);return true;}
+ if(act==='wtab'){A.wtab=d.v;A.schedPreview=null;A.schedEdit=false;render();return true;}
+ if(act==='sched-open'){A.wtab='sched';A.schedWeek=D.monday(d.date||D.today());nav('weeks');return true;}
+ if(act==='sched-week'){A.schedWeek=D.monday(d.week);A.schedPreview=null;A.schedEdit=false;render();return true;}
+ if(act==='sched-edit'){A.schedEdit=true;render();return true;}
+ if(act==='sched-cancel'){A.schedEdit=false;A.schedPreview=null;render();return true;}
+ if(act==='sched-parse'){const text=$('#sched-paste')?.value||'';if(!text.trim()){notify('시트에서 복사한 내용을 먼저 붙여넣어 주세요.');return true;}const mon=A.schedWeek||D.monday(D.today());A.schedPreview=pasteToWeek(text,mon);render();return true;}
+ if(act==='sched-save'){const days=schedEditorDays();await saveWeekSchedule(days);A.schedPreview=null;A.schedEdit=false;render();notify(md(days[0].date)+' 주 라운딩 일정을 저장했습니다.');return true;}
+ return false;}
+function amChange(el){if(el.id==='span-kind'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),kind:el.value};render();return true;}if(el.id==='span-year'||el.id==='span-idx'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),[el.id==='span-year'?'year':'idx']:+el.value};return true;}if(el.id==='sched-week'){if(D.validDate(el.value)){A.schedWeek=D.monday(el.value);A.schedPreview=null;A.schedEdit=false;}render();return true;}return false;}
+function amInput(el){if(el.classList?.contains('sched-text')){const i=+el.dataset.i,p=parseSchedCell(el.value),row=el.closest('td')?.querySelector('.sch-items');if(row)row.innerHTML=p.entries.length?p.entries.map(e=>chipHTML(e)).join('')+(p.time?'<span class="sch-time">'+esc(p.time)+'</span>':''):'<span class="sch-none">일정 없음</span>';return true;}return false;}
