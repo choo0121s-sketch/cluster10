@@ -1,4 +1,4 @@
-# 위젯 실제 Windows 화면 캡처 도우미 (가상 데이터 시험 서버 전용)
+﻿# 위젯 실제 Windows 화면 캡처 도우미 (가상 데이터 시험 서버 전용)
 # 사용: . .\win-capture.ps1  (dot-source 후 함수 사용)
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type @"
@@ -23,7 +23,7 @@ $Global:C10 = @{
   Out   = "$env:USERPROFILE\Documents\CLUSTER10\widget-trial\shots"
 }
 New-Item -ItemType Directory -Force $C10.Out | Out-Null
-function Get-WidgetRect { $h=[W]::FindWindow($null,$C10.Title); if($h -eq [IntPtr]::Zero){return $null}; $r=New-Object W+RECT; [W]::GetWindowRect($h,[ref]$r)|Out-Null; $dpi=[W]::GetDpiForWindow($h); [pscustomobject]@{L=$r.L;T=$r.T;R=$r.R;B=$r.B;W=$r.R-$r.L;H=$r.B-$r.T;Scale=$dpi/96} }
+function Get-WidgetRect { $pr=Get-Process cluster10-store-alert -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1; if(-not $pr){return $null}; $h=$pr.MainWindowHandle; $r=New-Object W+RECT; [W]::GetWindowRect($h,[ref]$r)|Out-Null; $dpi=[W]::GetDpiForWindow($h); [pscustomobject]@{L=$r.L;T=$r.T;R=$r.R;B=$r.B;W=$r.R-$r.L;H=$r.B-$r.T;Scale=$dpi/96} }
 function Save-Shot([string]$name){ $b=[System.Windows.Forms.SystemInformation]::VirtualScreen; $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($bmp); $g.CopyFromScreen($b.Left,$b.Top,0,0,$bmp.Size); $p=Join-Path $C10.Out ($name+'.png'); $bmp.Save($p,[System.Drawing.Imaging.ImageFormat]::Png); $g.Dispose(); $bmp.Dispose(); $p }
 function Click-At([int]$x,[int]$y){ [W]::SetCursorPos($x,$y)|Out-Null; Start-Sleep -Milliseconds 80; [W]::mouse_event(2,0,0,0,[UIntPtr]::Zero); [W]::mouse_event(4,0,0,0,[UIntPtr]::Zero); Start-Sleep -Milliseconds 500 }
 # 위젯 창 기준 CSS 좌표(창 왼쪽 위 기준)를 클릭
