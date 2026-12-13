@@ -252,3 +252,5 @@ button.sch-chip{cursor:pointer}button.sch-chip:hover{background:#dce7f5}
 .sch-items .sch-chip{min-height:0;padding:3px 8px;font-size:12.5px;border:0}
 .am-table .dash-switch .seg,.week-tabs{max-width:100%;overflow-x:auto;flex-wrap:nowrap}.am-table .seg button,.week-tabs button,.am-period .seg button{white-space:nowrap}
 .sch-tag,.visit-dot{font-size:12px}
+.mix-basis{font-size:13px;color:#4b5d74;margin:0 0 10px}
+.am-table tr.total td{background:#f4f7fb;font-weight:700;border-top:2px solid #d5dfeb}
