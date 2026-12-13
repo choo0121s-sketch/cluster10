@@ -24,3 +24,16 @@ ns=await list();const p=ns.find(x=>x.id===n.id);assert.equal(p.status,'active');
 [s,b]=await post('/api/am/notices/inbox',a,{items:[items[0]]});assert.deepEqual(b.added,[],'게시된 글도 다시 안 들어감');
 const audit=h.sql.prepare("SELECT count(*) c FROM cluster_audit WHERE action='notice-inbox'").get().c;assert.ok(audit>=3);
 console.log('test-inbox ok');
+// --- 매장 화면 자동 정리: 완료 3일 뒤 / 공유 7일 뒤 숨김, AM 목록엔 유지 ---
+{const S='MCL034';const pr=(await (await h.post('/api/am/widget/pair',{cookie:a,data:{code:S}})).json()).pair;const reg=await h.post('/api/notices/register',{cookie:hub,data:{code:pr}});const ck=hub+'; '+(reg.headers.get('set-cookie')||'').split(';')[0];
+ const mk=async d=>(await (await h.post('/api/am/notices',{cookie:a,data:{targets:[S],publish:true,...d}})).json()).id;
+ const ack=await mk({type:'ack',title:'완료 정리 시험'}),sh=await mk({type:'share',title:'공유 정리 시험'});
+ const ids=async()=>(await (await h.call('/api/notices?code='+S,{cookie:ck})).json()).notices.map(n=>n.id);
+ let r=await h.post('/api/notices/mark',{cookie:ck,data:{id:ack,done:true}});assert.equal(r.status,200,'mark '+r.status);
+ assert.ok((await ids()).includes(ack),'완료 직후엔 보임');assert.ok((await ids()).includes(sh));
+ const old=new Date(Date.now()-4*864e5).toISOString();for(const row of h.sql.prepare('SELECT notice_id,code,data FROM cluster_notice_marks WHERE notice_id=?').all(ack)){const x=JSON.parse(row.data);x.at=old;h.sql.prepare('UPDATE cluster_notice_marks SET data=? WHERE notice_id=? AND code=?').run(JSON.stringify(x),row.notice_id,row.code);}
+ assert.ok(!(await ids()).includes(ack),'완료 3일 지나면 매장 화면에서 숨김');
+ const d=JSON.parse(h.sql.prepare('SELECT data FROM cluster_notices WHERE id=?').get(sh).data);assert.ok(d.publishedAt,'게시 시각 저장');d.publishedAt=new Date(Date.now()-6*864e5).toISOString();h.sql.prepare('UPDATE cluster_notices SET data=? WHERE id=?').run(JSON.stringify(d),sh);assert.ok((await ids()).includes(sh),'공유 6일은 보임');
+ d.publishedAt=new Date(Date.now()-8*864e5).toISOString();h.sql.prepare('UPDATE cluster_notices SET data=? WHERE id=?').run(JSON.stringify(d),sh);assert.ok(!(await ids()).includes(sh),'공유 7일 지나면 숨김');
+ const amIds=(await (await h.call('/api/am/notices',{cookie:a})).json()).notices.map(n=>n.id);assert.ok(amIds.includes(ack)&&amIds.includes(sh),'AM 목록엔 그대로');
+ console.log('auto-hide ok');}
