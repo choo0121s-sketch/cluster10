@@ -72,8 +72,9 @@ function amTasks(){const t=D.today(),we=D.plus(D.monday(t),6),s=A.state||{},out=
  for(const r of s.weeks||[]){const due=r.due||r.date||'';if(openTask(r)&&due&&due<=we)out.push({kind:'weeks',id:r.id,title:titleOf('weeks',r),code:r.code,due,src:'AM 업무',urgent:r.priority==='긴급'});}
  for(const r of s.visits||[])if(r.fbStatus!=='완료'&&r.due&&r.due<=we)out.push({kind:'visits',id:r.id,title:'입점 FB · '+(String(r.feedback||'').split('\n')[0].slice(0,40)||storeName(r.code)),code:r.code,due:r.due,src:'입점이력',urgent:false});
  if(EV.loaded.has('event'))for(const c of evChecks())if(c.due<=we)out.push({kind:'events',act:'ev-open',id:c.e.id,title:'행사 '+c.lab+' · '+c.what+' ('+c.e.title+')',code:c.e.code,due:c.due,src:'행사 관리',urgent:false});
+ for(const x of salesAlerts())out.push(x);
  return out.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.urgent-a.urgent);}
-function taskRow(x){const t=D.today(),tone=x.due&&x.due<t?'late':x.due&&x.due<=D.plus(t,1)?'soon':x.urgent?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="'+(x.act||'detail')+'" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(x.title)+'</span><span class="task-sub">'+esc(storeName(x.code))+' · '+x.src+(x.urgent?' · 긴급':'')+'</span></button><span class="task-due">'+(x.due?dLabel(x.due):'기한 없음')+'</span></li>';}
+function taskRow(x){const t=D.today(),tone=x.due&&x.due<t?'late':x.due&&x.due<=D.plus(t,1)?'soon':x.urgent?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="'+(x.act||'detail')+'" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(x.title)+'</span><span class="task-sub">'+esc(x.where||storeName(x.code))+' · '+x.src+(x.urgent?' · 긴급':'')+'</span></button><span class="task-due">'+(x.due?dLabel(x.due):'기한 없음')+'</span></li>';}
 function taskBoard(){wantEv();const t=D.today(),list=amTasks(),groups=[['기한 지남',list.filter(x=>x.due&&x.due<t)],['오늘',list.filter(x=>x.due===t)],['이번 주',list.filter(x=>x.due>t)],['긴급 · 기한 없음',list.filter(x=>!x.due)]].filter(g=>g[1].length);const limit=A.taskAll?999:8;let shown=0;
  const body=groups.length?groups.map(([g,rows])=>{const take=rows.slice(0,Math.max(0,limit-shown));shown+=take.length;return take.length?'<h4 class="task-group">'+g+' <span>'+rows.length+'</span></h4><ul class="tasks">'+take.map(taskRow).join('')+'</ul>':'';}).join('')+(list.length>8?'<button type="button" class="link-btn" data-act="task-all">'+(A.taskAll?'접기':'전체 '+list.length+'건 보기')+'</button>':''):empty('이번 주까지 처리할 업무가 없습니다.');
  return '<section class="panel am-tasks"><div class="panel-head"><h2>금일 · 금주 업무</h2><div class="buttons">'+button('업무 추가','new',{kind:'weeks'},'mini')+'</div></div>'+body+'</section>';}
@@ -84,13 +85,7 @@ function shareBoard(){const all=activeStores(),t=D.today(),list=(A.notices?.noti
  return '<section class="panel am-share"><div class="panel-head"><h2>매장 공유 업무 이행</h2><div class="buttons">'+button('공유 등록','notice-new',{},'mini')+'</div></div>'+meta+(rows.length?'<ul class="tasks">'+rows.slice(0,6).map(row).join('')+'</ul>':empty('확인·완료가 필요한 공유 업무가 없습니다.'))+'</section>';}
 
 // ---- 영업 실적 현황 ----
-function amMetrics(g,r,inc){const label=r.month?(r.running?'누계':'월'):'기간',ach=inc.filter(x=>D.finite(x.p.achievement)),yoy=inc.filter(x=>D.finite(x.p.yoy));
- const m1=metric(label+' 매출',money(g.actual),gapText(g.gap,'목표 대비 ')||'목표 미등록 매장 포함',true),
-  m2=metric(label+' 목표비','<span class="'+tone(g.achievement)+'">'+pct(g.achievement)+'</span>','목표 달성 '+ach.filter(x=>x.p.achievement>=1).length+'/'+ach.length+'개점'),
-  m3=metric(label+' 전년비','<span class="'+tone(g.yoy)+'">'+pct(g.yoy)+'</span>','전년 신장 '+yoy.filter(x=>x.p.yoy>1).length+'/'+yoy.length+'개점 · 전년 동요일');
- let m4;if(r.running)m4=metric('예상착지',money(g.forecast),'예상 목표비 '+pct(g.forecastAchievement)+' · 예상 전년비 '+pct(g.forecastYoyWeekday));
- else{const days=inc.length?Math.max(...inc.map(x=>x.p.dayCount-x.p.closedDays)):0;m4=metric('일평균 매출',D.finite(g.actual)&&days?money(g.actual/days):'—','영업일 '+days+'일 기준 · 객단가 '+(D.finite(g.atv)?won(g.atv)+'원':'—'));}
- return '<div class="metric-grid am-metrics">'+m1+m2+m3+m4+'</div>';}
+function amMetrics(g,r,inc){return coreMetrics(g,r,inc);}
 const amTabs=[['sales','매출 현황'],['kpi','KPI 현황'],['mix','성별 구성비'],['ops','운영 현황']];
 function lastVisit(code){const v=(A.state?.visits||[]).filter(v=>v.code===code&&v.date).sort((a,b)=>b.date.localeCompare(a.date));return {last:v[0],prev:v.find((x,i)=>i>0&&D.finite(x.score))};}
 function amTable(stats,r){const d=dashState(),tab=amTabs.some(([k])=>k===d.metric)?d.metric:'sales',marks=visitMarks(),vis=stats.some(x=>D.finite(x.p.visitors)),kids=stats.some(x=>D.finite(x.p.kids));
@@ -98,8 +93,8 @@ function amTable(stats,r){const d=dashState(),tab=amTabs.some(([k])=>k===d.metri
  const nameCell=x=>'<button type="button" class="store-link" data-act="dash-store" data-code="'+x.s.code+'">'+esc(x.s.name)+'</button>'+issueMark(x.s.code,r)+(marks.has(x.s.code)?'<span class="visit-dot" title="'+marks.get(x.s.code)+' 방문 예정">'+marks.get(x.s.code)+' 방문</span>':'')+(tab==='ops'?'':statPill(x,r))+'<span class="sub">'+esc(x.s.region+' · '+channelText(x.s))+'</span>';
  let rows;
  if(unit==='store')rows=stats.map(x=>{const lv=lastVisit(x.s.code),last=lv.last?.date||privateStore(x.s.code).round||'',gap=last?Math.floor((Date.parse(D.today())-Date.parse(last))/864e5):null,tasks=(A.state?.actions||[]).filter(t=>t.code===x.s.code&&openTask(t));
-  const ar=INV.list?latestArea(x.s.code):null;return {name:nameCell(x),v:{...x.p,perArea:ar?.salesArea>0&&D.finite(x.p.actual)?x.p.actual/ar.salesArea:null,yoyGap:D.finite(x.p.actual)&&D.finite(x.p.prior)?x.p.actual-x.p.prior:null,forecastAchievement:x.mm?.forecastAchievement,required:x.mm?.requiredStatus==='ok'?x.mm.required:null,last,gapDays:gap,score:lv.last?.score,scoreDelta:D.finite(lv.last?.score)&&D.finite(lv.prev?.score)?lv.last.score-lv.prev.score:null,openTasks:tasks.length,lateTasks:tasks.filter(late).length,focus:privateStore(x.s.code).focus||''},ok:tab==='ops'||x.ok,cls:(marks.has(x.s.code)?'visit ':'')+(tab==='ops'||x.ok?'':'dim')};});
- else{const keys=unit==='channel'?[...D.channels,'']:['부산','울산'],of=x=>unit==='channel'?(channelOf(x.s)||''):x.s.region;rows=keys.map(k=>{const list=stats.filter(x=>of(x)===k);if(!list.length)return null;const a=groupAgg(list);return {name:'<b>'+esc(k||'미분류')+'</b><span class="sub">'+(a.n?a.n+'/'+a.N+'개점 반영':'집계 전')+'</span>',v:{...a,yoyGap:D.finite(a.actual)&&D.finite(a.prior)?a.actual-a.prior:null},ok:a.n>0,cls:a.n?'':'dim'};}).filter(Boolean);}
+  const ar=INV.list?latestArea(x.s.code):null;return {name:nameCell(x),v:{...x.p,perArea:ar?.salesArea>0&&D.finite(x.p.actual)?x.p.actual/ar.salesArea:null,yoyGap:x.p.yoyGap,forecastAchievement:x.mm?.forecastAchievement,required:x.mm?.requiredStatus==='ok'?x.mm.required:null,last,gapDays:gap,score:lv.last?.score,scoreDelta:D.finite(lv.last?.score)&&D.finite(lv.prev?.score)?lv.last.score-lv.prev.score:null,openTasks:tasks.length,lateTasks:tasks.filter(late).length,focus:privateStore(x.s.code).focus||''},ok:tab==='ops'||x.ok,cls:(marks.has(x.s.code)?'visit ':'')+(tab==='ops'||x.ok?'':'dim')};});
+ else{const keys=unit==='channel'?[...D.channels,'']:['부산','울산'],of=x=>unit==='channel'?(channelOf(x.s)||''):x.s.region;rows=keys.map(k=>{const list=stats.filter(x=>of(x)===k);if(!list.length)return null;const a=groupAgg(list);return {name:'<b>'+esc(k||'미분류')+'</b><span class="sub">'+(a.n?a.n+'/'+a.N+'개점 반영':'집계 전')+'</span>',v:{...a,yoyGap:a.yoyGap},ok:a.n>0,cls:a.n?'':'dim'};}).filter(Boolean);}
  const won2=v=>D.finite(v)?won(v):'—',signed=v=>D.finite(v)?'<span class="'+(v<0?'bad':'good')+'">'+(v<0?'−':'+')+won(Math.abs(v))+'</span>':'—',tp=v=>'<span class="'+tone(v)+'">'+pct(v)+'</span>';
  let cols;
  if(tab==='kpi')cols=[['name','매장'],['transactions','구매건수',v=>n(v)],['units','판매수량',v=>n(v)],['atv','객단가',won2],['upt','객수량',v=>n(v,2)],['asp','평균단가',won2],...(vis?[['visitors','입점객',v=>n(v)],['conversion','구매율',pct]]:[]),...(kids?[['kidsShare','키즈 구성비',pct]]:[]),...(unit==='store'&&wantInventory()&&INV.list?.length?[['perArea','평당 매출',won2]]:[])];
@@ -158,9 +153,9 @@ function amDashboard(){const d=dashState(),list=hubList(),t=D.today();let r=dash
  else if(!want(r.from.slice(0,7),r.to.slice(0,7)))out+='<p class="basis-line">조회 기간 <b>'+rangeText(r)+'</b></p><div class="panel">'+loadingBox()+'</div>';
  else{if(!r.month){let first='';for(const s of list)for(const row of cachedRows(s.code,r.from,r.to))if((D.finite(D.actual(row))||D.finite(row.target))&&(!first||row.date<first))first=row.date;if(first>r.from&&first<=r.to)r={...r,from:first,clipped:true};}
   const stats=list.map(s=>storeStat(s,r)),g=groupAgg(stats),inc=stats.filter(x=>x.ok),noData=stats.every(x=>!x.p.days.some(dd=>D.finite(D.actual(dd))));
-  out+='<p class="basis-line">'+(r.span?'<b>'+esc(r.label)+'</b> · ':'')+'조회 기간 <b>'+rangeText(r)+'</b>'+(r.month?' · 기준일 '+md(r.basis):'')+(r.partial?' · 진행 중(전일까지)':'')+(r.clipped?' · <span class="warn">실적 자료가 '+md(r.from)+'부터 있어 그 이전은 제외</span>':'')+' · 반영 <b>'+inc.length+'/'+g.N+'개점</b>'+(g.N-inc.length?' · 미입력 '+(g.N-inc.length)+'개점은 합계 제외':'')+'</p>';
+  out+='<p class="basis-line">'+(r.span?'<b>'+esc(r.label)+'</b> · ':'')+'조회 기간 <b>'+rangeText(r)+'</b>'+(r.month?' · 기준일 '+md(r.basis):'')+(r.partial?' · 진행 중(전일까지)':'')+(r.clipped?' · <span class="warn">실적 자료가 '+md(r.from)+'부터 있어 그 이전은 제외</span>':'')+' · 목표 달성 <b>'+inc.filter(x=>D.finite(x.p.achievement)&&x.p.achievement>=1).length+'/'+inc.filter(x=>D.finite(x.p.achievement)).length+'개점</b> · 전년 신장 <b>'+inc.filter(x=>D.finite(x.p.yoy)&&x.p.yoy>1).length+'/'+inc.filter(x=>D.finite(x.p.yoy)).length+'개점</b></p>'+reflectLine(stats,g);
   if(noData)out+='<div class="panel">'+empty('이 기간에는 등록된 실적이 없습니다. 실적은 2026년 12월부터 쌓입니다.')+'</div>'+issueStrip(r);
-  else{if(inc.length<g.N)out+='<details class="partial"><summary><b>미입력 '+(g.N-inc.length)+'개점</b> · 합계는 입력을 마친 매장만 반영</summary><ul>'+stats.filter(x=>!x.ok&&!x.p.allClosed).map(x=>'<li>'+esc(x.s.name)+' — '+(x.p.days.some(dd=>D.finite(D.actual(dd)))?'미입력 '+x.p.missing+'일 ('+x.p.missingDates.slice(0,5).map(dd=>(+dd.slice(5,7))+'/'+(+dd.slice(8))).join(', ')+(x.p.missing>5?' …':'')+')':'기간 내 입력 없음')+'</li>').join('')+'</ul></details>';
+  else{
    out+=amMetrics(g,r,inc)+issueStrip(r)+amTable(stats,r);}}
  out+='<div class="zone-gap"></div>'+improveBoard();
  return out;}
@@ -395,3 +390,43 @@ async function wgAction(act,d){
 async function wgSubmit(form){if(form.id==='wg-sync-form'){const slots=String(new FormData(form).get('slots')||'').split(/[,\s]+/).filter(Boolean).map(x=>x.padStart(5,'0'));await api('/api/am/widget/settings',{slots});WG.data=null;render();notify('위젯 갱신 시각을 저장했습니다. 각 위젯은 다음 갱신 때 반영합니다.');return true;}
  if(form.id==='proxy-form'){const f=new FormData(form);await api('/api/am/widget/proxy',{id:f.get('id'),code:f.get('code'),done:true,reason:[f.get('how'),f.get('memo')].filter(Boolean).join(' · ')});await loadNotices();closeModal();render();notify('AM 대리 완료로 기록했습니다.');return true;}
  return false;}
+
+// ===== 실적·월 자료 점검 (최종 개선안 1·4): 실적 미입력 · 전월 미마감 · 익월(당월) 목표 등록 · 마감 후 수정 =====
+// 저장하지 않고 실적 원본에서 매번 계산한다. 0건이면 아무것도 나오지 않는다.
+const SEEN_KEY='c10-late-edit-seen';
+function lateSeen(){try{return new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||'[]'));}catch{return new Set();}}
+const mdw=d=>(+d.slice(5,7))+'/'+(+d.slice(8))+'('+D.weekday(d)+')';
+const datesList=(ds,max=8)=>ds.slice(0,max).map(mdw).join(', ')+(ds.length>max?' 외 '+(ds.length-max)+'일':'');
+// 한 매장·한 달의 월 자료 상태: none(미등록) | target(목표 빈 날) | ok. 전년 자료가 전혀 없으면 비교 불가(신규 등)로 따로 둔다.
+function monthDataState(code,month){const meta=cachedMeta(code,month);if(!meta||!Object.keys(meta).length)return {st:'none'};
+ const by=new Map(cachedRows(code,month+'-01',monthEnd(month)).map(r=>[r.date,r])),days=D.dates(month).map(d=>({date:d,...by.get(d)}));
+ const hol=r=>r.closedHint===true||r.closed===true,noT=days.filter(r=>!D.finite(r.target)&&!hol(r)).map(r=>r.date),noP=days.filter(r=>!D.finite(r.prior)&&!hol(r)).map(r=>r.date);
+ const anyPrior=days.some(r=>D.finite(r.prior)&&r.prior>0);
+ return {st:noT.length?'target':'ok',noT,noP:anyPrior?noP:[],priorNone:!anyPrior,holidays:days.filter(hol).length};}
+function salesAlerts(){const t=D.today(),cur=t.slice(0,7),prev=prevMonthOf(cur),next=nextMonthOf(cur),end=monthEnd(cur),left=Math.round((Date.parse(end)-Date.parse(t))/864e5),y=D.plus(t,-1),first=t.slice(8)==='01';
+ if(!want(prev,next))return [];
+ const stores=activeStores(),out=[],has=(m)=>stores.some(s=>cachedRows(s.code,m+'-01',monthEnd(m)).some(r=>D.finite(D.actual(r))));
+ // 1) 이번 달 실적 미입력(1일~전일). 1일에는 이번 달 대상이 없다.
+ if(!first){const miss=stores.map(s=>({s,p:D.period(cachedRows(s.code,cur+'-01',y),cur+'-01',y,t)})).filter(x=>x.p.missing>0);
+  if(miss.length)out.push({kind:'sales',act:'sales-alert',id:'missing',title:'실적 미입력 '+miss.length+'개점',where:miss.slice(0,3).map(x=>x.s.name).join(', ')+(miss.length>3?' 외':''),src:'실적',due:miss.map(x=>x.p.missingDates[0]).sort()[0],urgent:false,
+   rows:miss.map(x=>({name:x.s.name,text:'미입력 '+x.p.missing+'일 · '+datesList(x.p.missingDates)}))});}
+ // 2) 전월 미마감. 1일에는 전월 마지막 날을 아직 입력 전으로 본다(익월 첫 입력은 정상).
+ if(has(prev)){const cut=first?D.plus(monthEnd(prev),-1):monthEnd(prev);
+  const gaps=stores.map(s=>({s,p:D.period(cachedRows(s.code,prev+'-01',cut),prev+'-01',cut,t)})).filter(x=>x.p.missing>0);
+  if(gaps.length)out.push({kind:'sales',act:'sales-alert',id:'close',title:'전월('+(+prev.slice(5))+'월) 미마감 '+gaps.length+'개점',where:gaps.slice(0,3).map(x=>x.s.name).join(', ')+(gaps.length>3?' 외':''),src:'월 마감',due:monthEnd(prev),urgent:true,
+   rows:gaps.map(x=>({name:x.s.name,text:'누락 '+x.p.missing+'일 · '+datesList(x.p.missingDates)}))});}
+ // 3) 목표 등록: 당월 미등록은 항상, 익월은 월말 D-7부터. D-3부터 강조, D-1 최종 확인. 전 매장 정상이면 숨김.
+ const regAlert=(m,id,lab,due,urgent)=>{const st=stores.map(s=>({s,d:monthDataState(s.code,m)})),bad=st.filter(x=>x.d.st!=='ok');
+  if(!bad.length)return;const none=bad.filter(x=>x.d.st==='none').length;
+  out.push({kind:'sales',act:'sales-alert',id,title:lab+' 목표 '+(none?'미등록 '+none+'개점':'')+(none&&bad.length>none?' · ':'')+(bad.length>none?'목표 빈 날 '+(bad.length-none)+'개점':''),where:bad.slice(0,3).map(x=>x.s.name).join(', ')+(bad.length>3?' 외':''),src:'월초 관리',due,urgent,
+   rows:st.map(x=>({name:x.s.name,tone:x.d.st==='ok'?'good':'bad',text:x.d.st==='none'?'FPOS 판매리포트 미등록':x.d.st==='target'?'목표 빈 날 '+x.d.noT.length+'일 · '+datesList(x.d.noT):'정상 등록'+(x.d.holidays?' · 정기휴무 '+x.d.holidays+'일':'')+(x.d.priorNone?' · 전년 비교 불가(전년 자료 없음)':x.d.noP.length?' · 전년 빈 날 '+x.d.noP.length+'일':'')}))});};
+ regAlert(cur,'reg-cur',(+cur.slice(5))+'월',cur+'-01',true);
+ if(left<=7)regAlert(next,'reg-next','익월('+(+next.slice(5))+'월)',end,left<=3);
+ // 4) 마감 후 실적 수정(지난 달 날짜). AM이 확인하면 이 기기에서 숨긴다.
+ const seen=lateSeen(),edits=[];for(const s of stores)for(const r of cachedRows(s.code,prev+'-01',monthEnd(prev)))if(r.lateEdit&&!seen.has(s.code+'|'+r.date+'|'+r.lateEdit.at))edits.push({s,r});
+ if(edits.length)out.push({kind:'sales',act:'sales-alert',id:'late',title:'마감 후 실적 수정 '+edits.length+'건',where:[...new Set(edits.map(x=>x.s.name))].slice(0,3).join(', '),src:'월 마감',due:'',urgent:false,
+  rows:edits.map(x=>({name:x.s.name,key:x.s.code+'|'+x.r.date+'|'+x.r.lateEdit.at,text:mdw(x.r.date)+' 매출 '+(D.finite(x.r.lateEdit.prev?.manualActual)?won(x.r.lateEdit.prev.manualActual)+'원 → ':'')+won(D.actual(x.r))+'원 · '+String(x.r.lateEdit.at||'').slice(5,16).replace('T',' ')+' 수정'+(x.r.lateEdit.by==='am'?' (AM)':'')}))});
+ return out;}
+function salesAlertModal(id){const a=salesAlerts().find(x=>x.id===id);if(!a){notify('확인할 내용이 없습니다.');render();return;}
+ const body='<ul class="alert-list">'+a.rows.map(r=>'<li class="'+(r.tone||'')+'"><b>'+esc(r.name)+'</b><span>'+esc(r.text)+'</span></li>').join('')+'</ul>'+(id==='late'?'<p class="meta">점장 수정은 허용됩니다. 이전 값은 수정 이력에 남아 있습니다.</p>':id.startsWith('reg')?'<p class="meta">정기휴무(원본 목표·전년 빈칸)는 정상으로 봅니다. FPOS 판매리포트는 SALES HUB 내 매장 아래 「월 목표 등록」에서 올립니다.</p>':'<p class="meta">정기휴무는 미입력에 포함하지 않습니다.</p>');
+ modal(a.title,body,(id==='late'?button('모두 확인함','sales-seen',{id})+' ':'')+button('닫기','close'));}

@@ -18,12 +18,21 @@ globalThis.ClusterDomain = (() => {
  const actual=r=>finite(r.manualActual)?r.manualActual:finite(r.fposActual)?r.fposActual:null;
  const sum=(rows,key)=>rows.reduce((a,r)=>a+(finite(r[key])?r[key]:0),0);
  const complete=(rows,key)=>rows.length>0&&rows.every(r=>finite(r[key]));
+ // 비교 가능 자료 쌍: 분자·분모가 모두 있는 날만 모은다 [분자 합, 분모 합, 일수]. 매장·기간 합산은 이 쌍을 더해 다시 나눈다(비율 단순 평균 금지).
+ function pairsOf(r){const P={},add=(key,num,den)=>{let a=0,b=0,n=0;for(const x of r){const nv=num(x),dv=den(x);if(finite(nv)&&finite(dv)){a+=nv;b+=dv;n++;}}P[key]=[a,b,n];};
+  add('target',x=>x.actual,x=>x.target);add('prior',x=>x.actual,x=>x.prior);add('conversion',x=>x.transactions,x=>x.visitors);add('upt',x=>x.units,x=>x.transactions);add('atv',x=>x.actual,x=>x.transactions);add('asp',x=>x.actual,x=>x.units);add('kidsShare',x=>x.kids,x=>x.actual);return P;}
+ const pairRatio=p=>p&&p[2]?ratio(p[0],p[1]):null,pairGap=p=>p&&p[2]?p[0]-p[1]:null;
  function metrics(rows){
   const r=rows.filter(x=>finite(actual(x))).map(x=>({...x,actual:actual(x)}));
-  const total=sum(r,'actual');
+  const total=sum(r,'actual'),P=pairsOf(r);
   const get=k=>complete(r,k)?sum(r,k):null;
-  const target=get('target'),prior=get('prior'),units=get('units'),transactions=get('transactions'),visitors=get('visitors'),kids=get('kids');
-  return {actual:r.length?total:null,target,prior,units,transactions,visitors,kids,achievement:ratio(total,target),yoy:ratio(total,prior),conversion:ratio(transactions,visitors),upt:ratio(units,transactions),atv:ratio(total,transactions),asp:ratio(total,units),kidsShare:ratio(kids,total),entered:r.length};
+  const units=get('units'),transactions=get('transactions'),visitors=get('visitors'),kids=get('kids');
+  // 목표·전년: 실적과 짝이 맞는 날만. 차액도 같은 대상으로 계산해 목표비와 어긋나지 않게 한다.
+  const target=P.target[2]?P.target[1]:null,prior=P.prior[2]?P.prior[1]:null;
+  return {actual:r.length?total:null,target,prior,targetActual:P.target[2]?P.target[0]:null,priorActual:P.prior[2]?P.prior[0]:null,units,transactions,visitors,kids,
+   achievement:pairRatio(P.target),yoy:pairRatio(P.prior),gap:pairGap(P.target),yoyGap:pairGap(P.prior),
+   conversion:pairRatio(P.conversion),upt:pairRatio(P.upt),atv:pairRatio(P.atv),asp:pairRatio(P.asp),kidsShare:pairRatio(P.kidsShare),
+   entered:r.length,targetDays:P.target[2],priorDays:P.prior[2],targetExcluded:r.length-P.target[2],priorExcluded:r.length-P.prior[2],pairs:P};
  }
  // 정기휴무: 실적이 없고, AM/점장이 휴무로 지정했거나(closed:true), 지정 해제(closed:false)가 아니면서 판매리포트 원본에서 목표·전년 실적이 모두 빈칸(closedHint)이거나 목표·전년 모두 0원인 날. 목표 0원만으로는 휴무로 보지 않는다.
  function isClosed(r){return !!r&&!finite(actual(r))&&(r.closed===true||(r.closed!==false&&(r.closedHint===true||(r.target===0&&r.prior===0))));}
@@ -31,7 +40,7 @@ globalThis.ClusterDomain = (() => {
  // 기간 집계: 기준일(asOf) 이후 날짜는 넣지 않는다. 입력일만 합산하고, 정기휴무는 누락으로 세지 않는다.
  function period(rows,from,to,asOf=today()){const end=to<asOf?to:asOf,by=new Map(rows.map(r=>[r.date,r])),days=from<=end?between(from,end).map(date=>({date,...by.get(date)})):[];
   const entered=days.filter(r=>finite(actual(r))),closedN=days.filter(isClosed).length,missing=days.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date),k=metrics(entered);
-  return {...k,from,to:end,days,dayCount:days.length,closedDays:closedN,openDays:days.length-closedN,missing:missing.length,missingDates:missing,complete:!missing.length&&entered.length>0,allClosed:days.length>0&&closedN===days.length,gap:finite(k.actual)&&finite(k.target)?k.actual-k.target:null};}
+  return {...k,from,to:end,days,dayCount:days.length,closedDays:closedN,openDays:days.length-closedN,missing:missing.length,missingDates:missing,complete:!missing.length&&entered.length>0,allClosed:days.length>0&&closedN===days.length,gap:k.gap};}
  // 금일(다음 영업일) 권장 매출 = 대상일 본사 일 목표 × (월 목표 − 대상일 전날까지 실적) ÷ 대상일~월말 일별 목표 합계
  function recommend(rows,now=today()){const month=now.slice(0,7),all=dates(month).map(date=>({date,...rows.find(r=>r.date===date)}));const todayRow=all.find(r=>r.date===now);let target=now;if(todayRow&&(finite(actual(todayRow))||isClosed(todayRow)))target=plus(now,1);
   while(target.slice(0,7)===month&&isClosed(all.find(r=>r.date===target)))target=plus(target,1);const next=target!==now;
@@ -56,7 +65,7 @@ globalThis.ClusterDomain = (() => {
  // 지난 달 마감 결과. 미입력일(휴무 제외)은 월말까지 모두 센다.
  function monthClose(rows,month,meta={}){const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r])),all=dates(month).map(date=>({date,...byDate.get(date)}));
   const m=monthly(rows,month,dates(month).at(-1),meta),k=metrics(all),gaps=all.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date);
-  return {...k,month,targetTotal:m.targetTotal,achievementFinal:ratio(k.actual,m.targetTotal),targetGap:finite(k.actual)&&finite(m.targetTotal)?k.actual-m.targetTotal:null,yoyGap:finite(k.actual)&&finite(k.prior)?k.actual-k.prior:null,gaps,closedDays:all.filter(isClosed).length,latest:m.latest};}
+  return {...k,month,targetTotal:m.targetTotal,achievementFinal:ratio(k.actual,m.targetTotal),targetGap:finite(k.actual)&&finite(m.targetTotal)?k.actual-m.targetTotal:null,yoyGap:k.yoyGap,gaps,closedDays:all.filter(isClosed).length,latest:m.latest};}
  function monthly(rows,month,asOf=today(),meta={}){
   const byDate=new Map(rows.filter(r=>r.date?.startsWith(month)).map(r=>[r.date,r]));
   const all=dates(month).map(date=>({date,...byDate.get(date)}));
@@ -75,7 +84,7 @@ globalThis.ClusterDomain = (() => {
   const rest=latest?all.filter(r=>r.date>latest):[],restOpen=rest.filter(r=>!closed(r)).length;
   const remainingTarget=target!==null&&latest?sum(rest,'target'):null;
   const need=requiredRatio({target,actual:stats.actual,latest,missing,remainingTarget,restDays:restOpen});
-  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),priorTotal:complete(all,'prior')?sum(all,'prior'):null,forecastYoyWeekday:complete(all,'prior')?ratio(fc,sum(all,'prior')):null,cumGap:finite(stats.actual)&&finite(stats.target)?stats.actual-stats.target:null,forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,latest?restOpen:all.filter(r=>!closed(r)).length),restOpenDays:latest?restOpen:all.filter(r=>!closed(r)).length,openDays:all.filter(r=>!closed(r)).length,remainingTarget,required:need.value,requiredStatus:need.status,missing,missingDates:elapsed.filter(r=>!finite(actual(r))&&!closed(r)).map(r=>r.date),closedDays:elapsed.filter(closed).length,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>({date:r.date,value:pace(observed.filter(d=>d.date<=r.date))}))};
+  return {...stats,month,targetTotal:target,priorMonth:finite(meta.priorMonth)?meta.priorMonth:null,priorBasis:meta.priorBasis||'전년 동요일',forecast:fc,forecastAchievement:ratio(fc,target),forecastYoy:ratio(fc,meta.priorMonth),priorTotal:complete(all,'prior')?sum(all,'prior'):null,forecastYoyWeekday:complete(all,'prior')?ratio(fc,sum(all,'prior')):null,cumGap:stats.gap,forecastGap:finite(fc)&&finite(target)?fc-target:null,remaining,requiredDaily:ratio(remaining,latest?restOpen:all.filter(r=>!closed(r)).length),restOpenDays:latest?restOpen:all.filter(r=>!closed(r)).length,openDays:all.filter(r=>!closed(r)).length,remainingTarget,required:need.value,requiredStatus:need.status,missing,missingDates:elapsed.filter(r=>!finite(actual(r))&&!closed(r)).map(r=>r.date),closedDays:elapsed.filter(closed).length,latest,remainderDays,early:elapsed.length>0&&elapsed.length<7,days:all,forecastHistory:observed.map(r=>({date:r.date,value:pace(observed.filter(d=>d.date<=r.date))}))};
  }
  // 잔여기간 필요 목표비 = 월 목표까지 남은 매출 ÷ 남은 기간 FPOS 일별 목표 합계. 계산 기준일 = 마지막 연속 입력일(latest).
  function requiredRatio({target,actual,latest,missing,remainingTarget,restDays}){
@@ -97,9 +106,18 @@ globalThis.ClusterDomain = (() => {
    return {...w,from,to,partial:from!==w.monday||to!==w.sunday,last,gaps,done:!!last&&w.days.every(r=>finite(actual(r))||isClosed(r)),closedDays,started:!!last,fullTarget,...k};});
  }
  function aggregate(items){
-  const sums={};for(const k of ['actual','target','prior','units','transactions','visitors','kids','targetTotal','forecast','remaining','priorMonth']){const subset=items.filter(s=>finite(s[k]));sums[k]=subset.length?sum(subset,k):null;sums[k+'Count']=subset.length;}
+  const sums={};for(const k of ['actual','units','transactions','visitors','kids','targetTotal','forecast','remaining','priorMonth']){const subset=items.filter(s=>finite(s[k]));sums[k]=subset.length?sum(subset,k):null;sums[k+'Count']=subset.length;}
   const weighted=(num,den)=>{const pair=items.filter(s=>finite(s[num])&&finite(s[den]));return ratio(sum(pair,num),sum(pair,den));};
-  return {...sums,achievement:weighted('actual','target'),yoy:weighted('actual','prior'),conversion:weighted('transactions','visitors'),upt:weighted('units','transactions'),atv:weighted('actual','transactions'),asp:weighted('actual','units'),kidsShare:weighted('kids','actual'),forecastAchievement:weighted('forecast','targetTotal'),forecastYoy:weighted('forecast','priorMonth'),count:items.length};
+  // 매장별 비교 가능 쌍을 더한다. 쌍이 없는 옛 형식 항목은 매장 단위 짝으로 대신한다.
+  const P={};for(const key of ['target','prior','conversion','upt','atv','asp','kidsShare']){let a=0,b=0,n=0,stores=0;for(const it of items){let p=it.pairs?.[key];
+    if(!p){const map={target:['actual','target'],prior:['actual','prior'],conversion:['transactions','visitors'],upt:['units','transactions'],atv:['actual','transactions'],asp:['actual','units'],kidsShare:['kids','actual']}[key];p=finite(it[map[0]])&&finite(it[map[1]])?[it[map[0]],it[map[1]],1]:[0,0,0];}
+    if(p[2]){a+=p[0];b+=p[1];n+=p[2];stores++;}}P[key]=[a,b,n,stores];}
+  const withActual=items.filter(s=>finite(s.actual)).length;
+  return {...sums,target:P.target[3]?P.target[1]:null,prior:P.prior[3]?P.prior[1]:null,targetActual:P.target[3]?P.target[0]:null,priorActual:P.prior[3]?P.prior[0]:null,targetCount:P.target[3],priorCount:P.prior[3],
+   achievement:pairRatio(P.target),yoy:pairRatio(P.prior),gap:pairGap(P.target),yoyGap:pairGap(P.prior),
+   conversion:pairRatio(P.conversion),upt:pairRatio(P.upt),atv:pairRatio(P.atv),asp:pairRatio(P.asp),kidsShare:pairRatio(P.kidsShare),
+   targetExcludedStores:withActual-P.target[3],priorExcludedStores:withActual-P.prior[3],targetExcludedDays:items.reduce((a,x)=>a+(x.pairs?.target?.[2]?x.targetExcluded||0:0),0),priorExcludedDays:items.reduce((a,x)=>a+(x.pairs?.prior?.[2]?x.priorExcluded||0:0),0),
+   forecastAchievement:weighted('forecast','targetTotal'),forecastYoy:weighted('forecast','priorMonth'),forecastGap:(fp=>fp.length?sum(fp,'forecast')-sum(fp,'targetTotal'):null)(items.filter(s=>finite(s.forecast)&&finite(s.targetTotal))),count:items.length,pairs:P};
  }
  function seed(){return {stores:roster.map(s=>({...s,id:s.code,_v:'1'})),sales:[],weeklySales:[],actions:[],cases:[],weeks:[],links:[],events:[],routines:[],visits:[],people:[],notes:[],comments:[],photos:{},periods:{},requests:{},through:today(),routineStart:today(),defaultMonth:'2027-01',today:today(),mode:'shared',schemaVersion:2};}
  function migrateLegacy(input){
