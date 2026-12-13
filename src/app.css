@@ -400,3 +400,15 @@ tr.muted-row td{color:#8a97a8;text-decoration:line-through}
 .del-ask{margin-right:auto;font-size:14px;color:#a43345;font-weight:650;align-self:center}
 .modal-foot{flex-wrap:wrap}.modal-foot button{white-space:nowrap}@media (max-width:600px){.del-ask{flex-basis:100%}}
 .modal-body>.plan-res:first-child{border-top:0;margin-top:0;padding-top:0}
+/* 공지 변경 구분 · 위젯 연결 */
+.nb-change{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px}
+.nb-change legend{font-weight:700;font-size:14px;padding:0 4px}
+.nb-change:has(input[value=minor]:checked) .nb-recheck{display:none}
+.nb-recheck{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.nb-recheck .meta{margin:0 0 6px}
+.nb-recheck label input:not([type]){width:100%}
+.wg-code{font-size:40px;font-weight:800;letter-spacing:.14em;text-align:center;color:var(--navy);margin:6px 0 12px;font-variant-numeric:tabular-nums}
+.wg-dev{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
+.wg-dev+.wg-dev{border-top:1px solid var(--line)}
+.sub.bad{color:var(--red)}
+.nb-check input{flex:none}

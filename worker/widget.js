@@ -5,7 +5,7 @@
 const ClusterWidget=(()=>{
  const API=ClusterAPI,PAIR_MS=10*60*1000,TOKEN_RE=/^[A-Za-z0-9_-]{43}$/,PAIR_RE=/^\d{6}$/;
  // 갱신 일정 임시 기준(1개점 시범 후 확정). 영업시간 안에서만 '예정 갱신 누락'을 판단한다.
- const SYNC={open:'09:30',close:'22:30',every:30,grace:10};
+ const SYNC={open:'09:30',close:'22:30',every:15,grace:10};
  const ORIGINS=['http://tauri.localhost','https://tauri.localhost','tauri://localhost'];
  const fail=(message,status=400,code)=>{const e=Error(message);e.status=status;if(code)e.code=code;throw e;};
  function cors(req,env){const o=req.headers.get('Origin');const dev=String(env.WIDGET_DEV_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);return o&&(ORIGINS.includes(o)||dev.includes(o))?{'Access-Control-Allow-Origin':o,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'GET, POST','Access-Control-Max-Age':'600','Vary':'Origin'}:{};}

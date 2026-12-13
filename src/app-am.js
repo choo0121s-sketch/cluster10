@@ -184,7 +184,7 @@ function schedPanel(){const mon=A.schedWeek||D.monday(D.today()),days=D.between(
 function schedEditorDays(){const mon=A.schedWeek||D.monday(D.today());const base=A.schedPreview&&A.schedPreview[0]?.date===mon?A.schedPreview:D.between(mon,D.plus(mon,6)).map(d=>({date:d,raw:SCH.days.get(d)?.raw||'',...(SCH.days.get(d)||{entries:[],time:''})}));return base.map((day,i)=>{const el=document.querySelector('.sched-text[data-i="'+i+'"]');if(!el)return day;const p=parseSchedCell(el.value);return {date:day.date,raw:day.raw||el.value,...p};});}
 
 // ---- 동작 (app-main.js 의 action 보다 먼저 확인) ----
-async function amAction(el){const act=el.dataset.act,d=el.dataset;
+async function amAction(el){const act=el.dataset.act,d=el.dataset;if((act.startsWith('wg-')||act.startsWith('notice-cancel'))&&await wgAction(act,d))return true;
  if(act.startsWith('ev-')||act.startsWith('vn-')||act.startsWith('talk-')){if(await evAction(act,d))return true;}
  if(act==='rec-del'){const foot=$('#modal .modal-foot');if(foot)foot.innerHTML='<span class="del-ask">이 기록을 삭제할까요? 되돌릴 수 없어요.</span>'+button('취소','close')+button('삭제하기','rec-del-ok',{kind:d.kind,id:d.id},'danger');return true;}
  if(act==='rec-del-ok'){const kind=d.kind,id=d.id;if(!A.state?.[kind])return true;const r=A.state[kind].find(x=>x.id===id);if(!r)return true;await mutate(st=>{st[kind]=st[kind].filter(x=>x.id!==id);st.events.push({id,kind,at:new Date().toISOString(),event:{from:r.status||'',to:'',action:'삭제'}});},(schema[kind]?.title||'기록')+' 삭제');if(kind==='visits'){try{await api('/api/am/items',{kind:'visitItems',remove:[id]});VI.map.delete(id);}catch{}}closeModal();render();notify('기록을 삭제했습니다.');return true;}
@@ -368,4 +368,20 @@ async function evAction(act,d){
  if(act==='vn-save'){await venueSave();return true;}
  if(act==='talk-save'){await talkSave(d.id);return true;}
  if(act==='talk-del'){await api('/api/am/items',{kind:'talk',remove:[d.id]});EV.talk.delete(d.id);venueDetail(d.venue);return true;}
+ return false;}
+
+
+// ---- 매장 알림 위젯(PC) 연결: 등록코드 발급 · 연결 해제 ----
+const WG={data:null,busy:false};
+function wgLoad(){if(WG.busy)return;WG.busy=true;api('/api/am/widget').then(b=>{WG.data=b;}).catch(e=>{WG.data={error:e.message,devices:[],pending:[]};}).finally(()=>{WG.busy=false;render();});}
+function widgetPanel(){if(!WG.data)wgLoad();const dev=WG.data?.devices||[],pend=WG.data?.pending||[];
+ const rows=activeStores().map(s=>{const ds=dev.filter(d=>d.code===s.code&&!d.revoked_at),p=pend.find(x=>x.code===s.code);
+  return {cells:[esc(s.name)+'<span class="sub">'+s.code+'</span>',ds.length?ds.map(d=>'<div class="wg-dev"><span>'+esc(d.label||'매장 PC')+'<span class="sub">마지막 접속 '+esc(stamp(d.last_seen||d.created_at))+'</span></span>'+button('연결 해제','wg-revoke',{id:d.id,name:s.name},'mini')+'</div>').join(''):'<span class="muted">연결된 PC 없음</span>',p?'<span class="warn">코드 발급됨 · '+esc(stamp(p.expiresAt))+'까지</span>':'',button(ds.length?'PC 추가 등록코드':'등록코드 발급','wg-pair',{code:s.code},'mini'+(ds.length?'':' primary'))]};});
+ return panel('매장 알림 위젯 (PC 연결)',notice('매장 PC에 설치한 알림 위젯은 등록한 한 매장의 공지만 보고 완료할 수 있습니다. 등록코드는 6자리, 10분 동안 한 번만 쓸 수 있고 다시 발급하면 이전 코드는 무효가 됩니다. 매장을 바꾸려면 연결을 해제하고 새 코드로 다시 등록합니다.')+(WG.data?.error?notice(WG.data.error,'warning'):'')+(WG.data?table(['매장','연결된 PC','등록코드',''],rows,['','','','act']):empty('불러오는 중입니다.')));}
+async function wgAction(act,d){
+ if(act==='wg-pair'){const r=await api('/api/am/widget/pair',{code:d.code});WG.data=null;modal(storeName(d.code)+' 위젯 등록코드','<p class="wg-code" aria-label="등록코드 '+r.pair.split('').join(' ')+'">'+r.pair.slice(0,3)+' '+r.pair.slice(3)+'</p><p class="desc">매장 PC의 위젯에 이 6자리를 입력하면 <b>'+esc(storeName(d.code))+'</b>에 연결됩니다. <b>'+esc(stamp(r.expiresAt))+'</b>까지 한 번만 쓸 수 있습니다.</p><p class="meta">다시 발급하면 이 코드는 바로 무효가 됩니다. 탑톡·카톡 등으로 보낼 때는 해당 매장에만 보내 주세요.</p>',button('닫기','close','','primary'));render();return true;}
+ if(act==='wg-revoke'){modal('위젯 연결 해제','<p class="desc"><b>'+esc(d.name)+'</b> PC의 위젯 연결을 해제할까요? 해제 즉시 그 PC에서는 공지를 볼 수도, 완료할 수도 없습니다. 다시 쓰려면 새 등록코드로 등록해야 합니다.</p>',button('취소','close')+button('연결 해제','wg-revoke-ok',{id:d.id},'danger'));return true;}
+ if(act==='wg-revoke-ok'){await api('/api/am/widget/revoke',{id:d.id});WG.data=null;closeModal();render();notify('연결을 해제했습니다. 그 PC는 다음 요청부터 차단됩니다.');return true;}
+ if(act==='notice-cancel'){const foot=$('#modal .modal-foot');if(foot)foot.innerHTML='<label class="del-ask">취소 사유 <input id="cancel-reason" maxlength="200" placeholder="예: 본사 지침 철회"></label>'+button('돌아가기','close')+button('공지 취소하기','notice-cancel-ok',{id:d.id},'danger');return true;}
+ if(act==='notice-cancel-ok'){const n=A.notices.notices.find(x=>x.id===d.id);await api('/api/am/notices',{...n,cancel:true,reason:$('#cancel-reason')?.value||''});await loadNotices();closeModal();render();notify('공지를 취소했습니다. 매장 목록과 완료율 집계에서 빠집니다.');return true;}
  return false;}

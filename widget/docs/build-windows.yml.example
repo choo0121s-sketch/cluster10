@@ -1,0 +1,28 @@
+# 2단계 이후 사용 예정 (지금은 .github/workflows 에 넣지 않음 → 자동 실행 0회)
+# 무료 범위 유지: 수동 실행(workflow_dispatch)만, 30분 시간 제한, 동시 실행 1개.
+# 비공개 저장소 무료 2,000분/월 중 Windows는 2배로 계산 → 1회 약 10~15분 = 20~30분 차감 (월 20회 이하 권장)
+# GitHub 결제 설정에서 Actions 지출 한도(Spending limit)를 $0으로 유지 → 한도를 넘으면 유료 과금 대신 실행이 멈춤
+name: widget-windows-build
+on:
+  workflow_dispatch:
+concurrency: { group: widget-build, cancel-in-progress: true }
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: widget/src-tauri } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: widget/src-tauri }
+      - run: cargo install tauri-cli --version "^2" --locked
+      - run: cargo tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: widget/src-tauri/target/release/bundle/nsis/*
+          retention-days: 7

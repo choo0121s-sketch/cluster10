@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-set-mode"
+description = "위젯 창 크기·위치(접힘/펼침) 변경만 허용"
+commands.allow = ["set_mode"]
