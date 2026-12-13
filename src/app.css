@@ -419,3 +419,5 @@ tr.muted-row td{color:#8a97a8;text-decoration:line-through}
 .cell-btn{min-height:32px!important;padding:2px 8px!important;font-size:13px;border:1px dashed #e3b6bd;background:#fff;color:var(--red);border-radius:6px;cursor:pointer}
 .ok.proxy{color:#6a4b00;font-weight:700}
 .reg-panel{max-width:560px}.reg-form{display:flex;gap:10px;align-items:flex-end;margin:12px 0}.reg-form label{flex:1}.reg-form input{font-size:22px;letter-spacing:.25em;text-align:center;font-weight:700}
+.inbox-src a{color:var(--navy,#1f3b5c);text-decoration:underline}
+.inbox .task-title{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.inbox .inbox-src{white-space:normal}
