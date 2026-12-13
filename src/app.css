@@ -481,3 +481,13 @@ details.reflect li{margin:2px 0}
 .mini-file{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer;font-size:14px;background:#fff}
 .mini-file input{position:absolute;opacity:0;width:1px;height:1px}
 .check.ev-monthonly{align-self:end;min-height:44px;display:flex;align-items:center;gap:8px}
+/* 매장별 입력 권한 (최종 개선안 2) */
+.guard-note{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:10px 12px;border:1px solid var(--line,#d9dee8);border-left:3px solid #b8892b;border-radius:8px;background:#fffaf0;font-size:13px;line-height:1.5;color:#3d3420}
+.guard-note.strict{border-left-color:#b42318;background:#fff4f2;color:#5b1a12}
+.guard-note>span{flex:1 1 260px}
+.guard-modes{display:grid;gap:8px;margin:12px 0 6px}
+.guard-opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line,#d9dee8);border-radius:8px;cursor:pointer;min-height:44px}
+.guard-opt.on{border-color:#1f2f4f;background:#f4f6fa}
+.guard-opt input{margin-top:3px;width:18px;height:18px;flex:none}
+.guard-opt .sub{display:block;font-weight:400;font-size:12.5px;color:#56607a;margin-top:2px}
+.guard-modes button{justify-self:start}

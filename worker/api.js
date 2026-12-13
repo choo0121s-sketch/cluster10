@@ -11,7 +11,23 @@ const ClusterAPI=(()=>{
  function am(user){if(user.role!=='am')err('AM 전용 기능입니다.',403);}
  async function stores(db){return (await all(db,'SELECT code,data,version FROM cluster_stores')).map(r=>({...JSON.parse(r.data),code:r.code,version:r.version}));}
  async function ensure(db){const t=now();await db.batch(D.roster.map(s=>q(db,'INSERT INTO cluster_stores(code,data) VALUES(?,?) ON CONFLICT(code) DO NOTHING',s.code,JSON.stringify(s))));await q(db,'INSERT INTO cluster_state(id,revision,data,updated_at) VALUES(?,?,?,?) ON CONFLICT(id) DO NOTHING','am',1,JSON.stringify(D.seed()),t).run();}
- async function storeAllowed(db,user,code,write=false){const row=await q(db,'SELECT data FROM cluster_stores WHERE code=?',code).first();if(!row||code==='MBM016'||!JSON.parse(row.data).active)err('운영 대상 매장코드가 아닙니다.',403);if(write&&!['am','hub'].includes(user.role))err('다른 매장의 데이터를 수정할 수 없습니다.',403);return JSON.parse(row.data);}
+ async function storeAllowed(db,user,code,write=false){const row=await q(db,'SELECT data FROM cluster_stores WHERE code=?',code).first();if(!row||code==='MBM016'||!JSON.parse(row.data).active)err('운영 대상 매장코드가 아닙니다.',403);if(write&&!['am','hub'].includes(user.role))err('다른 매장의 데이터를 수정할 수 없습니다.',403);if(write&&user.guard)await writeGuard(db,user,code);return JSON.parse(row.data);}
+ // 매장별 입력 권한(최종 개선안 2, 2026-12-13 사용자 결정: 6자리 매장 등록 재사용, '기록만'부터).
+ // SALES HUB 공통 로그인으로 실적·FPOS·휴무·메모를 저장할 때, 이 브라우저가 공지용 6자리 코드로 등록한 매장과 같은지 확인한다.
+ // off: 확인 안 함 / log: 저장은 그대로, 등록 안 된 기기·다른 매장 저장만 기록(AM 알림) / enforce: 등록 매장만 저장 허용.
+ const GUARD_PATHS=new Set(['/api/daily','/api/daily/closed','/api/import/preview','/api/import/commit','/api/actions','/api/will']),GUARD_MODES=['off','log','enforce'];
+ async function guardMode(db){const c=await cacheGet(db,'settings');return GUARD_MODES.includes(c?.data?.writeGuard)?c.data.writeGuard:'log';}
+ async function webStoreDevice(req,db){for(const item of(req.headers.get('Cookie')||'').split(';')){const i=item.indexOf('='),k=item.slice(0,i).trim(),v=item.slice(i+1).trim();if(k==='__Host-c10_store'&&/^[A-Za-z0-9_-]{43}$/.test(v)){const r=await q(db,'SELECT id,code,kind,label,revoked_at FROM cluster_widget_devices WHERE token_hash=?',await digest('widget:'+v)).first();return r&&r.kind==='web'?r:null;}}return null;}
+ async function writeGuard(db,user,code){const g=user.guard;if(g.checked===code)return;const mode=await guardMode(db);if(mode==='off')return;const dev=await webStoreDevice(g.req,db),live=dev&&!dev.revoked_at?dev:null;if(live&&live.code===code){g.checked=code;return;}
+  const reason=!dev?'unregistered':dev.revoked_at?'revoked':'other-store',blocked=mode==='enforce';
+  // 의지 매출 계획 저장은 화면을 열면 자동으로 일어나므로 '기록만'에서는 남기지 않는다(차단 모드에서는 저장 안 함).
+  if(g.path==='/api/will'){if(blocked)err('등록된 매장 PC에서만 저장됩니다.',403);g.checked=code;return;}
+  // 같은 날·같은 매장·같은 기능·같은 기기는 한 번만 남긴다(자동 저장이 많아도 기록이 쌓이지 않게).
+  const day=D.today(),id='wguard|'+day+'|'+code+'|'+g.path+'|'+(dev?.id||'none')+(blocked?'|b':'');
+  await q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(id) DO NOTHING',id,user.userId,'hub-unverified-write',code+'|'+day,JSON.stringify({reason,blocked,path:g.path,device:dev?.id||null,deviceStore:dev?.code||null,deviceLabel:dev?.label||''}),now()).run();
+  if(blocked)err(reason==='other-store'?'이 기기는 다른 매장으로 등록되어 있어 이 매장 실적을 저장할 수 없습니다. 매장을 다시 확인하거나 AM에게 문의해 주세요.':reason==='revoked'?'AM이 이 기기의 매장 연결을 해제했습니다. AM에게 받은 새 6자리 코드로 다시 등록해 주세요.':'이 기기는 매장 등록 전이라 저장할 수 없습니다. AM에게 받은 6자리 코드로 먼저 등록해 주세요.',403);
+  g.checked=code;}
+ async function guardLog(db,days=14){const from=new Date(Date.now()-days*864e5).toISOString();const rows=await all(db,"SELECT subject,after_data,created_at FROM cluster_audit WHERE action='hub-unverified-write' AND created_at>=? ORDER BY created_at DESC LIMIT 300",from);return rows.map(r=>{const[code,date]=r.subject.split('|');return {code,date,at:r.created_at,...JSON.parse(r.after_data||'{}')};});}
  async function audit(db,user,action,subject,before,after){await q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,?,?,?)',uid(),user.userId,action,subject,before===undefined?null:JSON.stringify(before),after===undefined?null:JSON.stringify(after),now()).run();}
  async function snapshot(db,bucket,kind,data,revision=null,text=null){if(!bucket)err('백업 저장소를 연결할 수 없습니다.',503);const id=uid(),key='snapshots/'+id+'.json',created=now();await bucket.put(key,text??JSON.stringify(data),{httpMetadata:{contentType:'application/json'}});await q(db,'INSERT INTO cluster_snapshots(id,kind,object_key,created_at,revision) VALUES(?,?,?,?,?)',id,kind,key,created,revision).run();if(kind==='am-state')await pruneSnapshots(db,bucket);return id;}
  // AM 기록 자동 백업 정리: 최근 30개 + 최근 30일은 하루(한국시간) 마지막 1개씩 보관, 나머지는 저장할 때마다 최대 20개씩 삭제(KV 무료 1GB 보호)
@@ -167,6 +183,7 @@ async function daily(db,user,input){await storeAllowed(db,user,input.code,true);
   try{await db.batch(writes);}catch(e){if(/CHECK|UNIQUE|constraint/i.test(e.message))err('동시 변경 또는 복구 기록 오류로 반영하지 않았습니다. 새 백업을 확인해 주세요.',409);throw e;}return {ok:true,snapshotId};}
  async function handle(req,env,user){const url=new URL(req.url),path=url.pathname,db=env.DB?.withSession?.('first-primary')??env.DB,bucket=env.BUCKET,post=req.method==='POST';if(!path.startsWith('/api/'))return null;
   if(path.startsWith('/api/am/'))am(user);
+  if(post&&user.role==='hub'&&GUARD_PATHS.has(path))user={...user,guard:{req,path}};
   if(path==='/api/stores'&&!post)return json({stores:(await stores(db)).map(s=>only(user.role==='am'?['code','name','region','active','kids','area','type','manager','version','kidsArea','channel','channelConfirmed']:['code','name','region','active','kids','type','channel','channelConfirmed'],s))});
   if(path==='/api/notices'&&!post){const code=url.searchParams.get('code');await storeAllowed(db,user,code);return json(await noticeList(db,code));}
   if(path==='/api/actions'&&!post)return json(await actionList(db,user,url.searchParams.get('code'),url.searchParams.get('from'),url.searchParams.get('to')));
@@ -179,7 +196,9 @@ async function daily(db,user,input){await storeAllowed(db,user,input.code,true);
   if(path==='/api/am/notices'&&!post)return json(await noticeList(db,null));
   if(path==='/api/am/notices/inbox'&&post)return json(await noticeInbox(db,user,await body(req,65536)));
   if(path==='/api/am/notices'&&post)return json(await noticeSave(db,user,await body(req,16384)));
-  if(path==='/api/settings'&&!post){const c=await cacheGet(db,'settings');return json({weekStart:1,...(c?.data||{})});}
+  if(path==='/api/settings'&&!post){const c=await cacheGet(db,'settings');return json({weekStart:1,writeGuard:'log',...(c?.data||{})});}
+  if(path==='/api/am/write-guard'&&!post)return json({mode:await guardMode(db),log:await guardLog(db)});
+  if(path==='/api/am/write-guard'&&post){const b=await body(req,1024);if(!GUARD_MODES.includes(b.mode))err('입력 권한 확인 방식을 선택해 주세요.');const c=await cacheGet(db,'settings');const next={...(c?.data||{}),writeGuard:b.mode};await cachePut(db,'settings',next);await audit(db,user,'settings','writeGuard',{writeGuard:c?.data?.writeGuard||'log'},{writeGuard:b.mode});return json({ok:true,mode:b.mode});}
   if(path==='/api/am/settings'&&post){const b=await body(req,2048);if(!Number.isInteger(b.weekStart)||b.weekStart<0||b.weekStart>6)err('주차 시작 요일을 확인해 주세요.');const c=await cacheGet(db,'settings');const next={...(c?.data||{}),weekStart:b.weekStart};await cachePut(db,'settings',next);await audit(db,user,'settings','weekStart',c?.data||null,next);return json({ok:true,...next});}
   if(path==='/api/weather/now'&&!post)return json(await weatherNow(db,url.searchParams.get('region')));
   if(path==='/api/weather/history'&&!post)return json(await weatherHistory(db,url.searchParams.get('region'),url.searchParams.get('month')));

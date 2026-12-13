@@ -100,7 +100,7 @@ function myStoreView(){const mine=myStore();if(!mine||A.picking)return storePick
  let body='';if(A.tab==='input'){const m=monthStats(code),date=isMine?(A.inputDate||yesterday()):'',
    // 조회 월과 입력 날짜를 섞지 않는다: 그 달 날짜만 입력란을 보이고, 이번 달 화면은 1일의 전월 말일 입력(전일)도 허용한다. 미래 달은 입력란 없음.
    showEntry=isMine&&mode!=='future'&&!!date&&(date.slice(0,7)===A.month||(mode==='current'&&date===yesterday())),
-   entry=showEntry?'<div class="mystore-entry">'+entryCard(code,date,liveRow(code,date))+'</div>':'';
+   entry=showEntry?'<div class="mystore-entry">'+entryGuardNote(code)+entryCard(code,date,liveRow(code,date))+'</div>':'';
   const status=mode==='current'?summaryCard(code,m)+recentDays(code,m,date,isMine)+weekMini(code):mode==='past'?recentDays(code,m,date,isMine)+weekMini(code):weekMini(code);
   body=willHero(code,m)+(mode==='future'&&isMine?monthTargetPanel(code):'')+'<div class="mystore'+(entry?'':' solo')+'">'+entry+'<div class="mystore-status">'+status+'</div></div>'+(isMine&&mode!=='future'?monthTargetPanel(code):'');}
  else if(A.tab==='daily')body=dailyWeeklyView(code,isMine);else body=trendView(code);
@@ -125,3 +125,10 @@ function quickEntryBar(code){const y=yesterday(),t=D.today(),ym0=y.slice(0,7);if
  else main='<span class="qe-state bad">'+lab+' 실적 미입력</span>'+button('전일 실적 입력','set-date',{date:y},'primary mini');
  const pastTxt=past.length?'<span class="qe-past"><span class="qe-state warn">과거 미입력 '+past.length+'일</span> '+button(md(past[0])+' 입력','set-date',{date:past[0]},'mini')+'</span>':'';
  return '<div class="quick-entry" role="status">'+main+pastTxt+'</div>';}
+
+// 매장별 입력 권한(최종 개선안 2): 이 브라우저의 매장 등록 상태 안내. 'off'면 표시 안 함, '기록만'은 부드러운 안내, '등록 매장만'은 저장 불가 안내.
+function entryGuardNote(code){const mode=A.settings?.writeGuard||'log';if(mode==='off'||!A.notices)return '';const reg=A.notices.store?.code||'',strict=mode==='enforce';
+ if(reg===code)return '';
+ const go=button('이 PC 매장 등록','route',{page:'notices'},'mini'+(strict?' primary':''));
+ if(reg)return '<p class="guard-note'+(strict?' strict':'')+'"><span>이 PC는 <b>'+esc(storeName(reg))+'</b>으로 등록되어 있습니다. '+(strict?'다른 매장 실적은 저장할 수 없습니다.':'다른 매장 실적을 저장하면 AM 화면에 기록이 남습니다.')+'</span></p>';
+ return '<p class="guard-note'+(strict?' strict':'')+'"><span>'+(A.notices.revoked?'이 PC의 매장 연결이 해제되었습니다. ':'이 PC는 아직 매장 등록 전입니다. ')+(strict?'등록된 매장 PC에서만 실적을 저장할 수 있습니다. AM에게 받은 6자리 코드로 등록해 주세요.':'지금은 그대로 저장됩니다. 공지보드와 같은 6자리 코드로 한 번만 등록해 두세요.')+'</span>'+go+'</p>';}
