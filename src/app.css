@@ -317,3 +317,5 @@ tr.muted-row td{color:#8a97a8;text-decoration:line-through}
 #ev-form .check,#vn-form .check{flex-direction:row;align-items:flex-start;gap:10px;font-size:14px}
 #ev-form .check input{margin-top:3px;flex:none}
 .metric-grid .metric .value.long.xlong{font-size:min(24px,10.5cqi)}
+.del-ask{margin-right:auto;font-size:14px;color:#a43345;font-weight:650;align-self:center}
+.modal-foot{flex-wrap:wrap}.modal-foot button{white-space:nowrap}@media (max-width:600px){.del-ask{flex-basis:100%}}

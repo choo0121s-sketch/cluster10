@@ -138,6 +138,7 @@ globalThis.ClusterImport=(()=>{
   else if(all.includes('TOPTENKIDS복합점매출한판'))out=readKids(X,bytes,heads,o);
   else if(all.includes('수불에리어'))out=readInventory(X,bytes,heads,o);
   else if(heads.some(s=>weekFromName(s.name)))out=readKpi(X,bytes,heads,o);
+  else if(all.includes('입점')||heads.some(s=>norm(s.name).includes('입점')))out=readVisit(X,bytes,o);
   else fail('지원 양식이 아닙니다. FPOS 판매리포트 또는 본사 주간자료 5종인지 확인해 주세요. 성인 주간수치는 제외됩니다.');
   out.schema=1;out.originalBytes=bytes.byteLength;return out;
  }

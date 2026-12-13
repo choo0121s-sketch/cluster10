@@ -186,6 +186,8 @@ function schedEditorDays(){const mon=A.schedWeek||D.monday(D.today());const base
 // ---- 동작 (app-main.js 의 action 보다 먼저 확인) ----
 async function amAction(el){const act=el.dataset.act,d=el.dataset;
  if(act.startsWith('ev-')||act.startsWith('vn-')||act.startsWith('talk-')){if(await evAction(act,d))return true;}
+ if(act==='rec-del'){const foot=$('#modal .modal-foot');if(foot)foot.innerHTML='<span class="del-ask">이 기록을 삭제할까요? 되돌릴 수 없어요.</span>'+button('취소','close')+button('삭제하기','rec-del-ok',{kind:d.kind,id:d.id},'danger');return true;}
+ if(act==='rec-del-ok'){const kind=d.kind,id=d.id;if(!A.state?.[kind])return true;const r=A.state[kind].find(x=>x.id===id);if(!r)return true;await mutate(st=>{st[kind]=st[kind].filter(x=>x.id!==id);st.events.push({id,kind,at:new Date().toISOString(),event:{from:r.status||'',to:'',action:'삭제'}});},(schema[kind]?.title||'기록')+' 삭제');if(kind==='visits'){try{await api('/api/am/items',{kind:'visitItems',remove:[id]});VI.map.delete(id);}catch{}}closeModal();render();notify('기록을 삭제했습니다.');return true;}
  if(act==='issue-new'){closeModal();issueForm(null,{from:d.from||D.today(),to:d.to,code:d.code});return true;}
  if(act==='issue-edit'){const i=ISS.map.get(d.id);if(i){closeModal();issueForm(i);}return true;}
  if(act==='issue-save'){await issueSave();return true;}
