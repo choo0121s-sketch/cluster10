@@ -71,10 +71,10 @@ function amTasks(){const t=D.today(),we=D.plus(D.monday(t),6),s=A.state||{},out=
  for(const r of s.actions||[])if(openTask(r)&&((r.due&&r.due<=we)||r.priority==='긴급'))out.push({kind:'actions',id:r.id,title:titleOf('actions',r),code:r.code,due:r.due||'',src:'개선과제',urgent:r.priority==='긴급'});
  for(const r of s.weeks||[]){const due=r.due||r.date||'';if(openTask(r)&&due&&due<=we)out.push({kind:'weeks',id:r.id,title:titleOf('weeks',r),code:r.code,due,src:'AM 업무',urgent:r.priority==='긴급'});}
  for(const r of s.visits||[])if(r.fbStatus!=='완료'&&r.due&&r.due<=we)out.push({kind:'visits',id:r.id,title:'입점 FB · '+(String(r.feedback||'').split('\n')[0].slice(0,40)||storeName(r.code)),code:r.code,due:r.due,src:'입점이력',urgent:false});
- if(EV.loaded.has('event'))for(const c of evChecks())if(c.due<=we)out.push({kind:'events',act:'ev-open',id:c.e.id,title:'행사 '+c.lab+' · '+c.what+' ('+c.e.title+')',code:c.e.code,due:c.due,src:'행사 관리',urgent:false});
+ if(EV.loaded.has('event'))for(const c of evChecks())if(c.due<=we)out.push({kind:'events',act:c.kind==='talk'?'ev-venue':'ev-open',id:c.kind==='talk'?c.talk.venue:c.e.id,title:(c.kind==='talk'?'행사 차기 확인 · ':'행사 '+c.lab+' · ')+c.what+(c.kind==='event'?' ('+c.e.title+')':''),code:c.e.code,due:c.due,dueText:c.dueText,src:'행사 관리',urgent:c.n<=30});
  for(const x of salesAlerts())out.push(x);
  return out.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.urgent-a.urgent);}
-function taskRow(x){const t=D.today(),tone=x.due&&x.due<t?'late':x.due&&x.due<=D.plus(t,1)?'soon':x.urgent?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="'+(x.act||'detail')+'" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(x.title)+'</span><span class="task-sub">'+esc(x.where||storeName(x.code))+' · '+x.src+(x.urgent?' · 긴급':'')+'</span></button><span class="task-due">'+(x.due?dLabel(x.due):'기한 없음')+'</span></li>';}
+function taskRow(x){const t=D.today(),tone=x.due&&x.due<t?'late':x.due&&x.due<=D.plus(t,1)?'soon':x.urgent?'soon':'';return '<li class="task '+tone+'"><button type="button" class="task-main" data-act="'+(x.act||'detail')+'" data-kind="'+x.kind+'" data-id="'+esc(x.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(x.title)+'</span><span class="task-sub">'+esc(x.where||storeName(x.code))+' · '+x.src+(x.urgent?' · 긴급':'')+'</span></button><span class="task-due">'+(x.dueText||(x.due?dLabel(x.due):'기한 없음'))+'</span></li>';}
 function taskBoard(){wantEv();const t=D.today(),list=amTasks(),groups=[['기한 지남',list.filter(x=>x.due&&x.due<t)],['오늘',list.filter(x=>x.due===t)],['이번 주',list.filter(x=>x.due>t)],['긴급 · 기한 없음',list.filter(x=>!x.due)]].filter(g=>g[1].length);const limit=A.taskAll?999:8;let shown=0;
  const body=groups.length?groups.map(([g,rows])=>{const take=rows.slice(0,Math.max(0,limit-shown));shown+=take.length;return take.length?'<h4 class="task-group">'+g+' <span>'+rows.length+'</span></h4><ul class="tasks">'+take.map(taskRow).join('')+'</ul>':'';}).join('')+(list.length>8?'<button type="button" class="link-btn" data-act="task-all">'+(A.taskAll?'접기':'전체 '+list.length+'건 보기')+'</button>':''):empty('이번 주까지 처리할 업무가 없습니다.');
  return '<section class="panel am-tasks"><div class="panel-head"><h2>금일 · 금주 업무</h2><div class="buttons">'+button('업무 추가','new',{kind:'weeks'},'mini')+'</div></div>'+body+'</section>';}
@@ -202,7 +202,7 @@ async function amAction(el){const act=el.dataset.act,d=el.dataset;if((act.starts
  if(act==='sched-parse'){const text=$('#sched-paste')?.value||'';if(!text.trim()){notify('시트에서 복사한 내용을 먼저 붙여넣어 주세요.');return true;}const mon=A.schedWeek||D.monday(D.today());A.schedPreview=pasteToWeek(text,mon);render();return true;}
  if(act==='sched-save'){const days=schedEditorDays();await saveWeekSchedule(days);A.schedPreview=null;A.schedEdit=false;render();notify(md(days[0].date)+' 주 라운딩 일정을 저장했습니다.');return true;}
  return false;}
-function amChange(el){if(el.id==='ev-year'){A.evYear=+el.value;render();return true;}if(el.id==='visit-xlsx'){readVisitFile(el.files?.[0]);return true;}if(el.id==='span-kind'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),kind:el.value};render();return true;}if(el.id==='span-year'||el.id==='span-idx'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),[el.id==='span-year'?'year':'idx']:+el.value};return true;}if(el.id==='sched-week'){if(D.validDate(el.value)){A.schedWeek=D.monday(el.value);A.schedPreview=null;A.schedEdit=false;}render();return true;}return false;}
+function amChange(el){if(el.closest&&el.closest('#ev-form')){if(el.name==='monthOnly'){evMonthToggle();return true;}if(el.name==='venue'){const b=$('#ev-venue-brief');if(b)b.innerHTML=venueBrief(el.value,A.evForm?.id);const v=EV.venue.get(el.value),c=$('#ev-form [name=code]');if(v?.code&&c&&!c.value)c.value=v.code;return true;}if(el.id==='ev-photo'){evPhotoAdd(el.files).catch(e=>notify(e.message)).finally(()=>{el.value='';});return true;}}if(el.id==='ev-year'){A.evYear=+el.value;render();return true;}if(el.id==='visit-xlsx'){readVisitFile(el.files?.[0]);return true;}if(el.id==='span-kind'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),kind:el.value};render();return true;}if(el.id==='span-year'||el.id==='span-idx'){const ds=dashState();ds.span={...(ds.span||defaultSpan()),[el.id==='span-year'?'year':'idx']:+el.value};return true;}if(el.id==='sched-week'){if(D.validDate(el.value)){A.schedWeek=D.monday(el.value);A.schedPreview=null;A.schedEdit=false;}render();return true;}return false;}
 function amInput(el){if(el.classList?.contains('sched-text')){const i=+el.dataset.i,p=parseSchedCell(el.value),row=el.closest('td')?.querySelector('.sch-items');if(row)row.innerHTML=p.entries.length?p.entries.map(e=>chipHTML(e)).join('')+(p.time?'<span class="sch-time">'+esc(p.time)+'</span>':''):'<span class="sch-none">일정 없음</span>';return true;}return false;}
 
 // ===== 입점이력 엑셀: 항목별 O·X 읽기, 반복 미흡 분석, 개선과제 전환 =====
@@ -286,77 +286,200 @@ document.addEventListener('toggle',e=>{if(e.target.classList?.contains('iss-stri
 // event: {title,venue,code,status,amount,salesState(미확인|추정|확정),inStore,target,checks{},note}, from/to = 행사 기간
 // venue: {name,place,code,area,note} · talk: {venue,summary,next,nextDate}
 // 매출은 상태를 함께 보여 준다. inStore=true(이미 매장 실적에 포함)는 매장 실적에 다시 더하지 않는다.
+// ===== 행사 관리 v2 (최종 개선안 3·6): 행사 현황 · 행사 일정 · 행사 이력 · 행사장 특성 =====
+// 저장 위치는 그대로 am_items(kind event/venue/talk). 옛 기록(상태 '종료', 매출 상태 확정/추정)은 읽을 때 새 기준으로 바꿔 보인다.
 const EV={venue:new Map(),talk:new Map(),event:new Map(),loaded:new Set(),busy:new Set()};
-const EV_STATUS=['협의 중','확정','종료','취소'],EV_SALES=['미확인','추정','확정'];
-const EV_CHECKS=[[56,'8주 전','행사장·일정 확정'],[28,'4주 전','상품·물량 계획'],[14,'2주 전','인력·집기·홍보물 확정'],[7,'1주 전','최종 점검·설치 준비']];
-function wantEv(){let ready=true;for(const k of ['venue','talk','event']){if(EV.loaded.has(k))continue;ready=false;if(EV.busy.has(k))continue;EV.busy.add(k);api('/api/am/items?kind='+k).then(b=>{EV[k].clear();for(const it of b.items)EV[k].set(it.id,it);EV.loaded.add(k);}).catch(e=>{notify(e.message);EV.loaded.add(k);}).finally(()=>{EV.busy.delete(k);render();});}return ready;}
+const EV_STATUS=['미협의','협의 중','확정','진행 중','완료','취소','미확보'];
+const EV_SECURED=new Set(['확정','진행 중','완료']);
+const EV_BASIS=['행사 전용 POS 실측','몰 확인 금액','점장 별도 집계','품번 추정','미확인'];
+const EV_CHECKS=[[90,'D-90','전년 행사 이력·사전 확인'],[60,'D-60','협의 진행 여부 확인'],[30,'D-30','미확보 매장 집중 관리'],[14,'D-14','최종 진행 여부 확인']];
+const EV_FIX=['몰 제공','외부 업체 대여','혼합','기타'];
+function wantEv(){let ready=true;for(const k of ['venue','talk','event']){if(EV.loaded.has(k))continue;ready=false;if(EV.busy.has(k))continue;EV.busy.add(k);
+ api('/api/am/items?kind='+k).then(b=>{EV[k].clear();for(const it of b.items)EV[k].set(it.id,it);EV.loaded.add(k);}).catch(e=>{notify(e.message);EV.loaded.add(k);}).finally(()=>{EV.busy.delete(k);render();});}return ready;}
 const evDays=(f,t)=>Math.round((Date.parse(t)-Date.parse(f))/864e5)+1;
+const evWeekend=(f,t)=>D.between(f,t).filter(d=>['토','일'].includes(D.weekday(d))).length;
 const venueName=id=>EV.venue.get(id)?.name||'행사장 미지정';
-const evLive=e=>e.status!=='취소';
-function evShare(e,from,to){const f=e.from>from?e.from:from,t=(e.to||e.from)<to?(e.to||e.from):to;if(f>t)return 0;return evDays(f,t)/evDays(e.from,e.to||e.from);}
-function evSales(list,from,to){const o={확정:0,추정:0,미확인:0,inStore:0,extra:0,split:0,n:0};for(const e of list){if(!evLive(e))continue;const r=evShare(e,from,to);if(!r)continue;o.n++;if(r<1)o.split++;const st=e.salesState||'미확인';if(st==='미확인'||!D.finite(e.amount)){o.미확인++;continue;}const v=e.amount*r;o[st]+=v;if(e.inStore)o.inStore+=v;else o.extra+=v;}return o;}
-function evChecks(){const t=D.today(),out=[];for(const e of EV.event.values()){if(!evLive(e)||e.status==='종료'||e.from<t)continue;for(const [n,lab,what] of EV_CHECKS){const due=D.plus(e.from,-n);if(e.checks?.[n]||due>D.plus(t,7))continue;out.push({e,n,lab,what,due});}}return out.sort((a,b)=>a.due.localeCompare(b.due));}
-function evPriorOf(e){const y=+e.from.slice(0,4)-1;return [...EV.event.values()].filter(p=>p.id!==e.id&&evLive(p)&&p.venue&&p.venue===e.venue&&+p.from.slice(0,4)===y).sort((a,b)=>Math.abs(Date.parse(yearBack(e.from))-Date.parse(a.from))-Math.abs(Date.parse(yearBack(e.from))-Date.parse(b.from)))[0]||null;}
-function evResecure(year){const prior=[...EV.event.values()].filter(e=>evLive(e)&&e.venue&&+e.from.slice(0,4)===year-1),venues=[...new Set(prior.map(e=>e.venue))];const now=new Set([...EV.event.values()].filter(e=>evLive(e)&&e.venue&&+e.from.slice(0,4)===year).map(e=>e.venue));
- return {total:venues.length,got:venues.filter(v=>now.has(v)).length,missing:venues.filter(v=>!now.has(v)).map(v=>({v,last:prior.filter(e=>e.venue===v).sort((a,b)=>b.from.localeCompare(a.from))[0]})).sort((a,b)=>a.last.from.localeCompare(b.last.from))};}
-const evStatusPill=s=>pill(s||'협의 중',s==='확정'?'good':s==='취소'?'bad':s==='종료'?'':'warn');
-const evSalesText=e=>!D.finite(e.amount)||(e.salesState||'미확인')==='미확인'?'<span class="muted">미확인</span>':money(e.amount)+' <span class="pill '+(e.salesState==='확정'?'good':'warn')+'">'+esc(e.salesState)+'</span>';
-const evPeriod=e=>esc(e.from.slice(5).replace('-','/'))+(e.to&&e.to!==e.from?'~'+esc(e.to.slice(5).replace('-','/')):'')+' <small class="muted">'+evDays(e.from,e.to||e.from)+'일</small>';
+const evEnd=e=>e.to||e.from;
+// 상태: 옛 '종료'는 '완료'. 확정인데 기간 중이면 '진행 중', 끝났으면 '완료'로 본다(저장값은 그대로).
+function evStatus(e){let s=e.status==='종료'?'완료':(e.status||'협의 중');const t=D.today();if(!e.monthOnly&&(s==='확정'||s==='진행 중')){if(e.from<=t&&evEnd(e)>=t)s='진행 중';else if(evEnd(e)<t)s='완료';}return s;}
+const evLive=e=>!['취소','미확보'].includes(evStatus(e));
+const evSecured=e=>EV_SECURED.has(evStatus(e));
+// 매출 근거: 옛 '추정'은 품번 추정, 옛 '확정'은 근거 미기재 확정으로 표시한다. 미확인은 0원으로 더하지 않는다.
+function evBasis(e){if(e.salesBasis)return e.salesBasis;if(e.salesState==='추정')return '품번 추정';if(e.salesState==='확정')return '확정(근거 미기재)';return '미확인';}
+const evEstimate=e=>evBasis(e)==='품번 추정';
+const evKnown=e=>evBasis(e)!=='미확인'&&D.finite(e.amount);
+// 행사 매출 합계: 행사를 나누지 않는다. 시작일이 기간 안인 행사만 한 번 센다(월·연도 걸침 중복 방지).
+function evSales(list,from,to){const o={known:0,est:0,unknown:0,inStore:0,extra:0,n:0,cross:0};
+ for(const e of list){if(!evLive(e)||e.from<from||e.from>to)continue;o.n++;if(evEnd(e)>to)o.cross++;if(!evKnown(e)){if(evStatus(e)==='완료')o.unknown++;continue;}
+  if(evEstimate(e))o.est+=e.amount;else o.known+=e.amount;if(e.inStore)o.inStore+=e.amount;else o.extra+=e.amount;}return o;}
+function evPriorOf(e){if(e.priorRef&&e.priorRef!=='none')return EV.event.get(e.priorRef)||null;if(e.priorRef==='none')return null;
+ const y=+e.from.slice(0,4)-1;return [...EV.event.values()].filter(p=>p.id!==e.id&&evSecured(p)&&p.venue&&p.venue===e.venue&&+p.from.slice(0,4)===y).sort((a,b)=>Math.abs(Date.parse(yearBack(e.from))-Date.parse(a.from))-Math.abs(Date.parse(yearBack(e.from))-Date.parse(b.from)))[0]||null;}
+// 금년 행사 중 이 전년 행사에 대응하는 것: 직접 연결 우선, 연결이 비어 있으면 같은 행사장 ±60일.
+function evCounterpart(p,year){const cur=[...EV.event.values()].filter(e=>+e.from.slice(0,4)===year);
+ return cur.find(e=>e.priorRef===p.id)||cur.find(e=>!e.priorRef&&p.venue&&e.venue===p.venue&&Math.abs(Date.parse(e.from)-Date.parse(p.from)-365*864e5)<=60*864e5)||null;}
+// 재확보율 = 전년 실제 진행(완료) 행사 중 금년 대응 행사가 확정·진행 중·완료인 비율. 협의 중·취소·미확보·미협의는 제외.
+function evResecure(year){const prior=[...EV.event.values()].filter(e=>+e.from.slice(0,4)===year-1&&evStatus(e)==='완료');
+ const rows=prior.map(p=>({p,c:evCounterpart(p,year)})),got=rows.filter(r=>r.c&&evSecured(r.c));
+ const cur=[...EV.event.values()].filter(e=>+e.from.slice(0,4)===year&&evSecured(e)),linked=new Set(rows.filter(r=>r.c).map(r=>r.c.id));
+ return {total:prior.length,got:got.length,rate:prior.length?got.length/prior.length:null,rows,
+  newGot:cur.filter(e=>e.priorRef==='none').length,unknown:cur.filter(e=>!linked.has(e.id)&&e.priorRef!=='none').length,
+  missing:rows.filter(r=>!(r.c&&evSecured(r.c))).sort((a,b)=>a.p.from.localeCompare(b.p.from))};}
+// 사전 관리 알림: 미확보 행사(시작 기준)와, 금년 대응 행사가 없는 전년 행사(1년 뒤 같은 시기 기준). 확보되면 사라진다.
+function evChecks(){const t=D.today(),out=[],year=+t.slice(0,4);
+ const stage=(start)=>{const left=Math.round((Date.parse(start)-Date.parse(t))/864e5);if(left<0||left>90)return null;const c=[...EV_CHECKS].reverse().find(([n])=>left<=n);return c?{n:c[0],lab:c[1],what:c[2],left}:null;};
+ for(const e of EV.event.values()){if(evSecured(e)||['취소','완료'].includes(evStatus(e)))continue;const s=stage(e.from);if(!s||e.checks?.[s.n])continue;out.push({e,...s,due:D.plus(e.from,-s.n),dueText:'시작 D-'+s.left,kind:'event'});}
+ for(const y of [year-1,year])for(const p of EV.event.values()){if(+p.from.slice(0,4)!==y||evStatus(p)!=='완료')continue;const ann=(+p.from.slice(0,4)+1)+p.from.slice(4);const ann2=ann.endsWith('02-29')?ann.slice(0,8)+'28':ann;
+  if(evCounterpart(p,+ann2.slice(0,4)))continue;if(p.checks?.['ann'+ann2.slice(0,4)])continue;const s=stage(ann2);if(!s)continue;
+  out.push({e:p,...s,what:'전년 행사 재확보 확인 ('+md(p.from)+' '+p.title+')',due:D.plus(ann2,-s.n),dueText:'1년 뒤 D-'+s.left,kind:'prior',ann:ann2});}
+ // 후속 관리: 협의 기록의 차기 확인일
+ for(const k of EV.talk.values())if(k.nextDate&&!k.doneAt&&k.nextDate<=D.plus(t,7))out.push({e:k.event?EV.event.get(k.event)||{id:'',title:venueName(k.venue),code:EV.venue.get(k.venue)?.code}:{id:'',title:venueName(k.venue),code:EV.venue.get(k.venue)?.code},lab:'차기 확인',what:(k.next||String(k.summary||'').slice(0,30)),due:k.nextDate,kind:'talk',talk:k});
+ return out.sort((a,b)=>a.due.localeCompare(b.due));}
+const evStatusPill=e=>{const s=typeof e==='string'?e:evStatus(e);return pill(s,EV_SECURED.has(s)?'good':['취소','미확보'].includes(s)?'bad':s==='완료'?'':'warn');};
+const evSalesText=e=>!evKnown(e)?'<span class="muted">미확인</span>':money(e.amount)+' <span class="pill '+(evEstimate(e)?'warn':'good')+'">'+esc(evEstimate(e)?'추정':evBasis(e))+'</span>';
+const evPeriod=e=>e.monthOnly?esc(ym(e.from.slice(0,7)))+' <small class="muted">날짜 미정</small>':esc(e.from.slice(5).replace('-','/'))+(e.to&&e.to!==e.from?'~'+esc(e.to.slice(5).replace('-','/')):'')+' <small class="muted">'+evDays(e.from,evEnd(e))+'일</small>';
+const evNum=v=>D.finite(v)?n(v):'—';
+const evDelta=(a,b,unit='')=>D.finite(a)&&D.finite(b)?'<span class="delta '+(a>b?'up':a<b?'down':'')+'">'+(a>b?'+':a<b?'−':'±')+n(Math.abs(a-b))+unit+'</span>':'';
+function evMonths(from,k){const out=[];let m=from;for(let i=0;i<k;i++){out.push(m);m=nextMonthOf(m);}return out;}
 function eventsView(){const ready=wantEv(),tab=A.evTab||'status',year=A.evYear||+D.today().slice(0,4);
- const tabs='<div class="tabs week-tabs" role="tablist">'+[['status','행사 현황'],['plan','행사 일정'],['history','행사 이력'],['venues','행사장 관리']].map(([k,l])=>'<button type="button" role="tab" aria-selected="'+(tab===k)+'" class="'+(tab===k?'active':'')+'" data-act="ev-tab" data-tab="'+k+'">'+l+'</button>').join('')+'</div>';
+ const tabs='<div class="tabs week-tabs" role="tablist">'+[['status','행사 현황'],['plan','행사 일정'],['history','행사 이력'],['venues','행사장 특성']].map(([k,l])=>'<button type="button" role="tab" aria-selected="'+(tab===k)+'" class="'+(tab===k?'active':'')+'" data-act="ev-tab" data-tab="'+k+'">'+l+'</button>').join('')+'</div>';
  const years=[...new Set([+D.today().slice(0,4)+1,+D.today().slice(0,4),...[...EV.event.values()].map(e=>+e.from.slice(0,4))])].sort((a,b)=>b-a);
- const yearSel=tab==='venues'?'':'<div class="controls"><label>연도<select id="ev-year">'+years.map(y=>option(String(y),y+'년',String(year))).join('')+'</select></label></div>';
- let out=head('EVENTS','행사 관리','행사장 확보, 준비 일정, 행사 매출을 한곳에서 관리합니다. AM만 보는 화면이며 SALES HUB에는 보이지 않습니다.',button('행사장 등록','ev-venue-new')+button('행사 등록','ev-new',{},'primary'))+tabs+yearSel;
+ const yearSel=['status','history'].includes(tab)?'<div class="controls"><label>연도<select id="ev-year">'+years.map(y=>option(String(y),y+'년',String(year))).join('')+'</select></label></div>':'';
+ let out=head('EVENTS','행사 관리','점장이 협의하고 AM은 일정 확인·진행 피드백·확대와 결과를 관리합니다. AM만 보는 화면입니다.',button('행사장 등록','ev-venue-new')+button('행사 등록','ev-new',{},'primary'))+tabs+yearSel;
  if(!ready)return out+'<div class="panel">'+loadingBox()+'</div>';
- const from=year+'-01-01',to=year+'-12-31',list=[...EV.event.values()].filter(e=>(e.to||e.from)>=from&&e.from<=to).sort((a,b)=>a.from.localeCompare(b.from));
- if(tab==='status'){const live=list.filter(evLive),s=evSales(list,from,to),rs=evResecure(year),chk=evChecks();const t=D.today();
-  out+='<div class="metric-grid">'+metric(year+'년 행사',live.length+'건','확정·종료 '+live.filter(e=>e.status==='확정'||e.status==='종료').length+' · 협의 중 '+live.filter(e=>e.status==='협의 중').length,true)+metric('행사 매출 (확정+추정)',money(s.확정+s.추정),'확정 '+money(s.확정)+' · 추정 '+money(s.추정)+' · 미확인 '+s.미확인+'건')+metric('매장 실적 외 별도 매출',money(s.extra),'매장 실적에 포함된 '+money(s.inStore)+'은 다시 더하지 않음')+metric('전년 행사장 재확보',rs.total?Math.round(rs.got/rs.total*100)+'%':'—',rs.total?(year-1)+'년 '+rs.total+'곳 중 '+rs.got+'곳 확보':(year-1)+'년 행사 기록 없음')+'</div>';
-  if(s.split)out+='<p class="basis-line">연도를 걸친 행사 '+s.split+'건은 행사 일수 비율로 나눠 이 연도에 넣었습니다.</p>';
-  out+='<div class="grid2">'+panel('준비 알림 <small class="muted">8·4·2·1주 전</small>',chk.length?'<ul class="tasks">'+chk.map(c=>'<li class="task '+(c.due<t?'late':c.due<=D.plus(t,1)?'soon':'')+'"><button type="button" class="task-main" data-act="ev-open" data-id="'+esc(c.e.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(c.lab+' · '+c.what)+'</span><span class="task-sub">'+esc(c.e.title)+' · '+esc(venueName(c.e.venue))+' · '+md(c.e.from)+' 시작</span></button><span class="task-due">'+dLabel(c.due)+'</span><button type="button" class="mini" data-act="ev-check" data-id="'+esc(c.e.id)+'" data-n="'+c.n+'">완료</button></li>').join('')+'</ul>':empty('7일 안에 챙길 준비 항목이 없습니다.'))+
-   panel('전년 행사장 중 아직 미확보',rs.missing.length?'<ul class="imp-list">'+rs.missing.map(m=>'<li><button type="button" class="store-link plain" data-act="ev-venue" data-id="'+esc(m.v)+'">'+esc(venueName(m.v))+'</button><span>전년 '+md(m.last.from)+' · '+esc(m.last.title)+(m.last.amount&&m.last.salesState!=='미확인'?' · '+money(m.last.amount):'')+'</span></li>').join('')+'</ul>':empty(rs.total?'전년 행사장을 모두 다시 확보했습니다.':'비교할 전년 행사 기록이 없습니다. 지난 행사도 이력에 등록할 수 있습니다.'))+'</div>';}
- if(tab==='plan'){const t=D.today(),up=list.filter(e=>(e.to||e.from)>=t);const rows=up.map(e=>{const next=EV_CHECKS.map(([n,lab,what])=>({n,lab,what,due:D.plus(e.from,-n)})).find(c=>!e.checks?.[c.n]&&c.due>=D.plus(t,-60)&&e.from>t);return {cls:e.status==='취소'?'muted-row':'',cells:[evPeriod(e),'<button type="button" class="store-link plain" data-act="ev-open" data-id="'+esc(e.id)+'">'+esc(e.title)+'</button>',esc(venueName(e.venue)),esc(e.code?storeName(e.code):'—'),evStatusPill(e.status),e.from<=t?'<b>진행 중</b>':dLabel(e.from),next?esc(next.lab+' '+next.what)+' <small class="muted">'+dLabel(next.due)+'</small>':'—']};});
-  out+=panel('다가오는 행사 · '+up.length+'건',up.length?table(['기간','행사','행사장','운영 매장','상태','시작','다음 준비'],rows):empty(year+'년에 남은 행사 일정이 없습니다.'));}
- if(tab==='history'){const t=D.today(),past=list.filter(e=>(e.to||e.from)<t||e.status==='종료').reverse(),s=evSales(past,from,to);
-  const rows=past.map(e=>{const p=evPriorOf(e),cmp=p&&D.finite(p.amount)&&D.finite(e.amount)&&p.salesState!=='미확인'&&e.salesState!=='미확인'?pct(e.amount/p.amount):'—';return {cells:[evPeriod(e),'<button type="button" class="store-link plain" data-act="ev-open" data-id="'+esc(e.id)+'">'+esc(e.title)+'</button>',esc(venueName(e.venue)),esc(e.code?storeName(e.code):'—'),evStatusPill(e.status),evSalesText(e),e.inStore?'포함':'<b>별도</b>',p?evSalesText(p):'<span class="muted">없음</span>',cmp]};});
-  out+=panel('지난 행사 · '+past.length+'건',past.length?'<p class="basis-line">합계 확정 <b>'+money(s.확정)+'</b> · 추정 <b>'+money(s.추정)+'</b> · 미확인 '+s.미확인+'건 · 매장 실적 외 별도 <b>'+money(s.extra)+'</b>'+(s.split?' · 연도 걸친 '+s.split+'건은 일수 비율':'')+'</p>'+table(['기간','행사','행사장','운영 매장','상태','매출','매장 실적','전년 같은 행사장','전년비'],rows,['','','','','','num','','num','num']):empty(year+'년 지난 행사 기록이 없습니다.'));}
- if(tab==='venues'){const vs=[...EV.venue.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko'));const rows=vs.map(v=>{const evs=[...EV.event.values()].filter(e=>e.venue===v.id&&evLive(e)).sort((a,b)=>b.from.localeCompare(a.from)),tk=[...EV.talk.values()].filter(x=>x.venue===v.id).sort((a,b)=>b.from.localeCompare(a.from))[0];return {cells:['<button type="button" class="store-link plain" data-act="ev-venue" data-id="'+esc(v.id)+'">'+esc(v.name)+'</button>',esc(v.place||'—'),esc(v.code?storeName(v.code):'—'),D.finite(v.area)?esc(v.area)+'평':'—',evs[0]?md(evs[0].from):'—',evs.length+'건',tk?md(tk.from)+' · '+esc(String(tk.summary||'').slice(0,30)):'<span class="muted">기록 없음</span>']};});
-  out+=panel('행사장 · '+vs.length+'곳',vs.length?table(['행사장','유통사 · 위치','연결 매장','면적','최근 행사','행사 수','최근 협의'],rows):empty('등록된 행사장이 없습니다. 행사장을 등록하면 협의 이력과 전년 재확보율을 볼 수 있습니다.'),button('행사장 등록','ev-venue-new',{},'mini'));}
+ const from=year+'-01-01',to=year+'-12-31',list=[...EV.event.values()].filter(e=>e.from>=from&&e.from<=to).sort((a,b)=>a.from.localeCompare(b.from));
+ if(tab==='status'){const live=list.filter(evLive),s=evSales(list,from,to),rs=evResecure(year),chk=evChecks(),t=D.today();
+  const by=st=>list.filter(e=>evStatus(e)===st).length;
+  out+='<div class="metric-grid">'+metric(year+'년 행사',live.length+'건','확보(확정·진행·완료) '+live.filter(evSecured).length+' · 협의 중 '+by('협의 중')+' · 미협의 '+by('미협의'),true)
+   +metric('전년 행사 재확보율',rs.total?pct(rs.rate):'—',rs.total?(year-1)+'년 진행 '+rs.total+'건 중 '+rs.got+'건 확보':(year-1)+'년 진행 행사 기록 없음')
+   +metric('신규 확보',rs.newGot+'건','전년 행사 없음 확인'+(rs.unknown?' · 전년 이력 미확인 '+rs.unknown+'건':''))
+   +metric('행사 매출',money(s.known+s.est),'실측·확인 '+money(s.known)+' · 추정 '+money(s.est)+' · 미확인 '+s.unknown+'건')+'</div>';
+  if(s.cross)out+='<p class="basis-line">연도를 걸친 행사 '+s.cross+'건은 시작한 해에 한 번만 셉니다. 총매출은 나누지 않습니다.</p>';
+  out+='<div class="grid2">'+panel('사전 관리 알림 <small class="muted">D-90 · 60 · 30 · 14 · 차기 확인일</small>',chk.length?'<ul class="tasks">'+chk.map(c=>'<li class="task '+(c.due<t?'late':c.due<=D.plus(t,1)?'soon':'')+'"><button type="button" class="task-main" data-act="'+(c.kind==='talk'?'ev-venue':'ev-open')+'" data-id="'+esc(c.kind==='talk'?c.talk.venue:c.e.id)+'"><span class="dot" aria-hidden="true"></span><span class="task-title">'+esc(c.lab+' · '+c.what)+'</span><span class="task-sub">'+esc((c.kind==='prior'?'전년 ':'')+c.e.title+' · '+(c.e.code?storeName(c.e.code):venueName(c.e.venue)))+'</span></button><span class="task-due">'+(c.dueText||dLabel(c.due))+'</span>'+(c.kind==='talk'?'<button type="button" class="mini" data-act="talk-done" data-id="'+esc(c.talk.id)+'">확인</button>':c.kind==='prior'?button('금년 등록','ev-new',{prior:c.e.id},'mini'):'<button type="button" class="mini" data-act="ev-check" data-id="'+esc(c.e.id)+'" data-n="'+c.n+'">확인</button>')+'</li>').join('')+'</ul>':empty('지금 챙길 사전 관리 항목이 없습니다.'))
+   +panel('전년 진행 행사 · 금년 대응',rs.rows.length?'<ul class="imp-list">'+rs.rows.map(r=>'<li><button type="button" class="store-link plain" data-act="ev-open" data-id="'+esc(r.p.id)+'">'+esc(r.p.title)+'</button><span>'+md(r.p.from)+' · '+esc(r.p.code?storeName(r.p.code):venueName(r.p.venue))+' → '+(r.c?evStatusPill(r.c)+' '+esc(r.c.title):'<span class="muted">금년 미등록</span>')+'</span></li>').join('')+'</ul>':empty('비교할 전년 진행 행사가 없습니다. 지난 행사도 이력에 등록할 수 있습니다.'))+'</div>';}
+ if(tab==='plan'){const t=D.today(),months=evMonths(t.slice(0,7),3),f=months[0]+'-01',l=monthEnd(months[2]);
+  const inMon=(e,m)=>e.from<=monthEnd(m)&&evEnd(e)>=m+'-01';
+  const vs=[...EV.venue.values()];const rowsKey=[...activeStores().map(s=>({code:s.code,name:s.name,venues:vs.filter(v=>v.code===s.code)})),{code:'',name:'매장 미지정',venues:vs.filter(v=>!v.code)}];
+  const evs=[...EV.event.values()].filter(e=>e.from<=l&&evEnd(e)>=f);
+  const cell=(list,m)=>{const x=list.filter(e=>inMon(e,m));return x.length?x.map(e=>'<button type="button" class="ev-chip '+(evSecured(e)?'ok':['취소','미확보'].includes(evStatus(e))?'bad':'wait')+'" data-act="ev-open" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+(e.monthOnly?'날짜 미정':(+e.from.slice(5,7))+'/'+(+e.from.slice(8))+(evEnd(e)!==e.from?'~'+(+evEnd(e).slice(5,7))+'/'+(+evEnd(e).slice(8)):''))+' · '+esc(evStatus(e))+'</small></button>').join(''):'<span class="muted">—</span>';};
+  const body=rowsKey.map(r=>{const mine=evs.filter(e=>e.code===r.code||(!e.code&&r.venues.some(v=>v.id===e.venue)&&!r.code));if(!r.venues.length&&!mine.length)return '';
+   return '<tr><th scope="row">'+esc(r.name)+(r.venues.length?'<span class="sub">행사장 '+r.venues.length+'곳</span>':'')+'</th>'+months.map(m=>'<td>'+cell(mine,m)+'</td>').join('')+'</tr>';}).join('');
+  out+=panel('향후 3개월 · '+months.map(m=>ym(m)).join(' / '),body?'<div class="table-wrap"><table class="ev-grid"><thead><tr><th>매장</th>'+months.map(m=>'<th>'+ym(m)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div><p class="meta">초록 = 확보(확정·진행 중) · 노랑 = 미협의·협의 중 · 빨강 = 취소·미확보. 날짜가 정해지지 않은 행사는 예정 월에 표시합니다. 월을 걸친 행사는 양쪽 달에 모두 보입니다.</p>':empty('행사장이나 행사를 등록하면 매장별 3개월 일정이 보입니다.'));
+  const up=[...EV.event.values()].filter(e=>evEnd(e)>=t&&evLive(e)).sort((a,b)=>a.from.localeCompare(b.from));
+  out+=panel('다가오는 행사 · '+up.length+'건',up.length?table(['기간','행사','행사장','운영 매장','상태','시작','사전 관리'],up.map(e=>{const c=evChecks().find(x=>x.kind==='event'&&x.e.id===e.id);return {cells:[evPeriod(e),'<button type="button" class="store-link plain" data-act="ev-open" data-id="'+esc(e.id)+'">'+esc(e.title)+'</button>',esc(venueName(e.venue)),esc(e.code?storeName(e.code):'—'),evStatusPill(e),e.from<=t?'<b>진행 중</b>':dLabel(e.from),c?esc(c.lab+' '+c.what):evSecured(e)?'<span class="muted">확보됨</span>':'—']};})):empty('남은 행사 일정이 없습니다.'));}
+ if(tab==='history'){const t=D.today(),past=list.filter(e=>evEnd(e)<t||evStatus(e)==='완료').reverse(),s=evSales(past,from,to);
+  out+=panel('지난 행사 · '+past.length+'건',past.length?'<p class="basis-line">실측·확인 <b>'+money(s.known)+'</b> · 추정 <b>'+money(s.est)+'</b> · 미확인 '+s.unknown+'건 · 매장 실적 외 별도 <b>'+money(s.extra)+'</b></p>'+table(['기간','행사','운영 매장','상태','행사 매출','매장 실적','매대·행거','전년 비교 행사','전년 대비'],past.map(e=>{const p=evPriorOf(e);return {cells:[evPeriod(e),'<button type="button" class="store-link plain" data-act="ev-open" data-id="'+esc(e.id)+'">'+esc(e.title)+'</button>',esc(e.code?storeName(e.code):'—'),evStatusPill(e),evSalesText(e),e.inStore?'포함':'<b>별도</b>',evNum(e.res?.tables??e.tables)+' · '+evNum(e.res?.hangers??e.hangers),p?esc(p.title)+'<span class="sub">'+md(p.from)+'</span>':e.priorRef==='none'?'<span class="muted">전년 없음</span>':'<span class="muted">미확인</span>',p&&evKnown(p)&&evKnown(e)?pct(e.amount/p.amount):'—']};}),['','','','','num','','num','','num']):empty(year+'년 지난 행사 기록이 없습니다.'));}
+ if(tab==='venues'){const vs=[...EV.venue.values()].sort((a,b)=>(storeName(a.code)||'').localeCompare(storeName(b.code)||'','ko')||a.name.localeCompare(b.name,'ko'));
+  out+=panel('행사장 · '+vs.length+'곳',vs.length?table(['행사장','매장','위치·동선','집기 조달','매대(통상/최대)','행거(통상/최대)','최근 행사','최종 확인일'],vs.map(v=>{const evs=[...EV.event.values()].filter(e=>e.venue===v.id&&evLive(e)).sort((a,b)=>b.from.localeCompare(a.from));
+   return {cells:['<button type="button" class="store-link plain" data-act="ev-venue" data-id="'+esc(v.id)+'">'+esc(v.name)+'</button>',esc(v.code?storeName(v.code):'—'),esc(String(v.flow||v.place||'—').slice(0,40)),esc(v.fixtureSource||'—'),evNum(v.tablesNormal)+' / '+evNum(v.tablesMax),evNum(v.hangersNormal)+' / '+evNum(v.hangersMax),evs[0]?md(evs[0].from):'—',v.checkedAt?md(v.checkedAt):'<span class="muted">미확인</span>']};}),['','','','','num','num','','']):empty('등록된 행사장이 없습니다. 같은 매장에 행사장이 여러 곳이면 각각 등록합니다.'),button('행사장 등록','ev-venue-new',{},'mini'));}
  return out;}
-const evOpts=(list,sel,blank)=>(blank?option('',blank,sel||''):'')+list.map(([v,l])=>option(v,l,sel)).join('');
-function eventForm(e,seed={}){const x=e||{id:'ev-'+crypto.randomUUID().slice(0,18),title:'',venue:seed.venue||'',code:EV.venue.get(seed.venue)?.code||'',from:D.today(),to:'',status:'협의 중',amount:null,salesState:'미확인',inStore:false,target:null,checks:{},note:''};A.evForm=x;
- const venues=[...EV.venue.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(v=>[v.id,v.name]);
- modal(e?'행사 수정':'행사 등록','<div id="ev-form" class="form-grid"><label class="full">행사명<input name="title" maxlength="80" value="'+esc(x.title)+'" placeholder="예: 신세계 센텀 1층 홀리데이 팝업"></label>'+
-  '<label>행사장<select name="venue">'+evOpts(venues,x.venue,'행사장 미지정')+'</select></label><label>운영 매장<select name="code">'+evOpts(activeStores().map(s=>[s.code,s.name]),x.code,'선택')+'</select></label>'+
-  '<label>시작일<input type="date" name="from" value="'+esc(x.from)+'"></label><label>종료일<input type="date" name="to" value="'+esc(x.to||'')+'"></label>'+
-  '<label>진행 상태<select name="status">'+evOpts(EV_STATUS.map(s=>[s,s]),x.status)+'</select></label><label>목표 금액 (선택)<input type="number" name="target" min="0" step="1" inputmode="numeric" value="'+(x.target??'')+'"></label>'+
-  '<label>행사 매출<input type="number" name="amount" min="0" step="1" inputmode="numeric" value="'+(x.amount??'')+'"></label><label>매출 상태<select name="salesState">'+evOpts(EV_SALES.map(s=>[s,s]),x.salesState)+'</select></label>'+
-  '<label class="full check"><input type="checkbox" name="inStore"'+(x.inStore?' checked':'')+'>이 매출은 이미 운영 매장 실적(FPOS)에 포함되어 있음 — 체크하면 매장 실적에 다시 더하지 않습니다</label>'+
-  '<label class="full">메모<textarea name="note" maxlength="2000">'+esc(x.note||'')+'</textarea></label></div><p class="meta">AM만 보는 기록입니다. 유통사 협의 내용은 행사장 협의 기록에 남겨 주세요.</p>',
-  (e?button('삭제','ev-del',{id:x.id},'danger'):'')+button('취소','close')+'<button type="button" class="primary" data-act="ev-save">저장</button>');}
-async function eventSave(){const f=$('#ev-form'),g=k=>f.querySelector('[name='+k+']').value.trim(),x=A.evForm;const title=g('title'),from=g('from'),to=g('to')||from,amt=g('amount'),tg=g('target'),st=g('salesState');
- if(!title)throw Error('행사명을 입력해 주세요.');if(!D.validDate(from)||!D.validDate(to))throw Error('행사 기간을 확인해 주세요.');if(to<from)throw Error('종료일이 시작일보다 빠릅니다.');
- const amount=amt===''?null:Number(amt);if(amount!==null&&!(amount>=0))throw Error('행사 매출을 확인해 주세요.');if(st!=='미확인'&&amount===null)throw Error('매출 상태가 '+st+'이면 행사 매출을 입력해 주세요.');
- const data={title,venue:g('venue'),code:g('code'),status:g('status'),amount,salesState:st,inStore:f.querySelector('[name=inStore]').checked,target:tg===''?null:Number(tg),checks:x.checks||{},note:g('note')};
+const evOpts=(list,sel,blank)=>(blank!==undefined?option('',blank,sel||''):'')+list.map(([v,l])=>option(v,l,sel)).join('');
+const numIn=(name,label,v,unit='')=>'<label>'+label+'<input type="number" name="'+name+'" min="0" step="1" inputmode="numeric" value="'+(v??'')+'"'+(unit?' aria-label="'+label+' ('+unit+')"':'')+'></label>';
+const txtIn=(name,label,v,full,ph='')=>'<label'+(full?' class="full"':'')+'>'+label+'<textarea name="'+name+'" rows="2" maxlength="1000" placeholder="'+esc(ph)+'">'+esc(v||'')+'</textarea></label>';
+// 행사장 고정 특성과 과거 운영 이력 요약 (행사 등록 화면에 함께 보인다)
+function venueBrief(id,exclude){const v=EV.venue.get(id);if(!v)return '<p class="meta">행사장을 고르면 고정 특성과 지난 행사가 여기에 보입니다.</p>';
+ const evs=[...EV.event.values()].filter(e=>e.venue===id&&e.id!==exclude).sort((a,b)=>b.from.localeCompare(a.from)).slice(0,4);
+ const facts=[['위치·동선',v.flow||v.place],['주요 고객',v.customers],['가능 시기',v.season],['협의 방법',v.negotiation],['집기',[v.fixtureSource,D.finite(v.tablesNormal)?'매대 '+v.tablesNormal+(D.finite(v.tablesMax)?'~'+v.tablesMax:''):'',D.finite(v.hangersNormal)?'행거 '+v.hangersNormal+(D.finite(v.hangersMax)?'~'+v.hangersMax:''):''].filter(Boolean).join(' · ')],['비용',[D.finite(v.fixtureFee)?'집기 '+won(v.fixtureFee):'',D.finite(v.venueFee)?'사용료 '+won(v.venueFee):'',D.finite(v.transportFee)?'운반 '+won(v.transportFee):''].filter(Boolean).join(' · ')],['차기 확인사항',v.preCheck],['제한사항',v.limits]].filter(([,x])=>x);
+ return '<div class="vn-brief"><h3>'+esc(v.name)+(v.checkedAt?' <small class="muted">최종 확인 '+md(v.checkedAt)+'</small>':'')+'</h3>'+(facts.length?'<dl class="vn-facts">'+facts.map(([k,x])=>'<div><dt>'+k+'</dt><dd>'+esc(String(x))+'</dd></div>').join('')+'</dl>':'<p class="meta">고정 특성이 아직 비어 있습니다.</p>')+(evs.length?'<p class="vn-past"><b>지난 행사</b> '+evs.map(e=>esc(e.from.replace(/-/g,'.')+' '+e.title)+' · '+(evKnown(e)?money(e.amount):'매출 미확인')).join(' / ')+'</p>':'')+'</div>';}
+function eventForm(e,seed={}){const pr=seed.prior?EV.event.get(seed.prior):null;
+ const x=e?{...e,status:e.status==='종료'?'완료':e.status,salesBasis:evBasis(e).startsWith('확정(')?'':e.salesBasis||evBasis(e)}:{id:'ev-'+crypto.randomUUID().slice(0,18),title:pr?pr.title:'',venue:seed.venue||pr?.venue||'',code:EV.venue.get(seed.venue||pr?.venue)?.code||pr?.code||'',from:pr?(+pr.from.slice(0,4)+1)+pr.from.slice(4,7)+'-01':D.today(),to:'',monthOnly:!!pr,status:'미협의',amount:null,salesBasis:'미확인',inStore:true,checks:{},note:'',priorRef:pr?pr.id:'',res:{}};
+ A.evForm=x;const r=x.res||{};const venues=[...EV.venue.values()].sort((a,b)=>a.name.localeCompare(b.name,'ko')).map(v=>[v.id,v.name+(v.code?' · '+storeName(v.code):'')]);
+ const y=+x.from.slice(0,4)-1,priors=[...EV.event.values()].filter(p=>p.id!==x.id&&+p.from.slice(0,4)===y).sort((a,b)=>a.from.localeCompare(b.from)).map(p=>[p.id,p.from.replace(/-/g,'.')+' '+p.title+' · '+(p.code?storeName(p.code):venueName(p.venue))]);
+ const sug=!x.priorRef?evPriorOf(x):null,pv=x.priorRef||(sug?sug.id:'');
+ const sec=(t,body,open)=>'<details class="ev-sec"'+(open?' open':'')+'><summary>'+t+'</summary><div class="form-grid">'+body+'</div></details>';
+ modal(e?'행사 수정':'행사 등록','<div id="ev-form"><div class="form-grid"><label class="full">행사명<input name="title" maxlength="80" value="'+esc(x.title)+'" placeholder="예: 신세계 센텀 1층 홀리데이 팝업"></label>'
+  +'<label>행사장<select name="venue">'+evOpts(venues,x.venue,'행사장 미지정')+'</select></label><label>운영 매장<select name="code">'+evOpts(activeStores().map(s=>[s.code,s.name]),x.code,'선택')+'</select></label>'
+  +'<label>진행 상태<select name="status">'+evOpts(EV_STATUS.map(s=>[s,s]),x.status)+'</select></label>'
+  +'<label class="check ev-monthonly"><input type="checkbox" name="monthOnly"'+(x.monthOnly?' checked':'')+'> 날짜 미정 (예정 월만)</label>'
+  +'<label class="ev-m">예정 월<input type="month" name="month" value="'+esc(x.from.slice(0,7))+'"></label>'
+  +'<label class="ev-d">시작일<input type="date" name="from" value="'+esc(x.from)+'"></label><label class="ev-d">종료일<input type="date" name="to" value="'+esc(x.monthOnly?'':(x.to||''))+'"></label>'
+  +'<label class="full">비교할 전년 행사<select name="priorRef">'+option('','전년 이력 미확인',pv)+option('none','전년 행사 없음 (신규 확보)',pv)+priors.map(([v,l])=>option(v,l+(sug&&sug.id===v?' (추천)':''),pv)).join('')+'</select></label></div>'
+  +'<div id="ev-venue-brief">'+venueBrief(x.venue,x.id)+'</div>'
+  +sec('행사 규모 (계획)',numIn('days','실제 행사 일수',x.days)+numIn('tables','매대 수량',x.tables)+numIn('hangers','행거 수량',x.hangers)+'<label>기타 집기<input name="fixtures" maxlength="120" value="'+esc(x.fixtures||'')+'"></label><label class="full">행사장 위치<input name="place" maxlength="120" value="'+esc(x.place||'')+'"></label><p class="meta full">주말 일수는 기간에서 자동 계산합니다. 매대와 행거는 따로 기록하고 합산하지 않습니다.</p>',!e)
+  +sec('행사 매출 · 결과',numIn('amount','행사 매출 (원)',x.amount)+'<label>산출 근거<select name="salesBasis">'+evOpts(EV_BASIS.map(s=>[s,s]),x.salesBasis||'미확인')+'</select></label>'
+   +'<label class="full check"><input type="checkbox" name="inStore"'+(x.inStore?' checked':'')+'> 이 매출은 이미 매장 전체 실적(FPOS)에 포함됨 — 체크하면 전체 매출에 다시 더하지 않습니다</label>'
+   +txtIn('items','주요 품번 · 상품명',r.items,true)+'<label>상품 연차<input name="itemYear" maxlength="40" value="'+esc(r.itemYear||'')+'" placeholder="예: 25FW 이월"></label><label>판매 가격대<input name="price" maxlength="40" value="'+esc(r.price||'')+'"></label>'
+   +txtIn('best','판매 우수 상품',r.best)+txtIn('worst','판매 부진 상품',r.worst)+numIn('rTables','실제 매대',r.tables)+numIn('rHangers','실제 행거',r.hangers)+numIn('cost','발생 비용 (원)',r.cost)
+   +txtIn('issues','운영 이슈',r.issues,true)+txtIn('nextPlan','차기 행사 방향',r.nextPlan,true)+txtIn('amComment','AM 코멘트',r.amComment,true)
+   +'<div class="full ev-photos"><b>대표 사진 (최대 3장, 자동 압축)</b><div id="ev-photo-list">'+evPhotoList(x)+'</div><label class="mini-file">사진 추가<input type="file" id="ev-photo" accept="image/*" multiple></label></div>',!!e&&(evEnd(x)<D.today()||evStatus(x)==='완료'))
+  +'<label class="full">메모<textarea name="note" maxlength="2000">'+esc(x.note||'')+'</textarea></label></div>'
+  +(e?evAnalysis(x):''),
+  (e?button('삭제','ev-del',{id:x.id},'danger'):'')+button('취소','close')+'<button type="button" class="primary" data-act="ev-save">저장</button>');
+ evMonthToggle();}
+function evMonthToggle(){const f=$('#ev-form');if(!f)return;const on=f.querySelector('[name=monthOnly]').checked;f.querySelectorAll('.ev-m').forEach(e=>e.style.display=on?'':'none');f.querySelectorAll('.ev-d').forEach(e=>e.style.display=on?'none':'');}
+function evPhotoList(x){const ps=x.res?.photos||[];return ps.length?'<div class="photo-grid">'+ps.map((p,i)=>'<figure><img loading="lazy" src="'+esc(p.thumbUrl||p.url)+'" alt="행사 사진 '+(i+1)+'" data-act="image" data-url="'+esc(p.url)+'"><figcaption><button type="button" class="mini" data-act="ev-photo-del" data-i="'+i+'">빼기</button></figcaption></figure>').join('')+'</div>':'<p class="meta">본사 보고 사진을 다시 올릴 필요는 없습니다. 대표 사진만 골라 주세요.</p>';}
+async function evPhotoAdd(files){const x=A.evForm;if(!x)return;x.res=x.res||{};const ps=x.res.photos=x.res.photos||[];
+ for(const file of [...files]){if(ps.length>=3){notify('대표 사진은 3장까지입니다.');break;}if(!file.type.startsWith('image/'))continue;notify(file.name+' 압축·업로드 중');
+  const full=await compressImage(file,1600,0.8),thumb=await compressImage(file,420,0.74);const a=await uploadFile(full,'event-'+file.name.replace(/\.[^.]+$/,'')+'.jpg'),b=await uploadFile(thumb,'thumb-event-'+file.name.replace(/\.[^.]+$/,'')+'.jpg');
+  ps.push({url:a.url,thumbUrl:b.url,name:file.name});}
+ const el=$('#ev-photo-list');if(el)el.innerHTML=evPhotoList(x);}
+// 행사 기간 매장 전체 실적 (SALES HUB 자동 연동) + 전년 비교 행사
+function evAnalysis(e){if(e.monthOnly||!e.code)return '<p class="meta">운영 매장과 날짜가 정해지면 행사 기간 매장 실적을 자동으로 보여 줍니다.</p>';
+ const to=evEnd(e)<D.today()?evEnd(e):D.plus(D.today(),-1);let store='';
+ if(to<e.from)store='<p class="meta">행사가 시작되면 매장 실적이 연결됩니다.</p>';
+ else if(!want(e.from.slice(0,7),to.slice(0,7)))store=loadingBox();
+ else{const p=D.period(cachedRows(e.code,e.from,to),e.from,to,D.today());
+  store=table(['항목','행사 기간','전년 동요일','비교'],[
+   {cells:['매장 전체 매출',money(p.actual),money(p.prior),D.finite(p.yoy)?pct(p.yoy)+' '+(D.finite(p.yoyGap)?'('+(p.yoyGap>=0?'+':'−')+won(Math.abs(p.yoyGap))+'원)':''):'—']},
+   {cells:['구매건수',evNum(p.transactions),'—','']},{cells:['객수량',D.finite(p.upt)?n(p.upt,2):'—','—','']},{cells:['객단가',D.finite(p.atv)?won(p.atv)+'원':'—','—','']}],['','num','num','num'])
+   +(p.missing?'<p class="meta">미입력 '+p.missing+'일은 빼고 계산했습니다.</p>':'')
+   +'<p class="meta">매장 전체 신장분을 모두 행사 효과로 보지 않습니다. 같은 기간 영업 이슈와 전년 행사 여부를 함께 보세요.</p>';
+  const iss=issuesIn(e.from,to,e.code);if(iss.length)store+='<p class="meta"><b>같은 기간 영업 이슈</b> '+iss.map(i=>esc(i.title)).join(' · ')+'</p>';}
+ const pr=evPriorOf(e);let cmp='';
+ if(pr){const r=e.res||{},q=pr.res||{},dE=e.days||evDays(e.from,evEnd(e)),dP=pr.days||evDays(pr.from,evEnd(pr));
+  cmp=table(['비교','금년','전년','증감'],[
+   {cells:['행사 총매출',evKnown(e)?money(e.amount):'미확인',evKnown(pr)?money(pr.amount):'미확인',evKnown(e)&&evKnown(pr)?pct(e.amount/pr.amount):'']},
+   {cells:['일평균 매출',evKnown(e)?money(e.amount/dE):'—',evKnown(pr)?money(pr.amount/dP):'—',evKnown(e)&&evKnown(pr)?pct((e.amount/dE)/(pr.amount/dP)):'']},
+   {cells:['행사 일수',dE+'일',dP+'일',evDelta(dE,dP,'일')]},
+   {cells:['주말 일수',evWeekend(e.from,evEnd(e))+'일',evWeekend(pr.from,evEnd(pr))+'일',evDelta(evWeekend(e.from,evEnd(e)),evWeekend(pr.from,evEnd(pr)),'일')]},
+   {cells:['매대',evNum(r.tables??e.tables),evNum(q.tables??pr.tables),evDelta(r.tables??e.tables,q.tables??pr.tables,'개')]},
+   {cells:['행거',evNum(r.hangers??e.hangers),evNum(q.hangers??pr.hangers),evDelta(r.hangers??e.hangers,q.hangers??pr.hangers,'개')]},
+   {cells:['위치',esc(e.place||'—'),esc(pr.place||'—'),'']},{cells:['주요 상품',esc(String(r.items||'—').slice(0,60)),esc(String(q.items||'—').slice(0,60)),'']}],['','num','num','num'])
+   +(evEstimate(e)||evEstimate(pr)?'<p class="meta">추정 금액이 들어 있습니다(품번 추정).</p>':'');}
+ return '<div class="ev-analysis"><h3>행사 기간 매장 실적 <small class="muted">'+md(e.from)+' ~ '+md(evEnd(e))+'</small></h3>'+store+(pr?'<h3>전년 행사 비교 <small class="muted">'+esc(pr.title)+' · '+pr.from.replace(/-/g,'.')+'</small></h3>'+cmp:e.priorRef==='none'?'<p class="meta">전년 행사 없음(신규 확보)</p>':'')+'</div>';}
+async function eventSave(){const f=$('#ev-form'),g=k=>(f.querySelector('[name='+k+']')?.value||'').trim(),num=k=>{const v=g(k);if(v==='')return null;const x=Number(v);if(!(x>=0))throw Error('숫자를 확인해 주세요.');return x;},x=A.evForm;
+ const title=g('title'),monthOnly=f.querySelector('[name=monthOnly]').checked;let from,to;
+ if(!title)throw Error('행사명을 입력해 주세요.');
+ if(monthOnly){const m=g('month');if(!D.validMonth(m))throw Error('예정 월을 선택해 주세요.');from=m+'-01';to=monthEnd(m);}
+ else{from=g('from');to=g('to')||from;if(!D.validDate(from)||!D.validDate(to))throw Error('행사 기간을 확인해 주세요.');if(to<from)throw Error('종료일이 시작일보다 빠릅니다.');}
+ const amount=num('amount'),basis=g('salesBasis')||'미확인';if(basis!=='미확인'&&amount===null)throw Error('산출 근거가 '+basis+'이면 행사 매출을 입력해 주세요.');
+ const res={...(x.res||{}),items:g('items'),itemYear:g('itemYear'),price:g('price'),best:g('best'),worst:g('worst'),tables:num('rTables'),hangers:num('rHangers'),cost:num('cost'),issues:g('issues'),nextPlan:g('nextPlan'),amComment:g('amComment')};
+ const data={title,venue:g('venue'),code:g('code'),status:g('status'),monthOnly,amount:basis==='미확인'&&amount===null?null:amount,salesBasis:basis,inStore:f.querySelector('[name=inStore]').checked,priorRef:g('priorRef'),days:num('days'),tables:num('tables'),hangers:num('hangers'),fixtures:g('fixtures'),place:g('place'),res,checks:x.checks||{},note:g('note')};
  await api('/api/am/items',{kind:'event',items:[{id:x.id,from,to,data}]});EV.event.set(x.id,{...data,id:x.id,from,to});A.evForm=null;closeModal();render();notify('행사를 저장했습니다.');}
-function venueForm(v){const x=v||{id:'vn-'+crypto.randomUUID().slice(0,18),name:'',place:'',code:'',area:null,note:''};A.vnForm=x;
- modal(v?'행사장 수정':'행사장 등록','<div id="vn-form" class="form-grid"><label class="full">행사장 이름<input name="name" maxlength="60" value="'+esc(x.name)+'" placeholder="예: 신세계 센텀 1층 중앙 행사장"></label><label>유통사 · 위치<input name="place" maxlength="60" value="'+esc(x.place||'')+'"></label><label>연결 매장<select name="code">'+evOpts(activeStores().map(s=>[s.code,s.name]),x.code,'선택 안 함')+'</select></label><label>면적 (평, 선택)<input type="number" name="area" min="0" step="0.1" value="'+(x.area??'')+'"></label><label class="full">메모<textarea name="note" maxlength="1000">'+esc(x.note||'')+'</textarea></label></div>',button('취소','close')+'<button type="button" class="primary" data-act="vn-save">저장</button>');}
-async function venueSave(){const f=$('#vn-form'),g=k=>f.querySelector('[name='+k+']').value.trim(),x=A.vnForm;if(!g('name'))throw Error('행사장 이름을 입력해 주세요.');const ar=g('area');const data={name:g('name'),place:g('place'),code:g('code'),area:ar===''?null:Number(ar),note:g('note')};
+function venueForm(v){const x=v||{id:'vn-'+crypto.randomUUID().slice(0,18),name:'',place:'',code:''};A.vnForm=x;
+ const t=(k,l,full,ph)=>'<label'+(full?' class="full"':'')+'>'+l+'<textarea name="'+k+'" rows="2" maxlength="600" placeholder="'+esc(ph||'')+'">'+esc(x[k]||'')+'</textarea></label>';
+ const sec=(ti,body,open)=>'<details class="ev-sec"'+(open?' open':'')+'><summary>'+ti+'</summary><div class="form-grid">'+body+'</div></details>';
+ modal(v?'행사장 수정':'행사장 등록','<div id="vn-form"><div class="form-grid"><label class="full">행사장 이름<input name="name" maxlength="60" value="'+esc(x.name)+'" placeholder="예: 신세계 센텀 1층 중앙 행사장"></label><label>유통사 · 층<input name="place" maxlength="60" value="'+esc(x.place||'')+'"></label><label>연결 매장<select name="code">'+evOpts(activeStores().map(s=>[s.code,s.name]),x.code,'선택 안 함')+'</select></label><label>최종 확인일<input type="date" name="checkedAt" value="'+esc(x.checkedAt||'')+'"></label></div>'
+  +sec('위치 · 고객 · 시기',t('flow','행사장 위치와 동선',true)+t('customers','특성 및 주요 고객층',true)+t('season','행사 가능 시기')+t('negotiation','협의 방법 · 사전 협의 기간'),true)
+  +sec('집기 · 수량','<label>집기 조달 방식<select name="fixtureSource">'+evOpts(EV_FIX.map(s=>[s,s]),x.fixtureSource||'','선택')+'</select></label>'+numIn('tablesNormal','매대 통상',x.tablesNormal)+numIn('tablesMax','매대 최대',x.tablesMax)+numIn('hangersNormal','행거 통상',x.hangersNormal)+numIn('hangersMax','행거 최대',x.hangersMax)+t('vendor','대여 업체 · 업무 연락 방법',true,'연락처 대신 담당 부서·연락 방법 위주로'),true)
+  +sec('비용 · 정산',numIn('fixtureFee','집기 대여료 (원)',x.fixtureFee)+numIn('venueFee','행사장 사용료 (원)',x.venueFee)+numIn('transportFee','운반비 (원)',x.transportFee)+t('costProcess','비용 처리 방식 · 필요 증빙',true))
+  +sec('운영 조건',t('install','설치·철수 조건 · 반입 동선',true)+t('facilities','POS · 전기 · 상품 보관 공간')+t('staff','추가 인력 필요 여부')+t('bestItems','판매 우수 상품 · 가격대')+t('limits','몰 운영 제한사항'))
+  +sec('메모',t('note','운영 특이사항 · 자유 메모',true)+t('preCheck','차기 행사 전 확인사항',true),!!x.note||!!x.preCheck)+'</div><p class="meta">모두 선택 입력입니다. 한 번 적어 두면 행사 등록 때마다 함께 보입니다.</p>',
+  button('취소','close')+'<button type="button" class="primary" data-act="vn-save">저장</button>');}
+async function venueSave(){const f=$('#vn-form'),g=k=>(f.querySelector('[name='+k+']')?.value||'').trim(),x=A.vnForm;if(!g('name'))throw Error('행사장 이름을 입력해 주세요.');
+ const num=k=>{const v=g(k);if(v==='')return null;const n=Number(v);if(!(n>=0))throw Error('숫자를 확인해 주세요.');return n;};
+ if(g('checkedAt')&&!D.validDate(g('checkedAt')))throw Error('최종 확인일을 확인해 주세요.');
+ const data={name:g('name'),place:g('place'),code:g('code'),checkedAt:g('checkedAt'),area:x.area??null};
+ for(const k of ['flow','customers','season','negotiation','fixtureSource','vendor','costProcess','install','facilities','staff','bestItems','limits','note','preCheck'])data[k]=g(k);
+ for(const k of ['tablesNormal','tablesMax','hangersNormal','hangersMax','fixtureFee','venueFee','transportFee'])data[k]=num(k);
  await api('/api/am/items',{kind:'venue',items:[{id:x.id,data}]});EV.venue.set(x.id,{...data,id:x.id,from:'',to:''});A.vnForm=null;closeModal();render();notify('행사장을 저장했습니다.');}
 function venueDetail(id){const v=EV.venue.get(id);if(!v)return;const evs=[...EV.event.values()].filter(e=>e.venue===id).sort((a,b)=>b.from.localeCompare(a.from)),tks=[...EV.talk.values()].filter(x=>x.venue===id).sort((a,b)=>b.from.localeCompare(a.from));
- modal(v.name,'<div class="pills">'+pill(v.place||'위치 미입력')+(v.code?pill(storeName(v.code)):'')+(D.finite(v.area)?pill(v.area+'평'):'')+'</div>'+(v.note?'<p class="desc" style="margin-top:12px">'+esc(v.note)+'</p>':'')+
-  '<h3 class="vn-h">협의 기록 <small class="muted">AM만 보는 내용</small></h3><div id="talk-form" class="form-grid"><label>협의일<input type="date" name="date" value="'+D.today()+'"></label><label>다음 일정 (선택)<input type="date" name="nextDate"></label><label class="full">협의 내용<textarea name="summary" maxlength="2000" placeholder="담당 MD와 협의한 조건, 일정, 요청 사항"></textarea></label><label class="full">다음 할 일<input name="next" maxlength="200"></label></div><div class="buttons" style="margin-top:8px"><button type="button" class="primary mini" data-act="talk-save" data-id="'+esc(id)+'">협의 기록 추가</button></div>'+
-  (tks.length?'<ul class="talk-list">'+tks.map(k=>'<li><b>'+md(k.from)+'</b><p class="desc">'+esc(k.summary||'')+'</p>'+(k.next||k.nextDate?'<small>다음: '+esc(k.next||'')+(k.nextDate?' · '+md(k.nextDate):'')+'</small>':'')+'<button type="button" class="mini" data-act="talk-del" data-id="'+esc(k.id)+'" data-venue="'+esc(id)+'">삭제</button></li>').join('')+'</ul>':'<p class="meta">협의 기록이 없습니다.</p>')+
-  '<h3 class="vn-h">행사 이력 '+evs.length+'건</h3>'+(evs.length?table(['기간','행사','상태','매출'],evs.map(e=>({cells:[esc(e.from)+(e.to&&e.to!==e.from?' ~ '+esc(e.to.slice(5)):''),esc(e.title),evStatusPill(e.status),evSalesText(e)]})),['','','','num']):'<p class="meta">행사 이력이 없습니다.</p>'),
+ modal(v.name,venueBrief(id)+'<h3 class="vn-h">점장 협의 · 후속 관리 <small class="muted">AM만 보는 내용</small></h3><div id="talk-form" class="form-grid"><label>기록일<input type="date" name="date" value="'+D.today()+'"></label><label>차기 확인일 (선택)<input type="date" name="nextDate"></label><label>관련 행사 (선택)<select name="event">'+evOpts(evs.map(e=>[e.id,md(e.from)+' '+e.title]),'','없음')+'</select></label><label class="full">점장과 협의한 내용 · 코멘트<textarea name="summary" maxlength="2000"></textarea></label><label class="full">다음에 확인할 것<input name="next" maxlength="200"></label></div><div class="buttons" style="margin-top:8px"><button type="button" class="primary mini" data-act="talk-save" data-id="'+esc(id)+'">기록 추가</button></div>'
+  +(tks.length?'<ul class="talk-list">'+tks.map(k=>'<li><b>'+md(k.from)+'</b>'+(k.event&&EV.event.get(k.event)?' <small class="muted">'+esc(EV.event.get(k.event).title)+'</small>':'')+'<p class="desc">'+esc(k.summary||'')+'</p>'+(k.next||k.nextDate?'<small>다음: '+esc(k.next||'')+(k.nextDate?' · '+md(k.nextDate):'')+(k.doneAt?' · 확인함':'')+'</small>':'')+'<button type="button" class="mini" data-act="talk-del" data-id="'+esc(k.id)+'" data-venue="'+esc(id)+'">삭제</button></li>').join('')+'</ul>':'<p class="meta">협의 기록이 없습니다.</p>')
+  +'<h3 class="vn-h">행사 이력 '+evs.length+'건</h3>'+(evs.length?table(['기간','행사','상태','매출','매대·행거'],evs.map(e=>({cells:[evPeriod(e),esc(e.title),evStatusPill(e),evSalesText(e),evNum(e.res?.tables??e.tables)+' · '+evNum(e.res?.hangers??e.hangers)]})),['','','','num','num']):'<p class="meta">행사 이력이 없습니다.</p>'),
   button('행사장 정보 수정','vn-edit',{id})+button('이 행사장에 행사 등록','ev-new',{venue:id},'primary'));}
-async function talkSave(id){const f=$('#talk-form'),g=k=>f.querySelector('[name='+k+']').value.trim();const date=g('date'),summary=g('summary');if(!D.validDate(date))throw Error('협의일을 확인해 주세요.');if(!summary)throw Error('협의 내용을 입력해 주세요.');if(g('nextDate')&&!D.validDate(g('nextDate')))throw Error('다음 일정을 확인해 주세요.');
- const tid='tk-'+crypto.randomUUID().slice(0,18),data={venue:id,summary,next:g('next'),nextDate:g('nextDate')};await api('/api/am/items',{kind:'talk',items:[{id:tid,from:date,to:date,data}]});EV.talk.set(tid,{...data,id:tid,from:date,to:date});venueDetail(id);render();notify('협의 기록을 추가했습니다.');}
+async function talkSave(id){const f=$('#talk-form'),g=k=>f.querySelector('[name='+k+']').value.trim();const date=g('date'),summary=g('summary');
+ if(!D.validDate(date))throw Error('기록일을 확인해 주세요.');if(!summary)throw Error('협의 내용이나 코멘트를 입력해 주세요.');if(g('nextDate')&&!D.validDate(g('nextDate')))throw Error('차기 확인일을 확인해 주세요.');
+ const tid='tk-'+crypto.randomUUID().slice(0,18),data={venue:id,event:g('event'),summary,next:g('next'),nextDate:g('nextDate')};
+ await api('/api/am/items',{kind:'talk',items:[{id:tid,from:date,to:date,data}]});EV.talk.set(tid,{...data,id:tid,from:date,to:date});venueDetail(id);render();notify('기록을 추가했습니다.');}
 async function evAction(act,d){
  if(act==='ev-tab'){A.evTab=d.tab;render();return true;}
- if(act==='ev-new'){closeModal();eventForm(null,{venue:d.venue});return true;}
+ if(act==='ev-new'){closeModal();eventForm(null,{venue:d.venue,prior:d.prior});return true;}
  if(act==='ev-open'){const e=EV.event.get(d.id);if(e){closeModal();eventForm(e);}return true;}
  if(act==='ev-save'){await eventSave();return true;}
+ if(act==='ev-photo-del'){const x=A.evForm;if(x?.res?.photos){x.res.photos.splice(+d.i,1);$('#ev-photo-list').innerHTML=evPhotoList(x);}return true;}
  if(act==='ev-del'){await api('/api/am/items',{kind:'event',remove:[d.id]});EV.event.delete(d.id);closeModal();render();notify('행사를 삭제했습니다.');return true;}
- if(act==='ev-check'){const e=EV.event.get(d.id);if(!e)return true;const {id,from,to,updatedAt,...data}=e;data.checks={...(data.checks||{}),[d.n]:D.today()};await api('/api/am/items',{kind:'event',items:[{id,from,to,data}]});EV.event.set(id,{...e,checks:data.checks});render();notify('준비 항목을 완료로 표시했습니다.');return true;}
+ if(act==='ev-check'){const e=EV.event.get(d.id);if(!e)return true;const {id,from,to,updatedAt,...data}=e;data.checks={...(data.checks||{}),[d.n]:D.today()};await api('/api/am/items',{kind:'event',items:[{id,from,to,data}]});EV.event.set(id,{...e,checks:data.checks});render();notify('확인으로 표시했습니다.');return true;}
+ if(act==='talk-done'){const k=EV.talk.get(d.id);if(!k)return true;const {id,from,to,updatedAt,...data}=k;data.doneAt=D.today();await api('/api/am/items',{kind:'talk',items:[{id,from,to,data}]});EV.talk.set(id,{...k,doneAt:data.doneAt});render();notify('차기 확인을 완료로 표시했습니다.');return true;}
  if(act==='ev-venue-new'){closeModal();venueForm(null);return true;}
  if(act==='ev-venue'){venueDetail(d.id);return true;}
  if(act==='vn-edit'){closeModal();venueForm(EV.venue.get(d.id));return true;}
@@ -364,8 +487,6 @@ async function evAction(act,d){
  if(act==='talk-save'){await talkSave(d.id);return true;}
  if(act==='talk-del'){await api('/api/am/items',{kind:'talk',remove:[d.id]});EV.talk.delete(d.id);venueDetail(d.venue);return true;}
  return false;}
-
-
 // ---- 매장 알림 위젯·브라우저 매장 등록: 등록코드 발급 · 연결 해제 · 갱신 시각 · 대리 완료 ----
 const WG={data:null,busy:false};
 function wgLoad(){if(WG.busy)return;WG.busy=true;api('/api/am/widget').then(b=>{WG.data=b;}).catch(e=>{WG.data={error:e.message,devices:[],pending:[]};}).finally(()=>{WG.busy=false;render();});}
