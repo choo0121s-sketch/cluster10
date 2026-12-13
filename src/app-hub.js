@@ -97,11 +97,14 @@ function futureBoard(code){const rows=A.daily.filter(r=>r.code===code),meta=A.mo
 
 // ── 내 매장 화면 ────────────────────────────────────
 function myStoreView(){const mine=myStore();if(!mine||A.picking)return storePicker();const code=viewCode(),isMine=code===mine,s=storeOf(code)||{},mode=monthMode();A.tab=A.tab||'input';A.analysisCode=code;
- let body='';if(A.tab==='input'){const m=monthStats(code),date=isMine?(A.inputDate||yesterday()):'',entry=isMine?'<div class="mystore-entry">'+entryCard(code,date,liveRow(code,date))+'</div>':'';
+ let body='';if(A.tab==='input'){const m=monthStats(code),date=isMine?(A.inputDate||yesterday()):'',
+   // 조회 월과 입력 날짜를 섞지 않는다: 그 달 날짜만 입력란을 보이고, 이번 달 화면은 1일의 전월 말일 입력(전일)도 허용한다. 미래 달은 입력란 없음.
+   showEntry=isMine&&mode!=='future'&&!!date&&(date.slice(0,7)===A.month||(mode==='current'&&date===yesterday())),
+   entry=showEntry?'<div class="mystore-entry">'+entryCard(code,date,liveRow(code,date))+'</div>':'';
   const status=mode==='current'?summaryCard(code,m)+recentDays(code,m,date,isMine)+weekMini(code):mode==='past'?recentDays(code,m,date,isMine)+weekMini(code):weekMini(code);
-  body=willHero(code,m)+'<div class="mystore'+(isMine?'':' solo')+'">'+entry+'<div class="mystore-status">'+status+'</div></div>'+(isMine?monthTargetPanel(code):'');}
+  body=willHero(code,m)+(mode==='future'&&isMine?monthTargetPanel(code):'')+'<div class="mystore'+(entry?'':' solo')+'">'+entry+'<div class="mystore-status">'+status+'</div></div>'+(isMine&&mode!=='future'?monthTargetPanel(code):'');}
  else if(A.tab==='daily')body=dailyWeeklyView(code,isMine);else body=trendView(code);
- return storeHead(code,button('입력 매장 변경','pick-store'))+wxLine([s.region])+(isMine?noticeLine(code):otherStoreBanner(code))+'<div class="hub-bar">'+tabBar()+monthNav()+'</div>'+body;}
+ return (isMine?quickEntryBar(code):'')+storeHead(code,button('입력 매장 변경','pick-store'))+wxLine([s.region])+(isMine?noticeLine(code):otherStoreBanner(code))+'<div class="hub-bar">'+tabBar()+monthNav()+'</div>'+body;}
 function planResultModal(code,date){const h=planResultHTML(code,date);modal(storeName(code)+' · '+md(date)+' 계획 대비 결과',h||empty('이 날짜에는 영업 전 의지 매출 기록이 없습니다.'),button('닫기','close'));}
 
 // 월 이동 · 연도 선택 · 결과 보기 (다른 리스너보다 먼저 상태를 정리한다)
@@ -111,3 +114,14 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');co
  else if(d.act==='plan-result'){planResultModal(d.code,d.date);}},true);
 document.addEventListener('toggle',e=>{if(e.target.matches?.('.month-pop')){A.monthPop=e.target.open;if(!e.target.open)A.pickYear=null;}},true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const pop=document.querySelector('.month-pop[open]');if(pop){pop.open=false;A.monthPop=false;pop.querySelector('summary')?.focus();}}});
+
+// 전일 실적 바로가기 (매장명 위): 전일 미입력 · 입력 완료 · 정기휴무 · 과거 미입력. 누르면 그 날짜 입력란으로 이동한다.
+function quickEntryBar(code){const y=yesterday(),t=D.today(),ym0=y.slice(0,7);if(!A.cache?.loaded?.has(ym0))return '';
+ const row=liveRow(code,y)||{},act=D.actual(row),from=t.slice(8)==='01'?ym0+'-01':t.slice(0,7)+'-01';
+ const past=D.between(from,D.plus(y,-1)).filter(d=>{const r=liveRow(code,d)||{date:d};return !D.finite(D.actual(r))&&!D.isClosed(r);});
+ const lab='전일 '+md(y);let main;
+ if(D.finite(act))main='<span class="qe-state good">'+lab+' 입력 완료</span><span class="qe-val">'+won(act)+'원</span>'+button('수정','set-date',{date:y,unlock:1},'mini');
+ else if(D.isClosed(row))main='<span class="qe-state">'+lab+' 정기휴무</span>';
+ else main='<span class="qe-state bad">'+lab+' 실적 미입력</span>'+button('전일 실적 입력','set-date',{date:y},'primary mini');
+ const pastTxt=past.length?'<span class="qe-past"><span class="qe-state warn">과거 미입력 '+past.length+'일</span> '+button(md(past[0])+' 입력','set-date',{date:past[0]},'mini')+'</span>':'';
+ return '<div class="quick-entry" role="status">'+main+pastTxt+'</div>';}

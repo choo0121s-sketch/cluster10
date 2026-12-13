@@ -440,3 +440,16 @@ details.reflect li{margin:2px 0}
 .alert-list li.bad{border-color:#efc2c8;background:#fff5f6}
 .alert-list li.good{color:#4b5d73}
 @media(max-width:480px){.alert-list li{grid-template-columns:1fr;gap:2px}}
+/* 전일 실적 바로가기 (최종 개선안 9-4) */
+.quick-entry{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+.quick-entry .qe-state{font-weight:700;color:#33445a}
+.quick-entry .qe-state.good{color:var(--green)}
+.quick-entry .qe-state.bad{color:var(--red)}
+.quick-entry .qe-state.warn{color:#8a5a12}
+.quick-entry .qe-val{font-variant-numeric:tabular-nums;color:#33445a}
+.quick-entry .qe-past{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.quick-entry button{min-height:40px}
+.mystore-entry{scroll-margin-top:12px}
+@media(max-width:600px){.quick-entry .qe-past{margin-left:0}}
+.setup-import:not([open]) summary{padding-bottom:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.setup-import:not([open]){padding-top:14px;padding-bottom:14px}
