@@ -70,7 +70,7 @@ function dLabel(due){const t=D.today();if(!due)return '';const n=Math.round((Dat
 function amTasks(){const t=D.today(),we=D.plus(D.monday(t),6),s=A.state||{},out=[];
  for(const r of s.actions||[])if(openTask(r)&&((r.due&&r.due<=we)||r.priority==='긴급'))out.push({kind:'actions',id:r.id,title:titleOf('actions',r),code:r.code,due:r.due||'',src:'개선과제',urgent:r.priority==='긴급'});
  for(const r of s.weeks||[]){const due=r.due||r.date||'';if(openTask(r)&&due&&due<=we)out.push({kind:'weeks',id:r.id,title:titleOf('weeks',r),code:r.code,due,src:'AM 업무',urgent:r.priority==='긴급'});}
- for(const r of s.visits||[])if(r.fbStatus!=='완료'&&r.due&&r.due<=we)out.push({kind:'visits',id:r.id,title:'입점 FB · '+(String(r.feedback||'').split('\n')[0].slice(0,40)||storeName(r.code)),code:r.code,due:r.due,src:'입점이력',urgent:false});
+ for(const r of s.visits||[])if(r.fbStatus!=='완료'&&r.due&&r.due<=we)out.push({kind:'visits',id:r.id,title:(visitRole(r)==='CL'?'CL 입점 FB · ':'입점 FB · ')+(String(r.feedback||'').split('\n')[0].slice(0,40)||storeName(r.code)),code:r.code,due:r.due,src:'입점이력',urgent:false});
  if(EV.loaded.has('event'))for(const c of evChecks())if(c.due<=we)out.push({kind:'events',act:c.kind==='talk'?'ev-venue':'ev-open',id:c.kind==='talk'?c.talk.venue:c.e.id,title:(c.kind==='talk'?'행사 차기 확인 · ':'행사 '+c.lab+' · ')+c.what+(c.kind==='event'?' ('+c.e.title+')':''),code:c.e.code,due:c.due,dueText:c.dueText,src:'행사 관리',urgent:c.n<=30});
  for(const x of salesAlerts())out.push(x);
  return out.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||b.urgent-a.urgent);}
@@ -87,7 +87,7 @@ function shareBoard(){const all=activeStores(),t=D.today(),list=(A.notices?.noti
 // ---- 영업 실적 현황 ----
 function amMetrics(g,r,inc){return coreMetrics(g,r,inc);}
 const amTabs=[['sales','매출 현황'],['kpi','KPI 현황'],['mix','성별 구성비'],['ops','운영 현황']];
-function lastVisit(code){const v=(A.state?.visits||[]).filter(v=>v.code===code&&v.date).sort((a,b)=>b.date.localeCompare(a.date));return {last:v[0],prev:v.find((x,i)=>i>0&&D.finite(x.score))};}
+function lastVisit(code){const v=(A.state?.visits||[]).filter(v=>v.code===code&&v.date&&isOwn(v)).sort((a,b)=>b.date.localeCompare(a.date));return {last:v[0],prev:v.find((x,i)=>i>0&&D.finite(x.score))};}
 function amTable(stats,r){const d=dashState(),tab=amTabs.some(([k])=>k===d.metric)?d.metric:'sales',marks=visitMarks(),vis=stats.some(x=>D.finite(x.p.visitors)),kids=stats.some(x=>D.finite(x.p.kids));
  const unitAllowed=tab==='sales'||tab==='kpi',unit=unitAllowed?d.unit:'store';
  const nameCell=x=>'<button type="button" class="store-link" data-act="dash-store" data-code="'+x.s.code+'">'+esc(x.s.name)+'</button>'+issueMark(x.s.code,r)+(marks.has(x.s.code)?'<span class="visit-dot" title="'+marks.get(x.s.code)+' 방문 예정">'+marks.get(x.s.code)+' 방문</span>':'')+(tab==='ops'?'':statPill(x,r))+'<span class="sub">'+esc(x.s.region+' · '+channelText(x.s))+'</span>';
@@ -138,11 +138,11 @@ function improveBoard(){const t=D.today(),s=A.state||{},stores=activeStores();co
  const li=(main,sub,code)=>'<li><button type="button" class="store-link plain" data-act="view-store" data-code="'+esc(code)+'">'+esc(main)+'</button><span>'+sub+'</span></li>';
  const col=(title,items,emptyText)=>'<div class="imp-col"><h3>'+title+'</h3>'+(items.length?'<ul class="imp-list">'+items.join('')+'</ul>':'<p class="meta">'+emptyText+'</p>')+'</div>';
  return '<section class="panel am-improve"><div class="panel-head"><h2>입점 및 개선 현황</h2><div class="buttons">'+button('입점이력','route',{page:'visits'},'mini')+button('개선과제','route',{page:'actions'},'mini')+'</div></div><div class="imp-grid">'+
-  col('개선 우선 매장',pri.map(x=>li(x.st.name,[x.tasks.length?'진행 과제 '+x.tasks.length:'',x.lateN?'<b class="bad">지연 '+x.lateN+'</b>':'',x.drop?'점수 하락':'',x.rep?'<b class="bad">연속 미흡 '+x.rep+'</b>':''].filter(Boolean).join(' · '),x.st.code)),'진행 중인 개선과제·연속 미흡 항목이 없습니다.')+
+  col('개선 우선 매장',pri.map(x=>li(x.st.name,[x.tasks.length?'진행 과제 '+x.tasks.length:'',x.lateN?'<b class="bad">지연 '+x.lateN+'</b>':'',x.drop?'점수 하락':'',x.rep?'<b class="bad">반복·재발 미비 '+x.rep+'</b>':''].filter(Boolean).join(' · '),x.st.code)),'진행 중인 개선과제·반복 미비 항목이 없습니다.')+
   col('미완료 입점 피드백',fb.slice(0,5).map(v=>li(storeName(v.code),esc(String(v.feedback).split('\n')[0].slice(0,28))+(v.due?' · '+dLabel(v.due):''),v.code)),'미완료 피드백이 없습니다.')+
   col('장기 미방문 (30일 초과)',longGap.slice(0,5).map(x=>li(x.st.name,x.gap===null?'입점 기록 없음':x.gap+'일',x.st.code)),'30일 넘게 방문하지 않은 매장이 없습니다.')+
   '</div>'+repeatBlock(rt,viReady)+'</section>';}
-function repeatBlock(rt,ready){const h='<div class="imp-top"><h3>반복 미흡 항목 TOP 5 <small>최근 90일 · 항목을 읽은 입점 '+rt.visits+'건'+(rt.sample?' · <span class="tag warn">샘플 포함</span>':'')+'</small></h3>';if(!ready&&!rt.visits)return h+'<p class="meta">불러오는 중…</p></div>';if(!rt.top.length)return h+'<p class="meta">'+(rt.visits?'최근 90일 X 항목이 없습니다.':'입점 기록에서 본사 입점이력 엑셀을 읽으면 항목별 O·X로 자동 집계됩니다.')+'</p></div>';const max=rt.top[0].n;return h+'<ol class="rep-list">'+rt.top.map(e=>'<li><div class="rep-text"><small>'+esc(e.x.cat+' › '+(e.x.sub||''))+'</small><span>'+esc(e.x.text)+'</span></div><div class="rep-bar" aria-hidden="true"><i style="width:'+Math.round(e.n/max*100)+'%"></i></div><div class="rep-n"><b>'+e.n+'회</b><small>'+e.stores.size+'개점 · 최근 '+esc(e.last.slice(5).replace('-','/'))+'</small></div></li>').join('')+'</ol></div>';}
+function repeatBlock(rt,ready){const h='<div class="imp-top"><h3>클러스터 공통 미비 TOP 5 <small>최근 90일 · AM 본인 평가 '+rt.stores+'개점 기준'+(rt.sample?' · <span class="tag warn">샘플 포함</span>':'')+'</small></h3>';if(!ready&&!rt.stores)return h+'<p class="meta">불러오는 중…</p></div>';if(!rt.top.length)return h+'<p class="meta">'+(rt.stores?'매장별 최근 입점에서 현재 미비(X) 항목이 없습니다.':'AM 본인 입점 기록에서 본사 입점이력 엑셀을 읽으면 항목별 O·X로 자동 집계됩니다.')+'</p></div>';const max=Math.max(1,rt.stores);return h+'<ol class="rep-list">'+rt.top.map(e=>'<li><div class="rep-text"><small>'+esc(e.x.cat+' › '+(e.x.sub||''))+'</small><span>'+esc(e.x.text)+'</span></div><div class="rep-bar" aria-hidden="true"><i style="width:'+Math.round(e.n/max*100)+'%"></i></div><div class="rep-n"><b>'+e.n+'개점</b><small>'+(e.rep?'반복·재발 '+e.rep+' · ':'')+'최근 '+esc(e.last.slice(5).replace('-','/'))+'</small></div></li>').join('')+'</ol><p class="meta">매장마다 가장 최근 본인 입점의 현재 X만 셉니다. 이미 개선된 항목은 과거 횟수가 많아도 빠집니다.</p></div>';}
 
 function amDashboard(){const d=dashState(),list=hubList(),t=D.today();let r=dashRange();
  let out='<div class="page-head am-head"><div><div class="eyebrow">AM OVERVIEW</div><h1>'+(+t.slice(5,7))+'월 '+(+t.slice(8))+'일 '+D.weekday(t)+'요일</h1></div><div class="buttons">'+button('입점 기록','new',{kind:'visits'})+button('업무 추가','new',{kind:'weeks'},'primary')+'</div></div>'+wxLine(A.region?[A.region]:['부산','울산']);
@@ -213,12 +213,14 @@ const itemKey=x=>String(x.text||'').replace(/[\s()※→·,.]/g,'').slice(0,60);
 function visitItemsOf(v){return VI.map.get(v.id)||null;}
 function visitFormExtras(row){const form=$('#record-form');if(!form)return;const box=document.createElement('div');box.className='visit-import';box.innerHTML='<div class="vi-head"><div><h3>본사 입점이력 엑셀 읽기</h3><p class="meta">입점일·시간·등급·총점·32개 항목 O·X·FB를 채웁니다. 원본 파일은 저장하지 않고 요약만 남깁니다.</p></div><label class="file-btn">엑셀 선택<input id="visit-xlsx" type="file" accept=".xlsx,.xls,.xlsb"></label></div><div id="visit-parse" aria-live="polite">'+(VI.map.get(row.id)?visitParseSummary(VI.map.get(row.id),true):'')+'</div>';form.prepend(box);}
 function visitParseSummary(p,saved){const xs=(p.items||[]).filter(x=>x.ox==='X'),flags=(p.items||[]).filter(x=>x.flags?.length);
- return '<div class="vi-sum">'+(p.sample?'<span class="tag warn">샘플</span>':'')+'<span class="tag">'+(saved?'저장된 항목':'읽은 항목')+' '+(p.items||[]).length+'개</span><span class="tag">O '+((p.items||[]).length-xs.length)+' · X '+xs.length+'</span><span class="tag">원본 총점 '+(p.total??'—')+'점 · 등급 '+esc(p.grade||'—')+'</span>'+(p.total!=null&&p.recalc!==p.total?'<span class="tag bad">재계산 '+p.recalc+'점</span>':'')+'</div>'+
- (p.warnings||[]).map(w=>'<p class="vi-warn">'+esc(w)+'</p>').join('')+(flags.length?'':'')+(xs.length?'<p class="meta">X 항목: '+xs.map(x=>esc(x.sub||x.cat)+' · '+esc(x.text.slice(0,24))).join(' / ')+'</p>':'');}
+ const rule=p.gradeRule?'등급 조건: '+p.gradeRule.thresholds[0]+'점↑ A(필수 '+p.gradeRule.a.length+'개 중 X 있으면 B) · '+p.gradeRule.thresholds[1]+'점↑ B(필수 '+p.gradeRule.b.length+'개 중 X 있으면 C) · '+p.gradeRule.thresholds[2]+'점↑ C · '+p.gradeRule.thresholds[3]+'점↑ D':'';
+ return '<div class="vi-sum">'+(p.sample?'<span class="tag warn">샘플</span>':'')+(p.form?'<span class="tag">'+p.form+' 양식'+(p.evaluator?' · '+esc(p.evaluator):'')+'</span>':'')+'<span class="tag">'+(saved?'저장된 항목':'읽은 항목')+' '+(p.items||[]).length+'개</span><span class="tag">O '+((p.items||[]).length-xs.length)+' · X '+xs.length+'</span><span class="tag">원본 총점 '+(p.total??'—')+'점 · 등급 '+esc(p.grade||'—')+'</span>'+(p.total!=null&&p.recalc!==p.total?'<span class="tag bad">재계산 '+p.recalc+'점</span>':'')+'</div>'+
+ (p.warnings||[]).map(w=>'<p class="vi-warn">'+esc(w)+'</p>').join('')+(rule?'<p class="meta">'+esc(rule)+' <small>(이 양식 원본 수식 기준)</small></p>':'')+(p.due?'<p class="meta">FB 완료기한 '+esc(p.due)+(p.dueAssumed?' (본사 기본 입점일 +D2)':' (양식 기준 입점일 +D'+p.dueDays+')')+'</p>':'')+(flags.length?'':'')+(xs.length?'<p class="meta">X 항목: '+xs.map(x=>esc(x.sub||x.cat)+' · '+esc(x.text.slice(0,24))).join(' / ')+'</p>':'');}
 async function readVisitFile(file){const out=$('#visit-parse');if(!file||!A.form)return;out.innerHTML='<p class="meta">읽는 중…</p>';
  try{const p=await parseFile(file,{codes:activeStores().map(s=>s.code)});if(p.type!=='visit')throw Error('입점이력 양식이 아닙니다. 본사 입점이력 엑셀을 선택해 주세요.');
   const f=$('#record-form'),set=(k,v)=>{const el=f.querySelector('[name="'+k+'"]');if(el&&v!==undefined&&v!==null&&v!=='')el.value=v;};
   const known=A.stores.some(s=>s.code===p.code&&s.active!==false);if(known)set('code',p.code);
+  const role=p.form==='CL'?'CL':p.form==='AM'?(!p.evaluator||p.evaluator.replace(/\s/g,'')===OWNER_NAME?OWN_ROLE:'이전 AM'):'';const rs=f.querySelector('[name="evalRole"]');if(rs){rs.value=role;rs.classList.toggle('need',!role);}set('evaluator',p.evaluator||(p.form==='AM'&&!p.evaluator?OWNER_NAME:''));
   set('date',p.date);set('arrival',p.arrival);set('departure',p.departure);set('grade',p.grade);set('score',p.total??p.recalc);set('due',p.due);
   const fb=f.querySelector('[name="feedback"]');if(fb&&!fb.value.trim()&&p.fbs.length)fb.value=p.fbs.map(x=>'· '+x.text).join('\n');
   const {originalBytes,hash,schema,...keep}=p;A.form.visitParsed={...keep,fileName:file.name.slice(0,120),fileHash:hash||''};
@@ -227,26 +229,57 @@ async function readVisitFile(file){const out=$('#visit-parse');if(!file||!A.form
 async function saveVisitItems(row,p){const data={...p,code:row.code,date:row.date};await api('/api/am/items',{kind:'visitItems',items:[{id:row.id,from:row.date,to:row.date,data}]});VI.map.set(row.id,{...data,id:row.id,from:row.date,to:row.date});}
 function visitDetailExtras(r){const body=$('#modal .modal-body');if(!body)return;const box=document.createElement('div');box.className='visit-detail';body.append(box);
  const draw=p=>{if(!p){box.innerHTML='<p class="meta">항목별 O·X가 없습니다. 수정에서 본사 입점이력 엑셀을 읽으면 반복 미흡 분석에 포함됩니다.</p>';return;}
-  const acts=A.state.actions||[];const prevV=(A.state.visits||[]).filter(v=>v.code===r.code&&v.date<r.date).sort((a,b)=>b.date.localeCompare(a.date)).find(v=>VI.map.get(v.id));const prevX=new Set(prevV?VI.map.get(prevV.id).items.filter(x=>x.ox==='X').map(itemKey):[]);
+  const acts=A.state.actions||[];const own=isOwn(r),stat=own?itemStatus(r.code,r.id):null,common=visitRole(r)==='CL'?new Set(commonWithCL(r).map(c=>itemKey(c.x))):new Set();
   let cat='';const rows=p.items.map(x=>{const linked=acts.find(a=>a.sourceVisit===r.id&&a.sourceItem===itemKey(x));const head=x.cat!==cat?(cat=x.cat,'<tr class="vi-cat"><th colspan="4">'+esc(x.cat||'기타')+'</th></tr>'):'';
-   return head+'<tr class="'+(x.ox==='X'?'is-x':'')+'"><td>'+esc(x.sub||'')+'</td><td>'+esc(x.text)+(x.flags?.length?'<small class="vi-flag">'+esc(x.flags.join(' · '))+'</small>':'')+(x.ox==='X'&&prevX.has(itemKey(x))?' <span class="tag bad">반복</span>':'')+'</td><td class="ox">'+(x.ox||'—')+'<small>'+(x.score??'—')+'/'+(x.pts??'—')+'</small></td><td>'+(x.ox==='X'?(linked?button('과제 보기','detail',{kind:'actions',id:linked.id},'mini'):button('개선과제로','visit-item-action',{id:r.id,no:x.no},'mini')):'')+'</td></tr>';}).join('');
-  box.innerHTML='<h3>평가 항목 '+p.items.length+'개</h3>'+visitParseSummary(p,true)+'<div class="table-wrap"><table class="vi-table"><thead><tr><th>구분</th><th>항목</th><th>O·X</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+   return head+'<tr class="'+(x.ox==='X'?'is-x':'')+'"><td>'+esc(x.sub||'')+'</td><td>'+esc(x.text)+(x.flags?.length?'<small class="vi-flag">'+esc(x.flags.join(' · '))+'</small>':'')+(()=>{const e=stat?.map.get(itemKey(x));return e&&e.st!=='정상'?' <span class="tag '+ST_TONE[e.st]+'">'+e.st+(e.streak>1?' '+e.streak+'회':'')+'</span>':'';})()+(common.has(itemKey(x))?' <span class="tag bad">AM·CL 공통</span>':'')+'</td><td class="ox">'+(x.ox||'—')+'<small>'+(x.score??'—')+'/'+(x.pts??'—')+'</small></td><td>'+(x.ox==='X'?(linked?button('과제 보기','detail',{kind:'actions',id:linked.id},'mini'):button('개선과제로','visit-item-action',{id:r.id,no:x.no},'mini')):'')+'</td></tr>';}).join('');
+  const tr=own?ownTrend(r.code):null,i=tr?tr.list.findIndex(v=>v.id===r.id):-1,pv=i>0?tr.list[i-1]:null;
+  box.innerHTML='<div class="vi-role">'+roleTag(r)+(r.evaluator?'<span>평가자 '+esc(r.evaluator)+'</span>':'')+(own?(pv?'<span>본인 전회('+esc(pv.date)+') 대비 '+(D.finite(r.score)&&D.finite(pv.score)?((r.score-pv.score>0?'+':'')+n(r.score-pv.score)+'점'):'—')+(r.grade&&pv.grade&&r.grade!==pv.grade?' · 등급 '+esc(pv.grade)+' → '+esc(r.grade):'')+'</span>':'<span class="muted">본인 첫 평가</span>'):'<span class="muted">참고 자료 · 본인 점수 추이·미비 분석에 포함하지 않음</span>')+'</div><h3>평가 항목 '+p.items.length+'개</h3>'+visitParseSummary(p,true)+'<div class="table-wrap"><table class="vi-table"><thead><tr><th>구분</th><th>항목</th><th>O·X</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
    (p.fbs?.length&&!String(r.feedback||'').includes(p.fbs[0].text)?'<h3>FB '+p.fbs.length+'건'+(p.due?' · 완료기한 '+esc(p.due):'')+'</h3><ul class="vi-fb">'+p.fbs.map(f=>'<li>'+esc(f.text)+(f.done?' <span class="tag good">실시</span>':'')+'</li>').join('')+'</ul>':'')+
    (p.note?'<details class="vi-note"><summary>개선점 원문 보기</summary><p class="desc">'+esc(p.note)+'</p></details>':'');};
  const got=VI.map.get(r.id);if(got){draw(got);return;}box.innerHTML='<p class="meta">항목을 불러오는 중…</p>';api('/api/am/items?kind=visitItems&from='+r.date+'&to='+r.date).then(b=>{for(const it of b.items)VI.map.set(it.id,it);draw(VI.map.get(r.id));}).catch(e=>{box.innerHTML='<p class="vi-warn">'+esc(e.message)+'</p>';});}
 const CAT_TO_ACTION={'근무 기본':'인력·조직','매장':'상품 운영','후방':'기타'};
 async function visitItemToAction(id,no){const v=(A.state.visits||[]).find(x=>x.id===id),p=VI.map.get(id),x=p?.items.find(i=>i.no===+no);if(!v||!x)return;const key=itemKey(x);
  const repeated=repeatInfo(v.code).has(key);closeModal();await editRecord('actions',undefined,v.code);const f=$('#record-form'),set=(k,val)=>{const el=f?.querySelector('[name="'+k+'"]');if(el)el.value=val;};
- set('title',(x.sub?x.sub+' · ':'')+x.text.slice(0,40));set('category',CAT_TO_ACTION[x.cat]||'기타');set('found',v.date);set('start',D.today());set('problem',v.date+' 입점이력 X 항목'+(repeated?' (연속 미흡)':'')+'\n'+x.cat+' > '+x.sub+' > '+x.text);set('priority',repeated?'상':'중');set('due',D.plus(D.today(),14));
+ set('title',(x.sub?x.sub+' · ':'')+x.text.slice(0,40));set('category',CAT_TO_ACTION[x.cat]||'기타');set('found',v.date);set('start',D.today());set('problem',v.date+' 입점이력 X 항목'+(repeated?' (반복 미비)':'')+'\n'+x.cat+' > '+x.sub+' > '+x.text);set('priority',repeated?'상':'중');set('due',D.plus(D.today(),14));
  A.form.row.sourceVisit=id;A.form.row.sourceItem=key;}
-// 같은 매장의 최근 두 입점에서 연속 X인 항목
-function repeatInfo(code){const vs=(A.state.visits||[]).filter(v=>v.code===code&&VI.map.get(v.id)).sort((a,b)=>b.date.localeCompare(a.date));if(vs.length<2)return new Set();const xa=new Set(VI.map.get(vs[0].id).items.filter(x=>x.ox==='X').map(itemKey));return new Set(VI.map.get(vs[1].id).items.filter(x=>x.ox==='X'&&xa.has(itemKey(x))).map(itemKey));}
-function repeatTop(from,to){const vs=(A.state.visits||[]).filter(v=>v.date>=from&&v.date<=to&&VI.map.get(v.id)&&activeStores().some(s=>s.code===v.code));const m=new Map();
- for(const v of vs)for(const x of VI.map.get(v.id).items){if(x.ox!=='X')continue;const k=itemKey(x);const e=m.get(k)||{x,n:0,stores:new Set(),last:''};e.n++;e.stores.add(v.code);if(v.date>e.last)e.last=v.date;m.set(k,e);}
- return {visits:vs.length,sample:vs.some(v=>VI.map.get(v.id).sample),top:[...m.values()].sort((a,b)=>b.n-a.n||b.stores.size-a.stores.size||b.last.localeCompare(a.last)).slice(0,5)};}
-function storeVisitInsight(code){wantVisitItems(D.plus(D.today(),-365));const vs=(A.state.visits||[]).filter(v=>v.code===code&&VI.map.get(v.id)).sort((a,b)=>b.date.localeCompare(a.date));if(!vs.length)return '<p class="meta">항목별 O·X가 있는 입점 기록이 아직 없습니다.</p>';
- const rep=repeatInfo(code),last=VI.map.get(vs[0].id),xs=last.items.filter(x=>x.ox==='X');
- return '<div class="vi-store"><h3>최근 입점 X 항목 <small>'+esc(vs[0].date)+(last.sample?' · <span class="tag warn">샘플</span>':'')+'</small></h3>'+(xs.length?'<ul class="vi-fb">'+xs.map(x=>'<li>'+esc((x.sub?x.sub+' · ':'')+x.text)+(rep.has(itemKey(x))?' <span class="tag bad">연속 미흡</span>':'')+'</li>').join('')+'</ul>':'<p class="meta">X 항목 없음</p>')+button('입점 상세','detail',{kind:'visits',id:vs[0].id},'mini')+'</div>';}
+// ===== 입점 평가 구분과 미비 상태 (최종 개선안 8) =====
+// 성과·추이·미비 분석은 'AM 본인' 평가만 쓴다. CL·이전 AM 평가는 참고용으로 따로 보여주고 점수를 섞거나 평균하지 않는다.
+const OWN_ROLE='AM 본인',OWNER_NAME='추장헌',EVAL_ROLES=['AM 본인','CL','이전 AM'];
+function visitRole(v){if(EVAL_ROLES.includes(v?.evalRole))return v.evalRole;return VI.map.get(v?.id)?.form==='CL'?'CL':OWN_ROLE;}
+const isOwn=v=>visitRole(v)===OWN_ROLE;
+function ownVisits(code,withItems){return (A.state?.visits||[]).filter(v=>v.code===code&&v.date&&isOwn(v)&&(!withItems||VI.map.get(v.id))).sort((a,b)=>a.date.localeCompare(b.date)||String(a.updatedAt||'').localeCompare(String(b.updatedAt||'')));}
+// 항목 상태(본인 평가의 시간순): 연속 X=반복, X→O=개선, 개선 뒤 다시 X=재발, 첫 X=신규, 빈칸=미점검(정상으로 보지 않음)
+const ST_TONE={반복:'bad',재발:'bad',신규:'warn',개선:'good',미점검:'warn',정상:''};
+function itemStatus(code,uptoId){const vs=ownVisits(code,true);const end=uptoId?vs.findIndex(v=>v.id===uptoId):vs.length-1;if(end<0)return null;const seq=new Map();
+ for(let i=0;i<=end;i++)for(const x of VI.map.get(vs[i].id).items||[]){const k=itemKey(x);const e=seq.get(k)||{list:[]};e.x=x;e.list.push({ox:x.ox||'',id:vs[i].id});seq.set(k,e);}
+ const map=new Map(),curId=vs[end].id;
+ for(const [k,{x,list}] of seq){const cur=list.at(-1);if(cur.id!==curId)continue;const before=list.slice(0,-1).filter(e=>e.ox),prev=before.at(-1)?.ox;let st,streak=0;
+  if(!cur.ox)st='미점검';else if(cur.ox==='X'){st=prev==='X'?'반복':before.some(e=>e.ox==='X')?'재발':'신규';for(let i=list.length-1;i>=0&&list[i].ox==='X';i--)streak++;}else st=prev==='X'?'개선':'정상';
+  map.set(k,{x,st,streak});}
+ return {visit:vs[end],prev:vs[end-1]||null,map};}
+// 개선 우선 판단용: 현재(본인 최근 입점) 반복·재발 항목
+function repeatInfo(code){const r=itemStatus(code);return new Set(r?[...r.map].filter(([k,e])=>e.st==='반복'||e.st==='재발').map(([k])=>k):[]);}
+// 클러스터 공통 미비 TOP5: 매장별로 기간 안 '본인 최근 입점'의 현재 X만 센다(과거 누적 X·같은 매장 반복 방문은 중복 집계 안 함).
+function repeatTop(from,to){const m=new Map();let stores=0,sample=false;
+ for(const st of activeStores()){const vs=ownVisits(st.code,true).filter(v=>v.date>=from&&v.date<=to);if(!vs.length)continue;stores++;const last=vs.at(-1);if(VI.map.get(last.id).sample)sample=true;const r=itemStatus(st.code,last.id);
+  for(const [k,e] of r.map){if(e.x.ox!=='X')continue;const c=m.get(k)||{x:e.x,stores:new Set(),rep:0,last:''};c.stores.add(st.code);if(e.st==='반복'||e.st==='재발')c.rep++;if(last.date>c.last)c.last=last.date;m.set(k,c);}}
+ return {visits:stores,stores,sample,top:[...m.values()].map(c=>({...c,n:c.stores.size})).sort((a,b)=>b.n-a.n||b.rep-a.rep||b.last.localeCompare(a.last)).slice(0,5)};}
+// 본인 평가 점수 추이: 전회 대비 증감, 등급 변화
+function ownTrend(code){const vs=ownVisits(code).filter(v=>D.finite(v.score)||v.grade);const last=vs.at(-1),prev=vs.at(-2);return {last,prev,delta:last&&prev&&D.finite(last.score)&&D.finite(prev.score)?last.score-prev.score:null,gradeChange:last?.grade&&prev?.grade&&last.grade!==prev.grade?prev.grade+' → '+last.grade:'',list:vs};}
+// AM·CL 공통 지적: CL 입점의 X 항목 중 같은 시기(전후 60일) 본인 평가에서도 X인 항목
+function commonWithCL(clVisit){const cl=VI.map.get(clVisit.id);if(!cl)return [];const own=ownVisits(clVisit.code,true).filter(v=>Math.abs(Date.parse(v.date)-Date.parse(clVisit.date))<=60*864e5);if(!own.length)return [];
+ const near=own.sort((a,b)=>Math.abs(Date.parse(a.date)-Date.parse(clVisit.date))-Math.abs(Date.parse(b.date)-Date.parse(clVisit.date)))[0],ox=new Set((VI.map.get(near.id).items||[]).filter(x=>x.ox==='X').map(itemKey));
+ return (cl.items||[]).filter(x=>x.ox==='X'&&ox.has(itemKey(x))).map(x=>({x,ownDate:near.date}));}
+function roleTag(v){const r=visitRole(v);return '<span class="tag role-'+(r==='CL'?'cl':r===OWN_ROLE?'own':'prev')+'">'+esc(r)+'</span>';}
+function storeVisitInsight(code){wantVisitItems(D.plus(D.today(),-730));const own=itemStatus(code),tr=ownTrend(code);
+ const cl=(A.state.visits||[]).filter(v=>v.code===code&&visitRole(v)==='CL').sort((a,b)=>b.date.localeCompare(a.date))[0];
+ let html='<div class="vi-store"><h3>AM 본인 입점 분석</h3>';
+ if(tr.last)html+='<p class="vi-trend"><b>'+esc(tr.last.date)+'</b> '+(D.finite(tr.last.score)?n(tr.last.score)+'점':'')+(tr.last.grade?' · '+esc(tr.last.grade)+'등급':'')+(tr.delta!==null?' <span class="'+(tr.delta>0?'good':tr.delta<0?'bad':'muted')+'">전회 대비 '+(tr.delta>0?'+':'')+n(tr.delta)+'점</span>':tr.prev?'':' <span class="muted">(첫 본인 평가)</span>')+(tr.gradeChange?' · 등급 '+esc(tr.gradeChange):'')+'</p>';
+ if(!own)html+='<p class="meta">'+(tr.last?'항목별 O·X가 있는 본인 입점 기록이 없습니다. 입점 기록 수정에서 본사 입점이력 엑셀을 읽으면 분석됩니다.':'AM 본인 입점 기록이 아직 없습니다.')+'</p>';
+ else{const groups=['반복','재발','신규','미점검','개선'].map(st=>[st,[...own.map.values()].filter(e=>e.st===st)]).filter(([,l])=>l.length);
+  html+=(groups.length?'<ul class="vi-status">'+groups.map(([st,l])=>'<li><span class="pill '+ST_TONE[st]+'">'+st+(st==='반복'||st==='신규'||st==='재발'?' 미비':st==='개선'?' 완료':'')+' '+l.length+'</span><span>'+l.slice(0,4).map(e=>esc((e.x.sub?e.x.sub+' · ':'')+e.x.text.slice(0,30))+(e.streak>1?' ('+e.streak+'회 연속)':'')).join(' / ')+(l.length>4?' 외 '+(l.length-4):'')+'</span></li>').join('')+'</ul>':'<p class="meta">최근 본인 입점에서 미비 항목이 없습니다.</p>')+button('입점 상세','detail',{kind:'visits',id:own.visit.id},'mini');}
+ if(cl){const p=VI.map.get(cl.id),common=commonWithCL(cl);html+='<div class="vi-cl"><h3>최근 CL 평가 <small>참고 · 점수 합산 안 함</small></h3><p class="vi-trend"><b>'+esc(cl.date)+'</b> '+(D.finite(cl.score)?n(cl.score)+'점':'')+(cl.grade?' · '+esc(cl.grade)+'등급':'')+(cl.evaluator?' · '+esc(cl.evaluator):'')+'</p>'+(common.length?'<p class="meta"><b>AM·CL 공통 지적 '+common.length+'</b>: '+common.slice(0,4).map(c=>esc(c.x.text.slice(0,26))).join(' / ')+'</p>':'')+(cl.next?'<p class="meta"><b>다음 입점 시 확인</b>: '+esc(String(cl.next).slice(0,140))+'</p>':'')+(p?.note?'<details class="vi-note"><summary>총평·개선점·수치과제</summary><p class="desc">'+esc(p.note.slice(0,1500))+'</p></details>':'')+button('CL 상세','detail',{kind:'visits',id:cl.id},'mini')+'</div>';}
+ return html+'</div>';}
 
 // ===== 영업 이슈 (AM 전용, SALES HUB 비노출) =====
 // kind 'issue': {title,cat,impact,codes[],note}; from/to = 영향 기간. 전년 같은 기간 이슈를 함께 보여 전년비 해석을 돕는다.

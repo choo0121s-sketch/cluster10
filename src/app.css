@@ -491,3 +491,10 @@ details.reflect li{margin:2px 0}
 .guard-opt input{margin-top:3px;width:18px;height:18px;flex:none}
 .guard-opt .sub{display:block;font-weight:400;font-size:12.5px;color:#56607a;margin-top:2px}
 .guard-modes button{justify-self:start}
+/* 입점이력 AM·CL 구분 (최종 개선안 8) */
+.tag.role-own{background:#e8eef7;color:#20385a}.tag.role-cl{background:#f6efe0;color:#7a5a1c}.tag.role-prev{background:#eef0f3;color:#4c5a6c}
+.vi-role{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:13px;margin:16px 0 8px;color:#3d4f66}
+.vi-trend{font-size:14px;margin:4px 0 8px;color:#2b3d55}
+.vi-status{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:6px}.vi-status li{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5}.vi-status .pill{flex:none}
+.vi-cl{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+select.need{border-color:#b8892b;background-color:#fffaf0}

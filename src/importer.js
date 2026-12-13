@@ -125,9 +125,21 @@ globalThis.ClusterImport=(()=>{
   const fbs=[];let dueDays=null;const fbSheet=sheetsText.find(s=>s!==main&&s.g.some(r=>r.some(c=>norm(txt(c)).includes('FB공유'))));
   if(fbSheet){for(const r of fbSheet.g)for(const c of r){const m=txt(c).replace(/\s/g,'').match(/입점일\+D(\d+)/i);if(m)dueDays=+m[1];}
    fbSheet.g.forEach((row,r)=>{const cols=row.map((c,i)=>norm(txt(c))==='FB'?i:-1).filter(i=>i>=0);if(cols.length<2||!fbSheet.g[r+1])return;const nxt=fbSheet.g[r+1];cols.forEach(i=>{const t=txt(nxt[i]).trim();if(!t)return;const wc=row.findIndex((c,j)=>j>i&&norm(txt(c))==='실시자');const who=wc>=0?txt(nxt[wc]).trim():'';fbs.push({text:t.replace(/\n+/g,' / ').slice(0,300),done:!!who});});});}
-  const due=dueDays!==null?D.plus(date,dueDays):'';
+  // 본사 양식 기본: FB 수정 완료일 = 입점일 +D2 (시트에서 못 읽으면 기본값으로 쓰고 표시)
+  const dueAssumed=dueDays===null;if(dueAssumed)dueDays=2;
+  const due=D.plus(date,dueDays);
+  // AM·CL 양식 구분: AM 양식은 '입점 정보'(지역장·입점/퇴점 시간), CL 양식은 '매장 기초 정보'에 입점일자가 있고 총평·수치과제가 있다.
+  const hasAMInfo=!!find('입점 정보')||!!find('지역장'),hasCL=!find('입점 정보')&&!find('지역장')&&!!find('※ 총평');
+  const form=hasAMInfo?'AM':hasCL?'CL':'';const evaluator=form==='AM'?String(right('지역장')??'').trim().slice(0,40):'';const manager=String(right('점장')??'').trim().slice(0,40);
+  // 등급 산출 조건(양식별로 다름): 금번 평가 셀 수식에서 점수 기준과 필수 확인 항목을 읽어 그대로 보존한다.
+  let gradeRule=null;{const gp=find('금번 평가');if(gp){let cell=null;for(let c=gp.c+1;c<g[gp.r].length;c++){if(g[gp.r][c]&&g[gp.r][c].v!=null&&g[gp.r][c].v!==''){cell=g[gp.r][c];break;}}const f=cell?.f||'';
+   if(f){const th=[...f.matchAll(/>=\s*(\d+)/g)].map(m=>+m[1]);const ors=[...f.matchAll(/OR\(([^)]*)\)/g)].map(m=>[...new Set([...m[1].matchAll(new RegExp(oxColL+'(\\d+)','g'))].map(x=>+x[1]))].map(row=>items.find(i=>i.row===row)?.no).filter(Boolean));
+    if(th.length>=4)gradeRule={thresholds:th.slice(0,4),a:ors[0]||[],b:ors[1]||[],formula:f.slice(0,600)};}}}
+  const gradeOfScore=(score)=>{if(!gradeRule)return '';const [t1,t2,t3,t4]=gradeRule.thresholds,isX=no=>items.find(i=>i.no===no)?.ox==='X';if(score>=t1)return gradeRule.a.some(isX)?'B':'A';if(score>=t2)return gradeRule.b.some(isX)?'C':'B';if(score>=t3)return 'C';if(score>=t4)return 'D';return 'F';};
+  const gradeRecalc=gradeOfScore(recalc);if(gradeRule&&gradeRecalc&&total!==null&&recalc!==total&&gradeRecalc!==gradeOf('금번 평가'))warnings.push('재계산 '+recalc+'점에 이 양식의 등급 조건을 적용하면 '+gradeRecalc+'등급입니다(원본 '+(gradeOf('금번 평가')||'—')+'등급 보존, 참고용).');
+  if(!form)warnings.push('AM·CL 양식을 확정하지 못했습니다. 평가 구분을 직접 선택해 주세요.');
   const doneCount=items.filter(x=>x.ox==='X').length;
-  return {type:'visit',code,name,date,arrival:time(right('입점시간')),departure:time(right('퇴점시간')),gradePrev:gradeOf('전회 평가'),grade:gradeOf('금번 평가'),total,recalc,max,sumScores,items,xCount:doneCount,note:note.slice(0,6000),fbs:fbs.slice(0,40),dueDays,due,numbers,sheet:main.name,sourceSheets:[main.name,...fbSheet?[fbSheet.name]:[]],warnings,basis:'원본 총점·등급 보존 · O·X×배점 재계산은 참고'};
+  return {type:'visit',form,evaluator,manager,gradeRule,gradeRecalc,dueAssumed,code,name,date,arrival:time(right('입점시간')),departure:time(right('퇴점시간')),gradePrev:gradeOf('전회 평가'),grade:gradeOf('금번 평가'),total,recalc,max,sumScores,items,xCount:doneCount,note:note.slice(0,6000),fbs:fbs.slice(0,40),dueDays,due,numbers,sheet:main.name,sourceSheets:[main.name,...fbSheet?[fbSheet.name]:[]],warnings,basis:'원본 총점·등급 보존 · O·X×배점 재계산은 참고'};
  }
  function parse(X,bytes,options={}){
   if(!bytes||bytes.byteLength<64)fail('유효한 엑셀 파일이 아닙니다.');if(bytes.byteLength>40*1024*1024)fail('40MB 이하 엑셀 파일을 등록해 주세요.');const o={codes:D.roster.map(s=>s.code),...options};
