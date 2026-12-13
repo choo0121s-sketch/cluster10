@@ -58,3 +58,10 @@ Earlier local browser QA verified the login/dashboard and an AM note save. Curre
 - AM settings offers full ZIP backup (records, official inputs, edit/import/forecast histories and attachments). Credentials/session secrets are excluded. Restore validates all records first and applies one transaction, preserves different-key sales records added after the snapshot, and archives the pre-restore state. Account passwords must be reissued independently.
 - Restoring a selected AM snapshot is separate from full data ZIP restore. The current state is archived before replacement.
 - Append new schema migrations; do not rewrite applied migrations. Package with the Sites source helper and deploy the same project ID. Keep generated access credentials out of Git.
+
+## Free-plan capacity hardening (2026-12-13)
+- AM state: GET returns the stored text as-is (no parse in Worker); save does one stringify, checks the unsafe-key pattern on raw text, checks store deletion in SQL. About 5x less Worker CPU (1.4MB state: ~40ms -> ~8ms in Node). Limit stays 1.5MB; GET/save return `bytes`/`limit`, shown in AM 관리자 설정 with a 70% warning.
+- `am-state` snapshots are pruned on save: newest 30 plus the last one per KST day for 30 days (max 20 deletions per save). Other snapshot kinds are kept.
+- Full backup is downloaded in pages (`/api/am/backup/manifest`, `/api/am/backup/page`); restore is sent per table chunk (`/api/am/restore/chunk`, idempotent upserts) then `/api/am/restore/finish` (AM state, guarded, pre-restore AM state snapshot). The client downloads a current backup ZIP before restoring and re-uploads only attachments the server does not already have (`/api/am/files/known`). The old one-shot endpoints remain for small data/tests.
+- KV (free 1GB): `/api/am/storage` reports attachments + estimated snapshot size; uploads are refused above 90% with guidance to keep 입점이력 originals on PC/Google Drive and link them.
+- Index `cluster_audit_subject` (0005) for edit-history lookups.

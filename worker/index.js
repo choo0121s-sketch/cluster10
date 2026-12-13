@@ -68,6 +68,6 @@ async function route(req,env){if(env.DB){schemaReady??=ensureSchema(env.DB).catc
  return await ClusterAPI.handle(req,env,active)||json({error:'not_found'},404);
 }
 // Cloudflare self-hosting: R2(BUCKET)가 없으면 무료 KV(FILES)를 같은 방식으로 사용
-function kvBucket(kv){return{async put(key,value,opts={}){await kv.put(key,value,{metadata:{contentType:opts.httpMetadata?.contentType||'application/octet-stream'}});},async get(key){const r=await kv.getWithMetadata(key,{type:'stream'});if(!r||r.value===null)return null;return{body:r.value,httpMetadata:{contentType:r.metadata?.contentType||'application/octet-stream'}};}};}
+function kvBucket(kv){return{limitBytes:1e9,async put(key,value,opts={}){await kv.put(key,value,{metadata:{contentType:opts.httpMetadata?.contentType||'application/octet-stream'}});},async get(key){const r=await kv.getWithMetadata(key,{type:'stream'});if(!r||r.value===null)return null;return{body:r.value,httpMetadata:{contentType:r.metadata?.contentType||'application/octet-stream'}};},async delete(key){await kv.delete(key);}};}
 function withStorage(env){if(env.BUCKET||!env.FILES)return env;return{...env,BUCKET:kvBucket(env.FILES)};}
 export default{async fetch(req,env){env=withStorage(env);try{const out=await route(req,env);return req.method==='HEAD'?new Response(null,out):out;}catch(e){if(!e.status)console.error('Cluster request failed',e?.message||'request error');return json({error:e.status?e.message:'요청을 완료하지 못했습니다. 저장 여부를 확인하고 다시 시도해 주세요.'},e.status||503);}}};
