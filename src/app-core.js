@@ -15,7 +15,7 @@ const empty=message=>'<div class="empty">'+esc(message)+'</div>';
 const notice=(message,style='')=>'<div class="notice '+style+'">'+esc(message)+'</div>';
 const panel=(title,body,tools='')=>'<section class="panel"><div class="panel-head"><h2>'+title+'</h2><div class="buttons">'+tools+'</div></div>'+body+'</section>';
 const head=(label,title,sub,tools='')=>'<div class="page-head"><div><div class="eyebrow">'+label+'</div><h1>'+title+'</h1><p class="subtitle">'+esc(sub)+'</p></div><div class="buttons">'+tools+'</div></div>';
-const metric=(label,value,hint='',dark=false)=>'<article class="metric '+(dark?'dark':'')+'"><div class="label">'+esc(label)+'</div><div class="value'+(String(value).replace(/<[^>]*>/g,'').length>11?' long':'')+'">'+value+'</div><div class="hint">'+esc(hint)+'</div></article>';
+const metric=(label,value,hint='',dark=false)=>'<article class="metric '+(dark?'dark':'')+'"><div class="label">'+esc(label)+'</div><div class="value'+(String(value).replace(/<[^>]*>/g,'').length>11?' long':'')+(String(value).replace(/<[^>]*>/g,'').length>15?' xlong':'')+'">'+value+'</div><div class="hint">'+esc(hint)+'</div></article>';
 const option=(value,label,selected)=>'<option value="'+esc(value)+'"'+(value===selected?' selected':'')+'>'+esc(label)+'</option>';
 const storeName=c=>A.stores.find(s=>s.code===c)?.name||(c==='ALL'?'전체':c||'공통');
 const activeStores=()=>A.stores.filter(s=>s.active);
