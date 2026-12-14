@@ -588,3 +588,107 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 .fk-line{margin:4px 0 0;font-size:13.5px;color:#fff;word-break:keep-all}
 .fk-extra.wait{color:#c3d1e4}
 .will button.link-btn:hover{background:#ffffff14}
+
+/* 매장 업무 (SALES HUB 최상단) — 낮은 한 줄, 필요할 때만 펼침 */
+.task-strip{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:14px}
+.task-strip.line{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:9px 14px}
+.task-strip.line>b,.task-strip .ts-k{color:var(--navy);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.task-strip.line .mini,.task-strip.line .link-btn{margin-left:auto}
+.task-strip.err{border-color:#e7c2c8;background:#fff7f8}
+.task-strip.urgent{border-color:#e3c48d;box-shadow:inset 3px 0 0 var(--red)}
+.task-strip summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:9px 40px 9px 14px;cursor:pointer;list-style:none;position:relative;min-height:44px}
+.task-strip summary::-webkit-details-marker{display:none}
+.task-strip summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:12px}
+.task-strip .ts-sum{color:#33445a}
+.task-strip .ts-sum b{color:var(--navy)}
+.task-strip .ts-over{color:var(--red)!important}
+.task-strip .ts-today{color:#a4321f!important}
+.task-strip .ts-hint{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;color:#1b2a3e;font-weight:600;overflow-wrap:anywhere}
+.task-strip details[open] .ts-hint{display:none}
+.task-strip .ts-chev{position:absolute;right:14px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:transform .16s ease-out}
+.task-strip details[open] .ts-chev{transform:translateY(-30%) rotate(-135deg)}
+.task-strip .ts-body{padding:0 14px 10px;border-top:1px solid var(--line)}
+.ts-table{width:100%;border-collapse:collapse;font-size:14px}
+.ts-table th{font-size:12px;font-weight:700;color:var(--muted);text-align:left;padding:8px 8px 6px;border-bottom:1px solid var(--line)}
+.ts-table td{padding:8px;border-bottom:1px solid #edf1f6;vertical-align:middle}
+.ts-table tr:last-child td{border-bottom:0}
+.ts-table .ts-d{width:84px;white-space:nowrap}
+.ts-table .ts-due{width:72px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#33445a}
+.ts-table .ts-act{width:1%;white-space:nowrap;text-align:right}
+.ts-table tr.is-done .ts-title{color:var(--muted);text-decoration:line-through;text-decoration-color:#b8c3d1}
+.ts-title{all:unset;white-space:normal;word-break:keep-all;cursor:pointer;color:#1b2a3e;font-weight:600;overflow-wrap:anywhere;line-height:1.45}
+.ts-title:hover{color:var(--blue);text-decoration:underline}
+.ts-title:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+.ts-imp{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:#fbeaec;color:var(--red);font-size:12px;font-weight:800;vertical-align:1px}
+.ts-re{display:block;font-size:12px;color:#8a5a12;font-weight:700}
+.ts-done{font-size:12px;color:var(--green);font-weight:700;margin-right:6px}
+.ts-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#eef2f7;color:#33445a;font-size:12px;font-weight:800;white-space:nowrap}
+.ts-badge.over{background:var(--red);color:#fff}
+.ts-badge.today{background:#fbeaec;color:var(--red)}
+.ts-badge.soon{background:#fdf3e1;color:#8a5a12}
+.ts-badge.share{background:#e8f0fa;color:var(--blue)}
+.ts-badge.done{background:#e6f4ee;color:var(--green)}
+.ts-foot{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:8px 0 0;font-size:12px;color:var(--muted)}
+.ts-table .mini{min-height:36px}
+@media (max-width:600px){
+ .ts-table thead{display:none}
+ .ts-table,.ts-table tbody,.ts-table tr{display:block}
+ .ts-table tr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid #edf1f6}
+ .ts-table td{padding:0;border:0}
+ .ts-table .ts-d{width:auto;grid-row:1}
+ .ts-table .ts-t{grid-column:1 / -1;grid-row:2}
+ .ts-table .ts-due{grid-row:1;grid-column:2;width:auto;font-size:12px}
+ .ts-table .ts-act{grid-row:1;grid-column:3;width:auto}
+}
+.nd-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:#33445a}
+.nd-body{white-space:normal;line-height:1.65}
+.hist-list{margin:0;padding:0;list-style:none}.hist-list li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.hist-list span{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:6px}
+.src-cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px}.src-cmp dt{font-size:12px;color:var(--muted);font-weight:700}.src-cmp dd{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}
+@media (max-width:600px){.src-cmp{grid-template-columns:1fr}}
+
+/* 본사 공지 수신함 (AM) */
+.inbox-panel .sub-h{font-size:13px;font-weight:600;color:var(--muted);margin-left:6px}
+.inbox-head{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:9px 12px;border-radius:10px;background:#f4f7fb;font-size:14px;color:#33445a;margin-bottom:10px}
+.inbox-head.warn{background:#fdf6e9}.inbox-head.fail{background:#fbeef0}
+.inbox-head .ih-count b{color:var(--navy);font-size:16px}
+.warn-text{color:#8a5a12}.bad-text{color:var(--red)}
+.inbox-list{list-style:none;margin:0;padding:0}
+.inbox-item{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.inbox-item:last-child{border-bottom:0}
+.inbox-item.held{opacity:.72}
+.inbox-item.hi{box-shadow:inset 3px 0 0 var(--red);padding-left:10px}
+.ib-main{min-width:0;flex:1}
+.ib-title{margin:0;font-weight:700;color:#1b2a3e;overflow-wrap:anywhere}
+.ib-body{margin:4px 0 0;font-size:14px;color:#33445a;overflow-wrap:anywhere}
+.ib-imp{display:inline-block;margin-right:6px;padding:0 6px;border-radius:4px;background:#fbeaec;color:var(--red);font-size:12px;font-weight:800}
+.ib-chg,.ib-hold{display:inline-block;padding:0 6px;border-radius:4px;font-size:12px;font-weight:700;background:#fdf3e1;color:#8a5a12}
+.ib-hold{background:#eef2f7;color:#4d5d72}
+.ib-meta{display:flex;flex-wrap:wrap;gap:2px 16px;margin:6px 0 0;font-size:13px}
+.ib-meta div{display:flex;gap:4px}.ib-meta dt{color:var(--muted)}.ib-meta dd{margin:0;color:#33445a}
+.ib-act{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:none}
+.ib-empty{margin:4px 0 8px;color:var(--muted);font-size:14px}
+@media (max-width:700px){.inbox-item{flex-direction:column}.ib-act{justify-content:flex-start}}
+
+/* 의지 목표 대비 결과: 고른 집중 KPI만 가볍게 강조, 미선택·판정 보류는 중립색 */
+.plan-res tr.is-focus th,.plan-res tr.is-focus td{background:#fbf6ea}
+.plan-res .pr-pick{display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:#f3e3bd;color:#6d4a10;font-size:12px;font-weight:800;vertical-align:1px}
+.plan-res td .sub{display:block;font-size:12px;font-weight:600}
+.plan-verdict>b{font-size:14px;padding:3px 0;margin-right:4px}
+.plan-verdict .pv-hold,.plan-verdict .pv-none{background:#eef2f7;color:#4d5d72}
+.fk-res.hold{background:#2a3b55;color:#d5deea}
+.plan-basis{margin-top:8px;font-size:13px}
+.plan-basis summary{cursor:pointer;color:var(--blue);font-weight:700;min-height:32px;display:flex;align-items:center}
+.plan-basis dl{margin:4px 0 0;display:grid;gap:4px}
+.plan-basis dl div{display:grid;grid-template-columns:110px 1fr;gap:8px}
+.plan-basis dt{color:var(--muted)}.plan-basis dd{margin:0;overflow-wrap:anywhere}
+@media (max-width:600px){.plan-basis dl div{grid-template-columns:1fr;gap:0}}
+/* 최근 7일 상세 안 의지 목표 대비 결과: 바깥 표의 줄바꿈 금지·머리칸 스타일을 물려받지 않게 */
+tr.day-detail .plan-res{white-space:normal}
+.table-wrap .plan-res th{position:static;background:none;font-size:13px;color:#33445a;padding:6px 8px;border-bottom:1px solid var(--line)}
+.table-wrap .plan-res thead th{font-size:12.5px;color:var(--muted)}
+.table-wrap .plan-res td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.table-wrap .plan-res tbody tr:hover{background:none}
+.table-wrap .plan-res tr.is-focus th,.table-wrap .plan-res tr.is-focus td{background:#fbf6ea}
+@container rec (max-width:420px){tr.day-detail td{padding:4px 6px 10px!important}.table-wrap .plan-res th,.table-wrap .plan-res td{padding:6px 5px}}
+.ts-table .ts-t{white-space:normal;min-width:0}
+.inbox-item .ib-title{word-break:keep-all;overflow-wrap:anywhere}

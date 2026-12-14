@@ -41,7 +41,7 @@ globalThis.ClusterDomain = (() => {
  function period(rows,from,to,asOf=today()){const end=to<asOf?to:asOf,by=new Map(rows.map(r=>[r.date,r])),days=from<=end?between(from,end).map(date=>({date,...by.get(date)})):[];
   const entered=days.filter(r=>finite(actual(r))),closedN=days.filter(isClosed).length,missing=days.filter(r=>!finite(actual(r))&&!isClosed(r)).map(r=>r.date),k=metrics(entered);
   return {...k,from,to:end,days,dayCount:days.length,closedDays:closedN,openDays:days.length-closedN,missing:missing.length,missingDates:missing,complete:!missing.length&&entered.length>0,allClosed:days.length>0&&closedN===days.length,gap:k.gap};}
- // 금일(다음 영업일) 권장 매출 = 대상일 본사 일 목표 × (월 목표 − 대상일 전날까지 실적) ÷ 대상일~월말 일별 목표 합계
+ // 금일(다음 영업일) 의지 매출 = 대상일 본사 일 목표 × (월 목표 − 대상일 전날까지 실적) ÷ 대상일~월말 일별 목표 합계
  function recommend(rows,now=today()){const month=now.slice(0,7),all=dates(month).map(date=>({date,...rows.find(r=>r.date===date)}));const todayRow=all.find(r=>r.date===now);let target=now;if(todayRow&&(finite(actual(todayRow))||isClosed(todayRow)))target=plus(now,1);
   while(target.slice(0,7)===month&&isClosed(all.find(r=>r.date===target)))target=plus(target,1);const next=target!==now;
   if(target.slice(0,7)!==month)return {status:'no-days',date:null,next};
@@ -115,7 +115,7 @@ globalThis.ClusterDomain = (() => {
   if(mode!=='keep'&&exec<=shown){exec=shown;mode='keep';}
   const extra=mode==='keep'?0:unitRound[kpi](exec-shown);
   return {...th,theory,base,uplift:u,challenge,exec,goal:exec,extra,mode,extraUnits:kpi==='upt'&&mode!=='keep'?Math.round(extra*b.count):0};}
- // 계획 대비 실제: 매출 달성과 집중 KPI 달성을 따로 판정한다.
+ // 의지 목표 대비 실적: 매출 달성과 집중 KPI 달성을 따로 판정한다.
  function focusResult(plan,row){if(!plan?.focus||!finite(plan.focusGoal))return null;const a=actual(row),t=row?.transactions,u=row?.units;
   const v=plan.focus==='atv'?(finite(t)&&t>0&&finite(a)?a/t:null):plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
   // 2차 산식(focusVer≥2): 화면에 약속한 실행 목표와 반올림 전 실적을 비교한다. 예전 계획은 예전 방식 그대로.
