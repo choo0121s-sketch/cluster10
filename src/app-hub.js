@@ -90,7 +90,7 @@ function kpiSteps(value,b,sel,dayTarget,step,up){if(b?.loading)return step('의�
  if(f){const th=sel==='atv'?[won(value)+' ÷ '+n(b.count,1)+'건 → '+won(f.theory)+'원','의지 매출 ÷ 기준 구매건수, 원 단위 올림']:sel==='trans'?[won(value)+' ÷ '+won(b.atv)+' → '+n(f.theory)+'건','의지 매출 ÷ 기준 객단가, 올림']:[won(value)+' ÷ ('+n(b.count,1)+'건 × '+won(b.asp)+'원) → '+n(f.theory,2),'의지 매출 ÷ (기준 구매건수 × 기준 평균단가), 0.01 단위 올림'];
   out+=step('이론값',th[0],th[1]+' · 의지 매출 차이를 이 지표 하나로 모두 채울 때의 값입니다');
   if(f.mode==='data')out+=step('실행 목표','판정 보류',upStatus(up||{})+' · 다른 매장의 값이나 이론값을 대신 쓰지 않습니다');
-  else{const ch=sel==='upt'?n(b.upt,2)+' + '+n(f.uplift,4)+' = '+n(f.challenge,3):sel==='atv'?won(b.atv)+'원 × (1 + '+n(f.uplift*100,2)+'%) = '+won(f.challenge)+'원':n(b.count,1)+'건 × (1 + '+n(f.uplift*100,2)+'%) = '+n(f.challenge,1)+'건';
+  else{const ch=sel==='upt'?n(b.upt,4)+' + '+n(f.uplift,4)+' = '+n(f.challenge,3):sel==='atv'?won(b.atv)+'원 × (1 + '+n(f.uplift*100,2)+'%) = '+won(f.challenge)+'원':n(b.count,1)+'건 × (1 + '+n(f.uplift*100,2)+'%) = '+n(f.challenge,1)+'건';
    out+=step('당일 도전값',ch,'최근 일별 기준 '+(sel==='upt'?'+ 개선폭':'× (1 + 개선폭)')+' · 개선폭 = '+weekLabel(up)+'의 중앙값(10주 묶음마다 세 번째로 높은 주 ÷ 마지막 5주 기준, 하락은 0)'+(up?.frozen?' · 오늘 처음 계산한 기준으로 고정':''));
    out+=step('실행 목표',kpiFmt(sel,f.exec)+(f.mode==='keep'?' (최근 수준 유지)':''),f.mode==='keep'?(f.theory<=f.base?'이론값이 최근 기준 이하라 추가 요구량 0':'개선폭이 0이거나 표시 단위로 오르지 않아 추가 요구량 0'):'이론값과 당일 도전값 중 작은 값'+(f.mode==='challenge'?' · '+(sel==='upt'?'0.01개':sel==='atv'?'원':'건')+' 단위 반올림':' · 이론값(올림)'));
    if(sel==='upt'&&f.mode!=='keep')out+=step('추가 판매 환산','약 '+n(f.extraUnits)+'개',n(f.extra,2)+'개/건 × 기준 구매건수 '+n(b.count,1)+'건 · 이만큼 더 팔면 의지 매출을 달성한다는 뜻이 아닙니다. 당일 판정은 실제 구매건수 × 실행 목표(올림) 이상 판매 여부입니다');}
