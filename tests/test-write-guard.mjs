@@ -12,8 +12,10 @@ const day=(code,date,v=1000)=>({code,date,version:0,manualActual:v,units:10,tran
 const ver=async(code,date)=>(h.sql.prepare('SELECT version FROM cluster_daily WHERE code=? AND date=?').get(code,date)?.version)||0;
 const save=async(cookie,code,date,v)=>post('/api/daily',cookie,{...day(code,date,v),version:await ver(code,date)});
 const logs=()=>h.sql.prepare("SELECT id,subject,after_data FROM cluster_audit WHERE action='hub-unverified-write'").all();
-// 1) 기본 = 기록만
-let [s,b]=await get('/api/settings',hub);assert.equal(b.writeGuard,'log');
+// 1) 기본 = 기록만 (ACTION 보호는 기본 켬 → 아래 기존 기록만 검사는 보호를 끄고 진행, 보호 검사는 0)에서)
+let [s,b]=await get('/api/settings',hub);assert.equal(b.writeGuard,'log');assert.equal(b.actionGuard,'on','ACTION 보호 기본 켬');
+{const [st]=await get('/api/actions?code='+A+'&from=2026-12-01&to=2026-12-31',hub);assert.equal(st,403,'기본: 미등록 기기 ACTION 조회 불가');}
+assert.equal((await post('/api/am/write-guard',a,{actionGuard:'off'})).status,200);[s,b]=await get('/api/settings',hub);assert.equal(b.actionGuard,'off');
 assert.equal((await save(webA,A,'2026-12-01')).status,200,'등록 매장 저장');assert.equal(logs().length,0,'등록 매장은 기록 없음');
 assert.equal((await save(hub,A,'2026-12-02')).status,200,'미등록 기기도 저장됨(기록만)');
 assert.equal((await save(hub,A,'2026-12-03')).status,200);assert.equal(logs().length,1,'같은 날·매장·기능·기기는 1건');
@@ -33,6 +35,17 @@ assert.equal((await save(a,B,'2026-12-04')).status,200);assert.equal(logs().leng
  assert.equal(logs().filter(x=>x.id.includes('/api/will#focus')).length,before+1,'집중 KPI 선택은 기록');assert.equal((await post('/api/will',webA,{code:A,date:'2026-12-29',plan:{value:1,focus:'upt'}})).status,200);assert.equal(logs().filter(x=>x.id.includes('/api/will#focus')).length,before+1,'등록 매장 선택은 기록 없음');
  assert.equal((await post('/api/will',hub,{code:A,date:'2026-12-30',plan:{value:1,focus:'xx'}})).status,400);
  const [st]=await get('/api/actions?code='+A+'&from=2026-12-01&to=2026-12-31',hub);assert.equal(st,200,'기록만: 공통 로그인 ACTION 조회 가능(배포 전 확인 사항)');}
+// 0) ACTION 본문 보호 켬 + 입력은 '기록만' 유지: ACTION만 등록 매장·AM, 실적 입력은 그대로
+{assert.equal((await post('/api/am/write-guard',hub,{actionGuard:'on'})).status,403,'HUB는 보호 설정 변경 불가');assert.equal((await post('/api/am/write-guard',a,{actionGuard:'x'})).status,400);
+ assert.equal((await post('/api/am/write-guard',a,{actionGuard:'on'})).status,200);[s,b]=await get('/api/am/write-guard',a);assert.equal(b.actionGuard,'on');assert.equal(b.mode,'log','입력 방식은 그대로');
+ const g=async(c,code)=>(await get('/api/actions?code='+code+'&from=2026-12-01&to=2026-12-31',c))[0];
+ assert.equal(await g(hub,A),403,'보호: 미등록 기기 조회 불가');assert.equal(await g(webA,A),200,'보호: 등록 매장 자기 ACTION');assert.equal(await g(webA,B),403,'보호: 다른 매장 ACTION 조회 불가');assert.equal(await g(a,A),200,'보호: AM 조회');
+ const n=logs().length;assert.equal((await post('/api/actions',hub,{code:A,date:'2026-12-07',text:'몰래'})).status,403,'보호: 미등록 기기 저장 불가');assert.equal((await post('/api/actions',webA,{code:B,date:'2026-12-07',text:'몰래'})).status,403,'보호: 다른 매장 저장 불가');
+ assert.equal(h.sql.prepare("SELECT count(*) c FROM cluster_actions WHERE date='2026-12-07'").get().c,0,'막힌 메모는 저장 안 됨');
+ assert.equal((await post('/api/actions',webA,{code:A,date:'2026-12-07',text:'우리 매장'})).status,200,'보호: 등록 매장 저장');assert.equal((await post('/api/actions',a,{code:B,date:'2026-12-07',text:'AM'})).status,200,'보호: AM 저장');
+ assert.equal((await save(hub,A,'2026-12-07')).status,200,'보호 중에도 실적 입력은 기록만 모드 그대로');assert.equal((await post('/api/will',hub,{code:A,date:'2026-12-28',plan:{value:1}})).status,200,'의지 계획 저장도 그대로');
+ [s]=await get('/api/sales?month=2026-12',hub);assert.equal(s,200,'조회 그대로');assert.ok(logs().length>=n,'실적 기록은 계속 남음');
+ assert.ok(h.sql.prepare("SELECT count(*) c FROM cluster_audit WHERE action='settings' AND subject='actionGuard'").get().c>=2,'설정 변경 기록');}
 // 2) 등록 매장만
 assert.equal((await post('/api/am/write-guard',a,{mode:'bad'})).status,400);
 assert.equal((await post('/api/am/write-guard',a,{mode:'enforce'})).status,200);[s,b]=await get('/api/settings',hub);assert.equal(b.writeGuard,'enforce');

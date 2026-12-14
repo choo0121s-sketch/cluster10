@@ -582,3 +582,5 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 .tag.role-unk{background:#eef0f3;color:#4a5566}
 .gap-split th,.gap-split td:nth-child(2){white-space:nowrap}.gap-split .store-link{display:inline;min-height:0;padding:0;border:0;background:none;box-shadow:none;font:inherit;font-weight:700;color:#1f3d63;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .reflect li .store-link{display:inline;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#1f3d63;text-decoration:underline;text-underline-offset:2px}
+.act-lock{margin:0 0 10px;font-size:14px;line-height:1.6;color:#dce8f7}.act-reg{align-self:flex-start}
+.guard-sub{font-size:14px;font-weight:700;margin:18px 0 0}
