@@ -757,3 +757,5 @@ tr.day-detail .plan-res{white-space:normal}
 /* 상태 배경은 마우스를 올려도 유지 · 모바일에서 마감일 없는 칸(—)은 숨김 */
 .task-strip .table-wrap tbody tr.is-over:hover,.task-strip tbody tr.is-over:hover{background:#fbe6e8}.task-strip .table-wrap tbody tr.is-today:hover,.task-strip tbody tr.is-today:hover{background:#fdf1f2}
 @media (max-width:600px){.ts-table td.ts-due.none{display:none}}
+/* 다른 매장 금일 ACTION: 읽기 전용 */
+.act.ro .act-ro-text{margin:0 0 8px;padding:12px 14px;border-radius:8px;background:#0b1424;color:#e7eef8;font-size:14px;line-height:1.6;white-space:normal;word-break:break-word}

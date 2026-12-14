@@ -59,15 +59,14 @@ assert.equal(h.sql.prepare("SELECT count(*) c FROM cluster_audit WHERE action='n
 // 공유 공지는 완료 대상 아님
 [s]=await wpost('/widget/api/mark',{id:NS,rev:1},tokA);assert.equal(s,400);
 // 나머지 10개점은 웹(HUB)으로 완료 → 11/11
-// 공통 계정만으로는 공지 조회·완료 불가(브라우저 매장 등록 필요)
-[s,b]=await json(await h.call('/api/notices?code='+B,{cookie:hub}));assert.equal(s,403);assert.equal(b.code,'store_unregistered');
-[s,b]=await json(await post('/api/notices/mark',hub,{id:N1,code:B,done:true}));assert.equal(s,403);
-const web={};for(const c of codes.filter(c=>c!==A))web[c]=await webReg(c);
-// 브라우저 등록 매장 B: 요청에 다른 매장코드를 넣어도 B로만 처리, B 공지만 보임
-[s,b]=await json(await h.call('/api/notices?code='+A,{cookie:web[B]}));assert.equal(s,200);assert.equal(b.store.code,B);assert.ok(b.notices.some(n=>n.id===NB));
-[s,b]=await json(await post('/api/notices/mark',web[B],{id:N1,code:A,done:true}));assert.equal(s,200);
-assert.equal(JSON.parse(h.sql.prepare('SELECT data FROM cluster_notice_marks WHERE notice_id=? AND code=?').get(N1,B).data).via,'web');
-for(const c of codes.filter(c=>c!==A&&c!==B)){[s]=await json(await post('/api/notices/mark',web[c],{id:N1,done:true}));assert.equal(s,200);}
+// 2026-12-14 웹 매장 등록 폐지: 공통 계정 + 화면에서 고른 매장코드로 공지 조회·완료. 등록 경로는 410, 매장코드 없으면 400
+[s,b]=await json(await post('/api/notices/register',hub,{code:'123456'}));assert.equal(s,410);[s,b]=await json(await h.call('/api/notices',{cookie:hub}));assert.equal(s,400);assert.equal(b.code,'store_required');[s]=await json(await h.call('/api/notices?code=MBM016',{cookie:hub}));assert.equal(s,403,'테스트 매장·비운영 매장은 거부');
+const web={};for(const c of codes.filter(c=>c!==A))web[c]=hub;const mk=(c,x)=>post('/api/notices/mark',hub,{code:c,...x});
+// 선택 매장 B: B 공지만, 완료는 요청한 매장(B)으로 기록(via web, 기기 없음)
+[s,b]=await json(await h.call('/api/notices?code='+B,{cookie:hub}));assert.equal(s,200);assert.equal(b.store.code,B);assert.ok(b.notices.some(n=>n.id===NB));assert.ok(!b.device);
+[s,b]=await json(await mk(B,{id:N1,done:true}));assert.equal(s,200);
+{const m=JSON.parse(h.sql.prepare('SELECT data FROM cluster_notice_marks WHERE notice_id=? AND code=?').get(N1,B).data);assert.equal(m.via,'web');assert.ok(!m.device);}
+for(const c of codes.filter(c=>c!==A&&c!==B)){[s]=await json(await mk(c,{id:N1,done:true}));assert.equal(s,200);}
 const amView=async()=>{const r=await (await h.call('/api/am/notices',{cookie:a})).json();const n=r.notices.find(x=>x.id===N1);return {n,done:r.marks.filter(m=>m.id===N1&&m.done).length,recheck:r.marks.filter(m=>m.id===N1&&m.recheck).map(m=>m.code)};};
 assert.equal((await amView()).done,11);
 // 단순 수정: 완료 유지
@@ -82,13 +81,13 @@ let raw=JSON.parse(h.sql.prepare('SELECT data FROM cluster_notice_marks WHERE no
 [s,b]=await wget('/widget/api/state',tokA);const n1b=b.notices.find(n=>n.id===N1);assert.equal(n1b.done,false);assert.equal(n1b.recheck,true);assert.equal(n1b.rev,2);assert.equal(n1b.changeNote,'교체 수량 3→5');
 // 변경 전에 열어 둔 화면(rev 1)의 완료 버튼 → 409, 기록 변화 없음
 [s,b]=await wpost('/widget/api/mark',{id:N1,rev:1},tokA);assert.equal(s,409);assert.equal(b.code,'changed');assert.equal((await amView()).done,9);
-[s]=await json(await post('/api/notices/mark',web[B],{id:N1,done:true,rev:1}));assert.equal(s,409,'웹도 rev를 보내면 같은 보호');
+[s]=await json(await mk(B,{id:N1,done:true,rev:1}));assert.equal(s,409,'웹도 rev를 보내면 같은 보호');
 // 새 차수로 재확인 → 10/11, 이전 기록은 prev에 보존
 [s,b]=await wpost('/widget/api/mark',{id:N1,rev:2,name:'김스태프'},tokA);assert.equal(s,200);assert.equal(b.rev,2);
 raw=JSON.parse(h.sql.prepare('SELECT data FROM cluster_notice_marks WHERE notice_id=? AND code=?').get(N1,A).data);assert.equal(raw.prev.length,1);assert.equal(raw.prev[0].rev,1);assert.equal(raw.via,'widget');assert.equal(raw.name,'김스태프');
 assert.equal((await amView()).done,10);
 // 재확인 대상이 아닌 매장이 다시 눌러도(중복) 완료 유지
-[s,b]=await json(await post('/api/notices/mark',web[codes.find(c=>![A,B].includes(c))],{id:N1,done:true}));assert.equal(s,200);assert.equal(b.already,true);
+[s,b]=await json(await mk(codes.find(c=>![A,B].includes(c)),{id:N1,done:true}));assert.equal(s,200);assert.equal(b.already,true);
 // 단순 수정 후에도 차수 2 유지 → 10/11 유지
 [s]=await json(await post('/api/am/notices',a,{...base,body:'마네킹 5개 교체로 변경 (오탈자 수정)'}));v=await amView();assert.equal(v.n.rev,2);assert.equal(v.done,10);
 
@@ -100,12 +99,12 @@ let r=await (await h.call('/api/am/notices',{cookie:a})).json();const nc=r.notic
 assert.equal(r.notices.filter(n=>n.status==='active').some(n=>n.id===NC),false,'진행 목록(active)에서 제외');
 [s,b]=await wget('/widget/api/state',tokA);assert.ok(!b.notices.some(n=>n.id===NC));
 [s,b]=await wpost('/widget/api/mark',{id:NC,rev:1},tokA);assert.equal(s,410);
-[s]=await json(await post('/api/notices/mark',web[B],{id:NC,done:true}));assert.equal(s,410);
+[s]=await json(await mk(B,{id:NC,done:true}));assert.equal(s,410);
 [s]=await json(await post('/api/am/notices',a,{id:NC,type:'ack',title:'취소된 공지 수정',targets:[A,B]}));assert.equal(s,409,'취소된 공지는 복원 전 수정 불가');
-r=await (await h.call('/api/notices',{cookie:web[B]})).json();assert.ok(!r.notices.some(n=>n.id===NC));
+r=await (await h.call('/api/notices?code='+B,{cookie:hub})).json();assert.ok(!r.notices.some(n=>n.id===NC));
 
 // --- 연결 해제 ---
-[s,b]=await json(await h.call('/api/am/widget',{cookie:a}));assert.equal(b.devices.filter(d=>d.kind==='widget').length,2);assert.equal(b.devices.filter(d=>d.kind==='web').length,10);const devA=b.devices.find(d=>d.code===A);assert.ok(!('token_hash' in devA));
+[s,b]=await json(await h.call('/api/am/widget',{cookie:a}));assert.equal(b.devices.filter(d=>d.kind==='widget').length,2);assert.equal(b.devices.filter(d=>d.kind==='web').length,0,'웹 브라우저 등록 없음');const devA=b.devices.find(d=>d.code===A);assert.ok(!('token_hash' in devA));
 [s]=await json(await post('/api/am/widget/revoke',a,{id:devA.id}));assert.equal(s,200);
 [s,b]=await wget('/widget/api/state',tokA);assert.equal(s,401);assert.equal(b.code,'revoked');
 [s,b]=await wpost('/widget/api/mark',{id:N1,rev:2,done:false},tokA);assert.equal(s,401,'해제 후 완료 요청도 차단');
@@ -121,12 +120,11 @@ res=await wcall('/widget/api/state',{method:'OPTIONS',origin:'http://tauri.local
 const man=await (await h.call('/api/am/backup/manifest',{cookie:a})).json();assert.ok(man.tables.includes('cluster_widget_devices'));assert.ok(!man.tables.includes('cluster_widget_pairs'));
 // 비활성 매장 기기 차단
 h.sql.prepare('UPDATE cluster_stores SET data=json_set(data,\'$.active\',json(\'false\')) WHERE code=?').run(B);[s,b]=await wget('/widget/api/state',tokB);assert.equal(s,403);
-// 브라우저 연결 해제: 해당 브라우저만 차단, 같은 매장 위젯은 영향 없음
-{const list=(await (await h.call('/api/am/widget',{cookie:a})).json()).devices;const wB=list.find(d=>d.kind==='web'&&d.code===B);h.sql.prepare('UPDATE cluster_stores SET data=json_set(data,\'$.active\',json(\'true\')) WHERE code=?').run(B);
- [s]=await json(await post('/api/am/widget/revoke',a,{id:wB.id}));assert.equal(s,200);[s,b]=await json(await h.call('/api/notices',{cookie:web[B]}));assert.equal(s,403);assert.equal(b.code,'store_revoked');
+// 위젯 연결 해제 등은 아래에서 확인. 웹은 기기 등록이 없으므로 해제 대상이 아니다.
+{h.sql.prepare('UPDATE cluster_stores SET data=json_set(data,\'$.active\',json(\'true\')) WHERE code=?').run(B);
  [s]=await wget('/widget/api/state',tokB);assert.equal(s,200);}
-// 위젯 토큰을 브라우저 쿠키로 써도 안 됨(종류 분리)
-{const c=hub+'; __Host-c10_store='+tokB;[s,b]=await json(await h.call('/api/notices',{cookie:c}));assert.equal(s,403);}
+// 위젯 토큰을 브라우저 쿠키로 넣어도 매장코드 없이는 조회되지 않음
+{const c=hub+'; __Host-c10_store='+tokB;[s,b]=await json(await h.call('/api/notices',{cookie:c}));assert.equal(s,400);}
 // AM 대리 완료: 사유 필수, via=am, 위젯에 'AM 대리'
 [s]=await json(await post('/api/am/widget/proxy',a,{id:N1,code:B,done:true}));assert.equal(s,400);
 [s,b]=await json(await post('/api/am/widget/proxy',a,{id:N1,code:B,done:true,reason:'전화 확인'}));assert.equal(s,200);

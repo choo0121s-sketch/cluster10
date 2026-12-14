@@ -576,14 +576,15 @@ function wgLoad(){if(WG.busy)return;WG.busy=true;api('/api/am/widget').then(b=>{
 const wgKind=k=>k==='web'?'브라우저':'위젯';
 function widgetPanel(){if(!WG.data)wgLoad();const dev=WG.data?.devices||[],pend=WG.data?.pending||[];
  const devCell=list=>list.length?list.map(d=>'<div class="wg-dev"><span><span class="wg-kind wg-'+(d.kind||'widget')+'">'+wgKind(d.kind)+'</span> '+esc(d.label||'매장 PC')+'<span class="sub">마지막 접속 '+esc(stamp(d.last_seen||d.created_at))+'</span></span>'+button('연결 해제','wg-revoke',{id:d.id,name:storeName(d.code)+' '+wgKind(d.kind)+' ('+(d.label||'')+')'},'mini')+'</div>').join(''):'<span class="muted">연결 없음</span>';
- const rows=activeStores().map(s=>{const ds=dev.filter(d=>d.code===s.code&&!d.revoked_at),p=pend.find(x=>x.code===s.code);
+ const rows=activeStores().map(s=>{const ds=dev.filter(d=>d.code===s.code&&!d.revoked_at&&d.kind!=='web'),p=pend.find(x=>x.code===s.code);
   return {cells:[esc(s.name)+'<span class="sub">'+s.code+'</span>',devCell(ds),p?'<span class="warn">코드 발급됨 · '+esc(stamp(p.expiresAt))+'까지</span>':'',button('등록코드 발급','wg-pair',{code:s.code},'mini'+(ds.length?'':' primary'))]};});
  const slots=(WG.data?.sync?.slots||[]).join(', ');
- return panel('매장 PC 등록 (알림 위젯 · 브라우저 공지보드)',notice('매장 공지는 등록된 PC에서만 보고 확인·완료할 수 있습니다. 위젯과 SALES HUB 브라우저는 같은 6자리 등록코드로 등록하며, 코드는 10분 동안 한 번만 쓸 수 있습니다(재발급 시 이전 코드 무효). 실적 저장에 이 등록을 어떻게 쓸지는 아래 \'매장별 입력 권한\'에서 정합니다.')+(WG.data?.error?notice(WG.data.error,'warning'):'')+(WG.data?table(['매장','등록된 PC','등록코드',''],rows,['','','','act']):empty('불러오는 중입니다.'))
+ const oldWeb=dev.filter(d=>d.kind==='web'&&!d.revoked_at).length;
+ return panel('매장 알림 위젯 등록',notice('Windows 알림 위젯만 6자리 등록코드로 등록합니다(10분 동안 한 번만 사용, 재발급 시 이전 코드 무효). SALES HUB 웹은 2026-12-14부터 공통 비밀번호 로그인 후 매장을 고르는 방식이라 브라우저 등록이 필요 없습니다.'+(oldWeb?' 예전에 등록한 브라우저 '+oldWeb+'건은 기록으로만 남아 있습니다.':''))+(WG.data?.error?notice(WG.data.error,'warning'):'')+(WG.data?table(['매장','등록된 위젯','등록코드',''],rows,['','','','act']):empty('불러오는 중입니다.'))
   +'<form id="wg-sync-form" class="controls wg-sync"><label>위젯 자동 갱신 시각 (쉼표로 구분)<input name="slots" value="'+esc(slots)+'" placeholder="09:30, 12:30, 16:00, 19:30"></label><button type="submit">저장</button></form><p class="meta">이 시각 외에 PC 시작·절전 복귀·인터넷 복구·수동 새로고침 때도 갱신합니다. 30분 안에 겹치는 자동 갱신은 한 번만 합니다.</p>');}
 async function wgAction(act,d){
- if(act==='wg-pair'){const r=await api('/api/am/widget/pair',{code:d.code});WG.data=null;const link=location.origin+'/sales#pair='+r.pair;
-  modal(storeName(d.code)+' 등록코드','<p class="wg-code" aria-label="등록코드 '+r.pair.split('').join(' ')+'">'+r.pair.slice(0,3)+' '+r.pair.slice(3)+'</p><p class="desc"><b>'+esc(stamp(r.expiresAt))+'</b>까지 <b>한 번만</b> 쓸 수 있습니다. 위젯이면 이 6자리를 입력하고, 브라우저 공지보드는 아래 링크를 매장에 보내면 누르기만 하면 코드가 들어갑니다.</p><div class="wg-link"><input readonly value="'+esc(link)+'" aria-label="브라우저 등록 링크">'+button('링크 복사','wg-copy',{v:link},'mini primary')+'</div><p class="meta">위젯과 브라우저를 둘 다 등록하려면 코드를 한 번 더 발급하세요. 다시 발급하면 이 코드는 바로 무효가 됩니다. 해당 매장에만 보내 주세요.</p>',button('닫기','close','','primary'));render();return true;}
+ if(act==='wg-pair'){const r=await api('/api/am/widget/pair',{code:d.code});WG.data=null;
+  modal(storeName(d.code)+' 위젯 등록코드','<p class="wg-code" aria-label="등록코드 '+r.pair.split('').join(' ')+'">'+r.pair.slice(0,3)+' '+r.pair.slice(3)+'</p><p class="desc"><b>'+esc(stamp(r.expiresAt))+'</b>까지 <b>한 번만</b> 쓸 수 있습니다. 매장 PC의 알림 위젯에 이 6자리를 입력하세요.</p><p class="meta">다시 발급하면 이 코드는 바로 무효가 됩니다. 해당 매장에만 알려 주세요.</p>',button('닫기','close','','primary'));render();return true;}
  if(act==='wg-copy'){try{await navigator.clipboard.writeText(d.v);notify('링크를 복사했습니다. 해당 매장에만 보내 주세요.');}catch{notify('복사하지 못했습니다. 링크를 길게 눌러 복사해 주세요.');}return true;}
  if(act==='wg-revoke'){modal('매장 PC 연결 해제','<p class="desc"><b>'+esc(d.name)+'</b>의 연결을 해제할까요? 해제 즉시 그 PC에서는 공지를 볼 수도, 완료할 수도 없습니다. 다시 쓰려면 새 등록코드로 등록해야 합니다.</p>',button('취소','close')+button('연결 해제','wg-revoke-ok',{id:d.id},'danger'));return true;}
  if(act==='wg-revoke-ok'){await api('/api/am/widget/revoke',{id:d.id});WG.data=null;closeModal();render();notify('연결을 해제했습니다. 그 PC는 다음 요청부터 차단됩니다.');return true;}
@@ -630,23 +631,14 @@ function salesAlerts(){const t=D.today(),cur=t.slice(0,7),prev=prevMonthOf(cur),
  const seen=lateSeen(),edits=[];for(const s of stores)for(const r of cachedRows(s.code,prev+'-01',monthEnd(prev)))if(r.lateEdit&&!seen.has(s.code+'|'+r.date+'|'+r.lateEdit.at))edits.push({s,r});
  if(edits.length)out.push({kind:'sales',act:'sales-alert',id:'late',title:'마감 후 실적 수정 '+edits.length+'건',where:[...new Set(edits.map(x=>x.s.name))].slice(0,3).join(', '),src:'월 마감',due:'',urgent:false,
   rows:edits.map(x=>({name:x.s.name,key:x.s.code+'|'+x.r.date+'|'+x.r.lateEdit.at,text:mdw(x.r.date)+' 매출 '+(D.finite(x.r.lateEdit.prev?.manualActual)?won(x.r.lateEdit.prev.manualActual)+'원 → ':'')+won(D.actual(x.r))+'원 · '+String(x.r.lateEdit.at||'').slice(5,16).replace('T',' ')+' 수정'+(x.r.lateEdit.by==='am'?' (AM)':'')}))});
- // 5) 매장 등록 안 된 기기에서 저장(매장별 입력 권한 '기록만'·'등록 매장만'). 최근 14일, AM이 확인하면 이 기기에서 숨긴다.
- if(!WGG.data)wggLoad();const gl=(WGG.data?.log||[]).filter(x=>!seen.has(guardKey(x)));
- if(gl.length){const blocked=gl.filter(x=>x.blocked).length;out.push({kind:'sales',act:'sales-alert',id:'guard',title:'등록 안 된 기기 저장 '+gl.length+'건'+(blocked?' (차단 '+blocked+')':''),where:[...new Set(gl.map(x=>storeName(x.code)))].slice(0,3).join(', '),src:'입력 권한',due:'',urgent:false,
-  rows:gl.map(x=>({name:storeName(x.code),key:guardKey(x),tone:x.blocked?'bad':'',text:mdw(x.date)+' '+(GUARD_PATH[x.path]||'저장')+' · '+guardReason(x)+(x.blocked?' · 저장 차단':'')}))});}
  return out;}
 const GUARD_PATH={'/api/daily':'실적 입력','/api/daily/closed':'휴무 지정','/api/import/preview':'월 목표(FPOS) 확인','/api/import/commit':'월 목표(FPOS) 등록','/api/actions':'ACTION 메모'};
 const guardKey=x=>'g|'+x.code+'|'+x.date+'|'+x.path+'|'+(x.device||'none')+(x.blocked?'|b':'');
 const guardReason=x=>x.reason==='other-store'?storeName(x.deviceStore)+' 등록 PC':x.reason==='revoked'?'연결 해제된 PC':'매장 등록 안 된 PC';
 const WGG={data:null,busy:false};
 function wggLoad(){if(WGG.busy||portal!=='am')return;WGG.busy=true;api('/api/am/write-guard').then(b=>{WGG.data=b;}).catch(()=>{WGG.data={mode:'log',log:[],error:true};}).finally(()=>{WGG.busy=false;render();});}
-function guardPanel(){if(!WGG.data)wggLoad();const mode=WGG.data?.mode||'log',ag=WGG.data?.actionGuard||'on',opt=[['off','확인 안 함','지금처럼 공통 비밀번호만으로 어느 매장이든 저장합니다.'],['log','기록만 (현재 권장)','저장은 그대로 되고, 등록 안 된 PC나 다른 매장 PC에서 저장하면 종합 현황 알림에 남습니다.'],['enforce','등록 매장만 저장','그 매장으로 등록된 PC(브라우저)에서만 실적·휴무·월 목표·메모를 저장할 수 있습니다. 전 매장 등록을 마친 뒤 켜 주세요.']];
- const regd=new Set((WG.data?.devices||[]).filter(d=>d.kind==='web'&&!d.revoked_at).map(d=>d.code)),todo=activeStores().filter(s=>!regd.has(s.code));
- return panel('매장별 입력 권한',notice('SALES HUB는 공통 비밀번호로 접속합니다. 여기에 더해 공지보드와 같은 6자리 코드로 등록한 매장 PC인지 확인합니다. 조회·통합 현황·전년 비교는 바뀌지 않습니다.')
-  +'<form id="guard-form" class="guard-modes">'+opt.map(([v,l,d])=>'<label class="guard-opt'+(mode===v?' on':'')+'"><input type="radio" name="mode" value="'+v+'"'+(mode===v?' checked':'')+'><span><b>'+l+'</b><span class="sub">'+d+'</span></span></label>').join('')+'<button type="submit">저장</button></form>'
-  +'<h3 class="guard-sub">금일 ACTION 본문 보호</h3><form id="action-guard-form" class="guard-modes">'+[['on','등록 매장·AM만 (권장)','ACTION 메모는 그 매장으로 등록된 PC(브라우저)와 AM만 보고 적습니다. 실적 입력 방식과 상관없이 적용됩니다. 등록 전 매장은 자기 ACTION도 보이지 않습니다.'],['off','입력 권한 방식을 따름','위의 입력 권한 방식이 「등록 매장만 저장」일 때만 막습니다.']].map(([v,l,d])=>'<label class="guard-opt'+(ag===v?' on':'')+'"><input type="radio" name="ag" value="'+v+'"'+(ag===v?' checked':'')+'><span><b>'+l+'</b><span class="sub">'+d+'</span></span></label>').join('')+'<button type="submit">저장</button></form>'
-  +(WG.data?'<p class="meta">'+(todo.length?'브라우저 등록 전 매장 '+todo.length+'곳: '+todo.map(s=>esc(s.name)).join(', '):'전 매장 브라우저 등록 완료')+'</p>':'')
-  +((WGG.data?.log||[]).length?'<p class="meta">최근 14일 기록 '+WGG.data.log.length+'건은 종합 현황 알림에서 볼 수 있습니다.</p>':''));}
+// 2026-12-14 사용자 결정: SALES HUB 웹 매장 등록 폐지 → 매장별 입력 권한·ACTION 본문 보호 설정을 쓰지 않는다(서버도 확인하지 않음).
+function guardPanel(){return panel('SALES HUB 매장 사용 방식',notice('SALES HUB는 공통 비밀번호로 로그인한 뒤 각 매장이 처음 한 번 자기 매장을 고르면, 그 브라우저가 매장을 기억해 바로 들어갑니다. 공지 완료와 금일 ACTION은 화면에서 고른 매장으로 기록되며, 11개 매장의 실적과 ACTION은 서로 볼 수 있습니다. 6자리 브라우저 등록과 매장별 입력 권한 확인은 쓰지 않습니다.')+'<p class="meta">AM WORKSPACE 전용 로그인과 비공개 자료, 알림 위젯의 기기 등록은 그대로입니다.</p>');}
 function salesAlertModal(id){const a=salesAlerts().find(x=>x.id===id);if(!a){notify('확인할 내용이 없습니다.');render();return;}
  const body='<ul class="alert-list">'+a.rows.map(r=>'<li class="'+(r.tone||'')+'"><b>'+esc(r.name)+'</b><span>'+esc(r.text)+'</span></li>').join('')+'</ul>'+(id==='late'?'<p class="meta">점장 수정은 허용됩니다. 이전 값은 수정 이력에 남아 있습니다.</p>':id.startsWith('reg')?'<p class="meta">정기휴무(원본 목표·전년 빈칸)는 정상으로 봅니다. FPOS 판매리포트는 SALES HUB 내 매장 아래 「월 목표 등록」에서 올립니다.</p>':id==='guard'?'':'<p class="meta">정기휴무는 미입력에 포함하지 않습니다.</p>');
  modal(a.title,(id==='guard'?body+'<p class="meta">관리자 설정 &gt; 매장별 입력 권한에서 확인 방식을 바꿀 수 있습니다. 같은 날·같은 기능은 한 번만 기록합니다.</p>':body),(['late','guard'].includes(id)?button('모두 확인함','sales-seen',{id})+' ':'')+button('닫기','close'));}

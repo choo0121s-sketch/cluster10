@@ -146,9 +146,9 @@ function willHero(code,m){const now=D.today(),cm=now.slice(0,7);if(A.month!==cm)
    kpiSteps(value,basis,sel,r.dayTarget,step,up)+'</ol>';}
  }else{const msg={'missing':'<b>'+(r.gaps||[]).slice(0,4).map(md).join(', ')+((r.gaps||[]).length>4?' 외':'')+'</b> 실적을 입력하면 계산됩니다.','zero-target':'남은 기간 일별 목표 합계가 0원이라 계산할 수 없습니다.','no-target':'월 목표가 등록되지 않았습니다. 아래 「월 목표 등록」에서 판매리포트를 올려 주세요.'}[r.status]||'';
   main='<p class="will-value hold"><span class="num">계산 보류</span></p><p class="will-msg">'+msg+'</p>'+(r.status==='missing'&&code===myStore()?'<div class="will-act">'+button(md(r.gaps[0])+' 실적 입력','set-date',{date:r.gaps[0]},'light')+'</div>':'')+(D.finite(r.dayTarget)||pc.status==='ok'?willCompare(null,r.dayTarget,pc,true):'');}
- const mine=code===myStore(),has=mine&&!!(ACT.map.get(actKey(code,r.date))?.text||'').trim();if(!why)why='<p class="why-empty">'+(r.status==='achieved'?'월 목표를 달성해 본사 일 목표를 그대로 씁니다.':'의지 매출이 계산되면 산출 근거가 여기에 표시됩니다.')+'</p>';
+ const mine=code===myStore(),has=!!(ACT.map.get(actKey(code,r.date))?.text||'').trim();if(!why)why='<p class="why-empty">'+(r.status==='achieved'?'월 목표를 달성해 본사 일 목표를 그대로 씁니다.':'의지 매출이 계산되면 산출 근거가 여기에 표시됩니다.')+'</p>';
  const last=lastResult(code,r.date),res=last?'<div class="will-res"><span>'+md(last.date)+' 결과</span><b>'+won(last.x.actual)+'원</b><span>의지 목표 달성률 <b class="'+tone(last.x.rate)+'">'+pct(last.x.rate)+'</b> <em class="'+signTone(last.x.diff)+'">'+signed(last.x.diff)+'</em></span>'+(last.x.plan.focus?'<span class="fk-res '+(!last.x.focus||last.x.focus.hit===null?'hold':last.x.focus.hit?'hit':'miss')+'">집중 '+KPI_NAME[last.x.plan.focus]+' '+(!last.x.focus?'판정 보류':last.x.focus.hit===null?'자료 없음':last.x.focus.hit?'달성':'미달')+'</span>':'')+button('의지 목표 대비 보기','plan-result',{code,date:last.date},'link-btn')+'</div>':'';
- const details='<details class="will-why why-toggle"'+(A.whyOpen?' open':'')+'><summary aria-controls="why-panel">'+(mine?'산출 근거 · 금일 ACTION':'산출 근거')+'<span class="act-dot"'+(has?'':' hidden')+'>메모 있음</span></summary></details>',panel='<div class="why-panel" id="why-panel"'+(A.whyOpen?'':' hidden')+'><div class="why-grid'+(mine?'':' solo')+'"><div class="why-calc"><h3>산출 근거</h3>'+why+'</div>'+actionPanel(code,r.date)+'</div></div>';
+ const details='<details class="will-why why-toggle"'+(A.whyOpen?' open':'')+'><summary aria-controls="why-panel">'+'산출 근거 · 금일 ACTION'+'<span class="act-dot" data-code="'+esc(code)+'" data-date="'+r.date+'"'+(has?'':' hidden')+'>메모 있음</span></summary></details>',panel='<div class="why-panel" id="why-panel"'+(A.whyOpen?'':' hidden')+'><div class="why-grid'+(mine?'':' solo')+'"><div class="why-calc"><h3>산출 근거</h3>'+why+'</div>'+actionPanel(code,r.date)+'</div></div>';
  return '<section class="will v2'+(hold?' is-hold':'')+'" aria-labelledby="will-title"><div class="will-main">'+title+main+'</div><div class="will-side">'+ways+'</div>'+res+foot+details+'</div>'+panel+'</section>';}
 // 보드 날짜 이전 7일 안에서 계획이 남아 있고 실적이 입력된 가장 최근 날
 function lastResult(code,before){for(let i=1;i<=7;i++){const date=D.plus(before,-i),x=planResult(code,date);if(x)return {date,x};}return null;}
@@ -207,10 +207,5 @@ function quickEntryBar(code){const y=yesterday(),t=D.today(),ym0=y.slice(0,7);if
  const pastTxt=past.length?'<span class="qe-past"><span class="qe-state warn">과거 미입력 '+past.length+'일</span> '+button(md(past[0])+' 입력','set-date',{date:past[0]},'mini')+'</span>':'';
  if(!main&&!pastTxt)return '';return '<div class="quick-entry" role="status">'+main+pastTxt+'</div>';}
 
-// 매장별 입력 권한(최종 개선안 2): 이 브라우저의 매장 등록 상태 안내. 'off'면 표시 안 함, '기록만'은 부드러운 안내, '등록 매장만'은 저장 불가 안내.
-function entryGuardNote(code){const mode=A.settings?.writeGuard||'log';if(mode==='off'||!A.notices||A.notices.amView)return '';const reg=A.notices.store?.code||'',strict=mode==='enforce';
- if(reg===code)return '';
- if(!reg&&!strict&&code===myStore())return ''; // 미등록 안내는 상단 매장 업무 줄 한 곳에서만 보인다(매출 입력 가능 + 공지·ACTION 등록 필요).
- const go=button('이 PC 매장 등록','route',{page:'notices'},'mini'+(strict?' primary':''));
- if(reg)return '<p class="guard-note'+(strict?' strict':'')+'"><span>이 PC는 <b>'+esc(storeName(reg))+'</b>으로 등록되어 있습니다. '+(strict?'다른 매장 실적은 저장할 수 없습니다.':'다른 매장 실적을 저장하면 AM 화면에 기록이 남습니다.')+'</span></p>';
- return '<p class="guard-note'+(strict?' strict':'')+'"><span>'+(A.notices.revoked?'이 PC의 매장 연결이 해제되었습니다. ':'이 PC는 아직 매장 등록 전입니다. ')+(strict?'등록된 매장 PC에서만 실적을 저장할 수 있습니다. AM에게 받은 6자리 코드로 등록해 주세요.':'지금은 그대로 저장됩니다. 공지보드와 같은 6자리 코드로 한 번만 등록해 두세요.')+'</span>'+go+'</p>';}
+// 2026-12-14 매장 등록 폐지: 실적 입력 칸에 등록 안내를 띄우지 않는다.
+function entryGuardNote(){return '';}

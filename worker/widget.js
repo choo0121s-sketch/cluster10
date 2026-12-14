@@ -51,13 +51,13 @@ const ClusterWidget=(()=>{
    return out(req,env,{error:'not_found'},404);}
   catch(e){if(!e.status)console.error('Widget request failed',e?.message||'error');return out(req,env,{error:e.status?e.message:'서버에 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',code:e.code||(e.status?undefined:'server')},e.status||503);}}
  // SALES HUB(공통 계정) 공지: 등록된 브라우저의 매장만 조회·완료. 화면이 보내는 매장코드는 쓰지 않는다.
- async function hubHandle(req,db,user){const {pathname}=new URL(req.url),post=req.method==='POST';if(user.role!=='hub'||!['/api/notices','/api/notices/mark','/api/notices/register'].includes(pathname))return null;
-  try{if(pathname==='/api/notices/register'&&post){const r=await register(req,db,null,'web');return json({store:r.store,device:{id:r.device.id,label:r.device.label}},200,{'Set-Cookie':webCookie(r.token,WEB_MAX)});}
-   const dev=await webDevice(req,db),store=await storeOf(db,dev.code);
-   if(pathname==='/api/notices'&&!post){await touch(db,dev);return json({store,device:{id:dev.id,label:dev.label,since:dev.created_at},...await API.noticeList(db,dev.code)});}
-   if(pathname==='/api/notices/mark'&&post){const b=await API.body(req,2048);return json(await API.noticeMark(db,{userId:'web:'+dev.id,role:'hub'},{id:b.id,code:dev.code,done:b.done===true,rev:b.rev},'web',dev.id));}
+ // SALES HUB 웹(공통 로그인): 화면에서 고른 매장 기준으로 공지를 보고 완료한다(2026-12-14 6자리 브라우저 등록 폐지). 위젯은 위의 기기 인증 그대로.
+ async function hubHandle(req,db,user){const url=new URL(req.url),{pathname}=url,post=req.method==='POST';if(user.role!=='hub'||!['/api/notices','/api/notices/mark','/api/notices/register'].includes(pathname))return null;
+  try{if(pathname==='/api/notices/register')fail('매장 등록은 더 이상 필요 없습니다. 화면 위에서 매장을 고르면 됩니다.',410,'register_removed');
+   if(pathname==='/api/notices'&&!post){const code=String(url.searchParams.get('code')||'');if(!code)fail('매장을 먼저 선택해 주세요.',400,'store_required');const store=await storeOf(db,code);return json({store,...await API.noticeList(db,code)});}
+   if(pathname==='/api/notices/mark'&&post){const b=await API.body(req,2048);const code=String(b.code||'');await storeOf(db,code);return json(await API.noticeMark(db,{userId:user.userId,role:'hub'},{id:b.id,code,done:b.done===true,rev:b.rev},'web',null));}
    return null;}
-  catch(e){if(!e.status)throw e;return json({error:e.message,code:e.code},e.status,e.code==='store_revoked'?{'Set-Cookie':webCookie('',0)}:{});}}
+  catch(e){if(!e.status)throw e;return json({error:e.message,code:e.code},e.status);}}
  // AM 관리: 등록코드 발급, 기기 목록, 연결 해제 (쿠키 세션 + AM 권한)
  async function amHandle(req,db,user){const {pathname}=new URL(req.url),post=req.method==='POST';if(!pathname.startsWith('/api/am/widget'))return null;API.am(user);
   if(pathname==='/api/am/widget'&&!post){const now=Date.now();await db.prepare('DELETE FROM cluster_widget_pairs WHERE expires_at<=?').bind(now).run();const devices=(await db.prepare('SELECT id,code,kind,label,created_at,last_seen,revoked_at FROM cluster_widget_devices ORDER BY created_at DESC LIMIT 300').all()).results||[];const pending=(await db.prepare('SELECT code,expires_at FROM cluster_widget_pairs').all()).results||[];return json({devices,pending:pending.map(p=>({code:p.code,expiresAt:p.expires_at})),sync:await syncConf(db)});}

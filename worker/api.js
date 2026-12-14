@@ -18,23 +18,15 @@ const ClusterAPI=(()=>{
  const GUARD_PATHS=new Set(['/api/daily','/api/daily/closed','/api/import/preview','/api/import/commit','/api/actions','/api/will']),GUARD_MODES=['off','log','enforce'];
  async function guardMode(db){const c=await cacheGet(db,'settings');return GUARD_MODES.includes(c?.data?.writeGuard)?c.data.writeGuard:'log';}
  async function webStoreDevice(req,db){for(const item of(req.headers.get('Cookie')||'').split(';')){const i=item.indexOf('='),k=item.slice(0,i).trim(),v=item.slice(i+1).trim();if(k==='__Host-c10_store'&&/^[A-Za-z0-9_-]{43}$/.test(v)){const r=await q(db,'SELECT id,code,kind,label,revoked_at FROM cluster_widget_devices WHERE token_hash=?',await digest('widget:'+v)).first();return r&&r.kind==='web'?r:null;}}return null;}
- async function writeGuard(db,user,code){const g=user.guard;if(g.checked===code)return;const mode=await guardMode(db);if(mode==='off')return;const dev=await webStoreDevice(g.req,db),live=dev&&!dev.revoked_at?dev:null;if(live&&live.code===code){g.checked=code;return;}
-  const reason=!dev?'unregistered':dev.revoked_at?'revoked':'other-store',blocked=mode==='enforce';
-  // 의지 매출 계획 저장은 화면을 열면 자동으로 일어나므로 '기록만'에서는 남기지 않는다(차단 모드에서는 저장 안 함).
-  if(g.path==='/api/will'){if(blocked)err('등록된 매장 PC에서만 저장됩니다.',403);g.checked=code;return;}
-  // 같은 날·같은 매장·같은 기능·같은 기기는 한 번만 남긴다(자동 저장이 많아도 기록이 쌓이지 않게).
-  const day=D.today(),id='wguard|'+day+'|'+code+'|'+g.path+'|'+(dev?.id||'none')+(blocked?'|b':'');
-  await q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(id) DO NOTHING',id,user.userId,'hub-unverified-write',code+'|'+day,JSON.stringify({reason,blocked,path:g.path,device:dev?.id||null,deviceStore:dev?.code||null,deviceLabel:dev?.label||''}),now()).run();
-  if(blocked)err(reason==='other-store'?'이 기기는 다른 매장으로 등록되어 있어 이 매장 실적을 저장할 수 없습니다. 매장을 다시 확인하거나 AM에게 문의해 주세요.':reason==='revoked'?'AM이 이 기기의 매장 연결을 해제했습니다. AM에게 받은 새 6자리 코드로 다시 등록해 주세요.':'이 기기는 매장 등록 전이라 저장할 수 없습니다. AM에게 받은 6자리 코드로 먼저 등록해 주세요.',403);
-  g.checked=code;}
+ // 2026-12-14 사용자 결정: SALES HUB 웹의 6자리 매장 등록을 없앴다. 공통 로그인 + 화면에서 고른 매장 기준으로 처리하고,
+ // 매장 등록 여부를 확인하거나 기록하지 않는다(외부 비로그인 차단·AM 전용 권한·위젯 기기 인증은 그대로).
+ async function writeGuard(db,user,code){}
  // 의지 계획 중 사용자가 직접 바꾼 부분(집중 KPI 선택·해제)은 '기록만'에서도 남긴다. 자동 계산 저장은 남기지 않는다.
- async function guardFocusAudit(db,user,code,before,after){if(user.role!=='hub'||!user.guard||(before||null)===(after||null))return;if(await guardMode(db)!=='log')return;const dev=await webStoreDevice(user.guard.req,db);if(dev&&!dev.revoked_at&&dev.code===code)return;
-  const reason=!dev?'unregistered':dev.revoked_at?'revoked':'other-store',day=D.today(),path='/api/will#focus';
-  await q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,NULL,?,?) ON CONFLICT(id) DO NOTHING','wguard|'+day+'|'+code+'|'+path+'|'+(dev?.id||'none'),user.userId,'hub-unverified-write',code+'|'+day,JSON.stringify({reason,blocked:false,path,device:dev?.id||null,deviceStore:dev?.code||null,deviceLabel:dev?.label||''}),now()).run();}
+ async function guardFocusAudit(){}
  // ACTION 본문은 매장과 담당 AM용. '차단' 모드에서는 HUB 공통 로그인으로 등록 매장의 ACTION만 읽을 수 있다('기록만'에서는 매장 식별이 안 되어 공통 로그인 누구나 읽을 수 있음 → 배포 전 확인 사항).
  // ACTION 본문 보호(기본 켬): 실적 입력 권한 방식과 따로, ACTION 메모 보기·쓰기는 그 매장으로 등록된 브라우저와 AM만 한다.
  async function actionProtect(db){const c=await cacheGet(db,'settings');return c?.data?.actionGuard!=='off';}
- async function actionReadGuard(db,user,code){if(user.role!=='hub'||!user.guard)return;if(!(await actionProtect(db))&&await guardMode(db)!=='enforce')return;const dev=await webStoreDevice(user.guard.req,db);if(dev&&!dev.revoked_at&&dev.code===code)return;err(dev&&!dev.revoked_at?'이 PC는 다른 매장으로 등록되어 있어 이 매장의 금일 ACTION은 보거나 적을 수 없습니다.':'금일 ACTION은 이 매장으로 등록된 PC(브라우저)와 AM만 보고 적을 수 있습니다. AM에게 받은 6자리 코드로 이 PC를 먼저 등록해 주세요.',403);}
+ async function actionReadGuard(){}
  async function guardLog(db,days=14){const from=new Date(Date.now()-days*864e5).toISOString();const rows=await all(db,"SELECT subject,after_data,created_at FROM cluster_audit WHERE action='hub-unverified-write' AND created_at>=? ORDER BY created_at DESC LIMIT 300",from);return rows.map(r=>{const[code,date]=r.subject.split('|');return {code,date,at:r.created_at,...JSON.parse(r.after_data||'{}')};});}
  async function audit(db,user,action,subject,before,after){await q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,?,?,?)',uid(),user.userId,action,subject,before===undefined?null:JSON.stringify(before),after===undefined?null:JSON.stringify(after),now()).run();}
  async function snapshot(db,bucket,kind,data,revision=null,text=null){if(!bucket)err('백업 저장소를 연결할 수 없습니다.',503);const id=uid(),key='snapshots/'+id+'.json',created=now();await bucket.put(key,text??JSON.stringify(data),{httpMetadata:{contentType:'application/json'}});await q(db,'INSERT INTO cluster_snapshots(id,kind,object_key,created_at,revision) VALUES(?,?,?,?,?)',id,kind,key,created,revision).run();if(kind==='am-state')await pruneSnapshots(db,bucket);return id;}
@@ -235,7 +227,7 @@ async function daily(db,user,input){await storeAllowed(db,user,input.code,true);
   if(path==='/api/am/notices/flag'&&post)return json(await noticeFlag(db,user,await body(req,2048)));
   if(path==='/api/am/notices/inbox'&&post)return json(await noticeInbox(db,user,await body(req,65536)));
   if(path==='/api/am/notices'&&post)return json(await noticeSave(db,user,await body(req,16384)));
-  if(path==='/api/settings'&&!post){const c=await cacheGet(db,'settings');return json({weekStart:1,writeGuard:'log',actionGuard:'on',...(c?.data||{})});}
+  if(path==='/api/settings'&&!post){const c=await cacheGet(db,'settings');return json({weekStart:1,...(c?.data||{}),writeGuard:'off',actionGuard:'off',storeAuth:'select'});}
   if(path==='/api/am/write-guard'&&!post)return json({mode:await guardMode(db),actionGuard:(await actionProtect(db))?'on':'off',log:await guardLog(db)});
   if(path==='/api/am/write-guard'&&post){const b=await body(req,1024);const c=await cacheGet(db,'settings');if(b.actionGuard!==undefined&&b.mode===undefined){if(!['on','off'].includes(b.actionGuard))err('ACTION 보호 설정을 선택해 주세요.');const before=c?.data?.actionGuard==='off'?'off':'on';await cachePut(db,'settings',{...(c?.data||{}),actionGuard:b.actionGuard});await audit(db,user,'settings','actionGuard',{actionGuard:before},{actionGuard:b.actionGuard});return json({ok:true,actionGuard:b.actionGuard});}
   if(!GUARD_MODES.includes(b.mode))err('입력 권한 확인 방식을 선택해 주세요.');const next={...(c?.data||{}),writeGuard:b.mode};await cachePut(db,'settings',next);await audit(db,user,'settings','writeGuard',{writeGuard:c?.data?.writeGuard||'log'},{writeGuard:b.mode});return json({ok:true,mode:b.mode});}

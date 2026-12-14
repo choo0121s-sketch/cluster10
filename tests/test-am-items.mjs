@@ -21,7 +21,7 @@ const [,man]=await get('/api/am/backup/manifest',a);assert.ok(man.tables.include
 let r=await post('/api/am/notices',a,{inbox:true,type:'ack',title:'탑톡 정리',targets:[]});assert.equal(r.status,200);const id=(await r.json()).id;
 assert.equal((await post('/api/am/notices',a,{type:'ack',title:'대상 없음',targets:[]})).status,400,'normal notice still needs targets');
 // 공지는 매장에 등록된 브라우저로만 조회·완료(2단계)
-const pr=(await (await post('/api/am/widget/pair',a,{code:'MBM021'})).json()).pair;const rr=await post('/api/notices/register',hub,{code:pr});const hubS=hub+'; '+rr.headers.get('set-cookie').split(';')[0];
+const hubS=hub;
 [s,b]=await get('/api/notices?code=MBM021',hubS);assert.ok(!b.notices.some(n=>n.id===id),'inbox hidden from hub');
 assert.equal((await post('/api/am/notices',a,{id,type:'ack',title:'탑톡 정리',targets:[]})).status,200,'inbox edit without targets stays inbox');
 assert.equal((await post('/api/am/notices',a,{id,publish:true,type:'ack',title:'탑톡 정리',targets:[]})).status,400,'publish needs targets');
