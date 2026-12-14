@@ -54,11 +54,11 @@ for(let i=0;i<3000;i++){const b={ok:true,count:20+R()*120,atv:15000+R()*60000,up
  for(const k of ['atv','upt','trans']){const g=D.focusExec(W,b,k,u0);if(g.mode!=='keep')assert.ok(g.exec<=g.theory+1e-9,'≤ 이론값');else assert.equal(g.extra,0);assert.ok(g.exec>=g.baseShown-1e-9,'≥ 최근값');if(g.mode==='theory'){const S={count:Math.round(b.count),atv:Math.round(b.atv),asp:Math.round(b.asp)};const sales=k==='atv'?g.exec*b.count:k==='trans'?g.exec*b.atv:g.exec*b.count*b.asp;assert.ok(sales>=W-1,'이론 모드 달성 시 의지 매출 이상');}checks++;}}
 // 12) 가상 엑셀: 주별 이력 읽기 (시트 이름 회계연도 보정, 공란 null, 0 유지, 시트 간 충돌, 월간 시트 제외, 담당 외 코드 제외)
 const ws=Array.from({length:6},(_,i)=>plus('2025-12-15',7*i));
-const bytes=workbook(ws,(code,w,i)=>code==='MCL052'&&w!==ws.at(-1)?null:code==='MBL019'&&w==='2026-01-05'?{actual:'',units:300,transactions:150}:code==='MBL024'&&w==='2026-01-12'?{actual:0,units:0,transactions:0}:{actual:1e7+i*1e5,units:500+i,transactions:250},{fiscal:{'2025-12-29':2026},extra:[['1월12일주(2026) ',ws[4],99]]});
+const bytes=workbook(ws,(code,w,i)=>code==='MCL052'&&w!==ws.at(-1)?null:code==='MBL019'&&w==='2026-01-05'?{actual:'',units:300,transactions:150}:code==='MBL024'&&w==='2026-01-12'?{actual:0,units:0,transactions:0}:{actual:1e7+i*1e5,units:500+i,transactions:250},{fiscal:{'2025-12-15':2026,'2025-12-22':2026,'2025-12-29':2026},extra:[['1월12일주(2026) ',ws[4],99],['A1월13일주(2025)','2025-01-13',7],['11월24일주(2025)','2025-11-24',8]]});
 const p=I.parse(X,bytes,{});eq(p.type,'kpi');eq(p.period,ws.at(-1),'최근 주 = 현재 주차');
 const by=k=>p.weeks.find(w=>w.code+'|'+w.week===k);
 eq([...new Set(p.weeks.map(w=>w.week))],ws,'회계연도 표기 12월29일주(2026) → 2025-12-29 로 정렬, 월간 시트 제외');
-eq(p.weeks.some(w=>w.code==='ZZZ999'),false,'담당 외 코드 제외');eq(p.weeks.filter(w=>w.code==='MCL052').length,1,'롯데 울산은 1주만');
+eq(p.weeks.some(w=>w.code==='ZZZ999'),false,'담당 외 코드 제외');eq(p.weeks.some(w=>w.week<'2025-12-15'),false,'전년 비교 시트(A로 시작·이전 연도 표기) 제외');eq(p.weeks.filter(w=>w.code==='MCL052').length,1,'롯데 울산은 1주만');
 eq(by('MBL019|2026-01-05').actual,null,'공란은 null');eq(by('MBL024|2026-01-12').transactions,0,'실제 0은 0');eq(by('MCL034|2026-01-12').conflict,true,'같은 주차 다른 값 → 충돌');
 assert.ok(p.warnings.some(w=>/값이 달라/.test(w)));checks++;
 console.log('PASS kpi-uplift ('+checks+' checks): 47주→38구간, 세 번째 높은 값·동률, 하락 0 포함 중앙값, 11/12 표본, 빠진 주·0분모·공란·충돌 끊김, 미마감 제외, 연도 경계, 요청서 예시(2.04·4개·118/119·2.00·42,000·66), 유지·보류·올림, 3,000건 무작위, 가상 엑셀 이력');
