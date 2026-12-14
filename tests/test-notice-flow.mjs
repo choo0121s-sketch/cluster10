@@ -42,6 +42,11 @@ let [,HO]=await get('/api/notices',oc);assert.ok(!HO.notices.some(n=>n.id===n1.i
 [s]=await post('/api/am/notices/flag',a,{id:n1.id,seen:true});[,L]=await get('/api/am/notices',a);assert.ok(!L.notices.find(n=>n.id===n1.id).source.unseen);
 [s,b]=await post('/api/am/notices/inbox',a,{items:[{...it,title:'가상 POP 교체 (3차 변경)',due:'2026-12-18'}]});assert.deepEqual(b.skipped,['toptalk:9001'],'같은 변경은 다시 표시 안 함');
 [s]=await post('/api/am/notices/flag',a,{id:n1.id,hold:true});assert.equal(s,409,'게시된 공지는 보류 불가');
+// 7-b) 원문 제목(origTitle): 업무 제목·요약 표현만 바뀌면 변경 아님, 원문 제목이 바뀌면 변경. 원문 제목 없이 받았던 글을 새 형식으로 다시 보내도 변경 아님
+[s,b]=await post('/api/am/notices/inbox',a,{items:[{key:'toptalk:9003',title:'POP 교체 후 사진 제출 (12/18 제출 마감)',origTitle:'[VMD] 12월 POP 교체 안내',body:'실행 사항\nPOP 교체',type:'ack',due:'2026-12-18',postedAt:'2026-12-14 11:00'}]});assert.deepEqual(b.added,['toptalk:9003']);
+[s,b]=await post('/api/am/notices/inbox',a,{items:[{key:'toptalk:9003',title:'12월 POP 교체 · 사진 제출 (12/18 제출 마감)',origTitle:'[VMD] 12월 POP 교체 안내',body:'다른 표현의 요약',type:'ack',due:'2026-12-18',postedAt:'2026-12-14 11:00'}]});assert.deepEqual(b.skipped,['toptalk:9003'],'표현만 다르면 중복');
+[s,b]=await post('/api/am/notices/inbox',a,{items:[{key:'toptalk:9003',title:'x',origTitle:'[VMD] 12월 POP 교체 안내 (수정)',body:'x',type:'ack',due:'2026-12-18',postedAt:'2026-12-14 11:00'}]});assert.deepEqual(b.changed,['toptalk:9003'],'원문 제목 변경');
+[s,b]=await post('/api/am/notices/inbox',a,{items:[{key:'toptalk:9002',title:'새 형식 제목',origTitle:'가상 공유 원문',body:'요약',postedAt:'2026-12-14 11:00'}]});assert.deepEqual(b.skipped,['toptalk:9002'],'예전 글 새 형식 재전송은 변경 아님');
 // 8) 매장 완료 → AM 현황 반영
 [s]=await post('/api/notices/mark',sc,{id:n1.id,done:true});assert.equal(s,200);[,L]=await get('/api/am/notices',a);assert.ok(L.marks.some(m=>m.id===n1.id&&m.code===S&&m.done));
-console.log('PASS notice-flow: 수집 기록(0건·실패·신규), 변경 감지(수신함 갱신·게시 공지 표시만·재표시 없음), 보류, 대상 없이 보관, 게시 전 비노출, 대상 외 비노출·완료 불가, 완료 반영, 중요도');
+console.log('PASS notice-flow: 수집 기록(0건·실패·신규), 변경 감지(수신함 갱신·게시 공지 표시만·재표시 없음), 보류, 대상 없이 보관, 게시 전 비노출, 대상 외 비노출·완료 불가, 완료 반영, 중요도, 원문 제목 기준 변경 판단');

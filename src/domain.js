@@ -170,6 +170,13 @@ globalThis.ClusterDomain = (() => {
    const k=metrics(entered),fullTarget=complete(w.days,'target')?sum(w.days,'target'):null;
    return {...w,from,to,partial:from!==w.monday||to!==w.sunday,last,gaps,done:!!last&&w.days.every(r=>finite(actual(r))||isClosed(r)),closedDays,started:!!last,fullTarget,...k};});
  }
+ // 주차 진행 상태(KST 날짜 기준, 오전 시각 기준 없음). 오늘과 전일은 다음 날 입력하는 흐름이라 누락으로 보지 않는다.
+ // 예정: 시작 전 · 미입력: 전일보다 앞선 날에 빈칸 · 마감: 지난 주 전부 입력 · 진행 중: 이번 주 빈칸 없음(첫날 포함).
+ // 정기휴무는 제외하고, 0원으로 입력한 날은 입력한 날이다.
+ function weekState(w,asOf=today()){if(!w||w.from>asOf)return {key:'plan',label:'예정',missing:0};const y=plus(asOf,-1),miss=w.days.filter(r=>r.date<asOf&&!isClosed(r)&&!finite(actual(r)));
+  if(miss.some(r=>r.date<y))return {key:'miss',label:'미입력',missing:miss.length};
+  if(w.to<asOf)return miss.length?{key:'wait',label:'전일 입력 전',missing:miss.length}:{key:'done',label:'마감',missing:0};
+  return {key:'run',label:'진행 중',missing:miss.length,yday:miss.length>0};}
  function aggregate(items){
   const sums={};for(const k of ['actual','units','transactions','visitors','kids','targetTotal','forecast','remaining','priorMonth']){const subset=items.filter(s=>finite(s[k]));sums[k]=subset.length?sum(subset,k):null;sums[k+'Count']=subset.length;}
   const weighted=(num,den)=>{const pair=items.filter(s=>finite(s[num])&&finite(s[den]));return ratio(sum(pair,num),sum(pair,den));};
@@ -220,5 +227,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {FOCUS_VER,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {FOCUS_VER,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekState,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
