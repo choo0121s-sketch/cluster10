@@ -207,7 +207,7 @@ function quickEntryBar(code){const y=yesterday(),t=D.today(),ym0=y.slice(0,7);if
  if(!main&&!pastTxt)return '';return '<div class="quick-entry" role="status">'+main+pastTxt+'</div>';}
 
 // 매장별 입력 권한(최종 개선안 2): 이 브라우저의 매장 등록 상태 안내. 'off'면 표시 안 함, '기록만'은 부드러운 안내, '등록 매장만'은 저장 불가 안내.
-function entryGuardNote(code){const mode=A.settings?.writeGuard||'log';if(mode==='off'||!A.notices)return '';const reg=A.notices.store?.code||'',strict=mode==='enforce';
+function entryGuardNote(code){const mode=A.settings?.writeGuard||'log';if(mode==='off'||!A.notices||A.notices.amView)return '';const reg=A.notices.store?.code||'',strict=mode==='enforce';
  if(reg===code)return '';
  const go=button('이 PC 매장 등록','route',{page:'notices'},'mini'+(strict?' primary':''));
  if(reg)return '<p class="guard-note'+(strict?' strict':'')+'"><span>이 PC는 <b>'+esc(storeName(reg))+'</b>으로 등록되어 있습니다. '+(strict?'다른 매장 실적은 저장할 수 없습니다.':'다른 매장 실적을 저장하면 AM 화면에 기록이 남습니다.')+'</span></p>';

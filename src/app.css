@@ -692,3 +692,4 @@ tr.day-detail .plan-res{white-space:normal}
 @container rec (max-width:420px){tr.day-detail td{padding:4px 6px 10px!important}.table-wrap .plan-res th,.table-wrap .plan-res td{padding:6px 5px}}
 .ts-table .ts-t{white-space:normal;min-width:0}
 .inbox-item .ib-title{word-break:keep-all;overflow-wrap:anywhere}
+.task-strip .ts-amv{font-size:12px;font-weight:700;color:#6d4a10;background:#f8eed6;border-radius:4px;padding:1px 6px}
