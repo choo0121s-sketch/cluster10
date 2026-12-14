@@ -693,3 +693,10 @@ tr.day-detail .plan-res{white-space:normal}
 .ts-table .ts-t{white-space:normal;min-width:0}
 .inbox-item .ib-title{word-break:keep-all;overflow-wrap:anywhere}
 .task-strip .ts-amv{font-size:12px;font-weight:700;color:#6d4a10;background:#f8eed6;border-radius:4px;padding:1px 6px}
+.nd-src{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin-top:14px;padding:14px 16px;border:1px solid #d9c38f;border-radius:10px;background:#fbf6ea;color:var(--navy);text-decoration:none}
+.nd-src:hover{background:#f6ecd4;text-decoration:none}
+.nd-src:focus-visible{outline:3px solid #6e9fd5;outline-offset:2px}
+.nd-src-k{font-weight:800;font-size:15px}
+.nd-src-t{flex:1;min-width:180px;font-size:13px;color:#5b4a28}
+.nd-src-go{font-weight:800;font-size:14px;padding:6px 12px;border-radius:8px;background:var(--navy);color:#fff;white-space:nowrap}
+.nd-meta+.nd-body,.nd-meta+.muted,.nd-meta+.cmp-warn{margin-top:10px}
