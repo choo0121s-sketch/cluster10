@@ -56,8 +56,8 @@ function basisLabel(b){return b.fallback?'최근 '+b.n+'영업일 통합 기준 
 // 본사 주간 핵심지표(매장별 개선폭). 그날 계획에 한 번 남긴 개선폭은 그날 안에 자료가 갱신돼도 바꾸지 않는다.
 const KW={map:new Map(),busy:new Set()};
 function wantKpiWeeks(code){if(KW.map.has(code))return KW.map.get(code);if(!KW.busy.has(code)){KW.busy.add(code);api('/api/kpi-weeks?code='+encodeURIComponent(code)).then(b=>KW.map.set(code,{weeks:b.weeks||[]})).catch(()=>KW.map.set(code,{weeks:[],error:true})).finally(()=>{KW.busy.delete(code);if(typeof render==='function'&&!document.activeElement?.matches?.('input,textarea'))render();});}return null;}
-function dayUplift(code,date){const p=WILL.map.get(willKey(code,date));if(p&&D.validDate(p.upliftWeek)&&D.finite(p.upAtv)&&D.finite(p.upUpt)&&D.finite(p.upTrans)){const k=wantKpiWeeks(code),live=k&&!k.error?D.kpiUplift(k.weeks,date):null;return {ok:true,frozen:true,newer:!!(live?.ok&&live.lastWeek&&live.lastWeek!==p.upliftWeek),n:p.upliftN,need:12,median:{atv:p.upAtv,upt:p.upUpt,trans:p.upTrans},lastWeek:p.upliftWeek,firstWeek:p.upliftFrom||null};}
- const k=wantKpiWeeks(code);if(!k)return {ok:false,loading:true,n:0,need:12};const u=D.kpiUplift(k.weeks,date);return k.error?{...u,error:true}:u;}
+function dayUplift(code,date){const p=WILL.map.get(willKey(code,date));if(p&&D.validDate(p.upliftWeek)&&D.finite(p.upAtv)&&D.finite(p.upUpt)&&D.finite(p.upTrans)){const k=wantKpiWeeks(code),live=k&&!k.error?D.kpiUplift(D.kpiWeeksOn(k.weeks,date),date):null;return {ok:true,frozen:true,newer:!!(live?.ok&&live.lastWeek&&live.lastWeek!==p.upliftWeek),n:p.upliftN,need:12,median:{atv:p.upAtv,upt:p.upUpt,trans:p.upTrans},lastWeek:p.upliftWeek,firstWeek:p.upliftFrom||null};}
+ const k=wantKpiWeeks(code);if(!k)return {ok:false,loading:true,n:0,need:12};const on=D.kpiWeeksOn(k.weeks,date),u=D.kpiUplift(on,date);if(k.error)return {...u,error:true};const pending=on.length!==k.weeks.length||on.some((w,i)=>w!==k.weeks[i]);return pending?{...u,pending:true}:u;}
 // 계획에 남길 값. 집중 KPI는 점장이 고른 경우에만 남긴다.
 function willSnapshot(value,b,sel,up){if(!b?.ok)return {};const t=D.focusPlan(value,b,'trans'),f=sel?D.focusExec(value,b,sel,up):null;
  return {basisKind:b.used,basisTarget:b.kind,basisFallback:b.fallback||undefined,basisDays:b.n,basisDates:b.days,basisSales:b.sales,basisTrans:b.trans,basisUnits:b.units,baseCount:b.count,baseUpt:b.upt,atv:b.atv,asp:b.asp,lift:t?.lift,needCount:t?.goal,
@@ -68,7 +68,7 @@ function levelNote(lift){if(!D.finite(lift))return '';if(lift<=1)return '<p clas
 const KPI_LINE={atv:'코디·상위 가격대 제안으로 한 번에 더 담기',upt:'구매 고객마다 함께 살 상품 1개 더 제안',trans:'그리팅·피팅룸 응대로 둘러보는 고객을 구매로'};
 function upText(k,u){return !D.finite(u)?'—':k==='upt'?'+'+n(u,2)+'개/건':'+'+n(u*100,1)+'%';}
 function weekLabel(up){return up?.lastWeek?'본사 '+md(up.lastWeek)+'주까지 '+up.n+'구간':'';}
-function upStatus(up){return up.loading?'본사 주간 자료 확인 중':up.error?'본사 주간 자료를 불러오지 못했습니다':'주간 자료 부족 (개선폭 '+(up.n||0)+'/'+(up.need||12)+'구간)';}
+function upStatus(up){return up.loading?'본사 주간 자료 확인 중':up.error?'본사 주간 자료를 불러오지 못했습니다':'주간 자료 부족 (개선폭 '+(up.n||0)+'/'+(up.need||12)+'구간)'+(up.pending?' · 오늘 등록된 본사 주간 자료는 내일부터 적용됩니다':'');}
 function focusBoard(code,date,value,b,sel,dayTarget,up){const mine=code===myStore();
  if(b?.loading)return '<div class="will-ways empty"><h3>금일 집중 KPI</h3><p>최근 실적을 불러오는 중입니다…</p></div>';
  if(!b?.ok)return '<div class="will-ways empty"><h3>금일 집중 KPI</h3><p>최근 '+kindName(b?.kind)+' 유효 실적이 3영업일 미만이라 KPI를 산출하지 않습니다. 매출·구매건수·판매수량이 함께 입력된 날이 쌓이면 표시됩니다.'+(b?.days?.length?' 지금은 '+b.days.length+'일입니다.':'')+'</p></div>';
@@ -79,7 +79,7 @@ function focusBoard(code,date,value,b,sel,dayTarget,up){const mine=code===myStor
   const line=keep?(f.theory<=f.base?'의지 매출은 최근 '+KPI_NAME[sel]+' 수준으로 충분합니다. 지금 흐름을 지켜 주세요.':'이 매장은 최근 '+KPI_NAME[sel]+' 개선폭이 0이라 최근 수준 유지가 목표입니다.'):KPI_LINE[sel]+(sel==='upt'&&f.extraUnits>0?' · 추가 판매 환산 약 '+n(f.extraUnits)+'개':'');
   body='<div class="fk-main"><p class="fk-label">'+KPI_NAME[sel]+' · 오늘 실행 목표</p><p class="fk-flow"><span class="fk-base">최근 '+kpiFmt(sel,f.baseShown)+'</span><span class="fk-arrow" aria-hidden="true">→</span><b class="fk-goal">'+kpiFmt(sel,f.exec)+'</b>'+ex+'</p><p class="fk-up">개선폭 <b>'+upText(sel,f.uplift)+'</b> <span>매장 주간 기록의 중앙값'+(f.mode==='theory'?' · 의지 매출에 필요한 만큼만':'')+'</span></p><p class="fk-line">'+esc(line)+'</p></div>'+(mine?'<button type="button" class="link-btn fk-act" data-act="focus-act">금일 ACTION에 실행 항목 추가</button>':'');}
  else body='<dl class="will-facts fk-base4">'+[['객단가',won(b.atv)+'원'],['객수량',n(b.upt,2)+'개'],['구매건수',n(b.count)+'건'],['평균단가',won(b.asp)+'원']].map(([k,v])=>'<div><dt>최근 '+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="fk-hint">'+(mine?'선택하지 않아도 의지 매출과 실적 입력은 그대로 쓸 수 있습니다.':'이 매장은 집중 KPI를 고르지 않았습니다.')+'</p>';
- const src=basisLabel(b)+(up?.ok?' · '+weekLabel(up)+(up.newer?' · 새 주간 자료는 내일 계획부터 반영':''):' · '+upStatus(up||{}));
+ const src=basisLabel(b)+(up?.ok?' · '+weekLabel(up)+(up.newer||up.pending?' · 오늘 등록된 본사 주간 자료는 내일부터 적용':''):' · '+upStatus(up||{}));
  return '<div class="will-ways focus"><h3>금일 집중 KPI <span>'+(mine?'하나를 골라 오늘의 실행 목표를 확인하세요':'매장이 고른 지표')+'</span></h3>'+tabs+body+levelNote(lift)+'<p class="will-atv">'+src+'</p></div>';}
 function kpiSteps(value,b,sel,dayTarget,step,up){if(b?.loading)return step('의지 KPI','불러오는 중','최근 실적을 불러오고 있습니다');if(!b?.ok)return step('의지 KPI','계산 보류','최근 같은 유형 영업일과 최근 7영업일 모두 유효 실적이 3일 미만');
  const dl=b.days.map(md).join(', '),ex=b.excluded.length?step('제외한 날',b.excluded.slice(0,6).map(x=>md(x.date)+' '+x.why).join(' · ')+(b.excluded.length>6?' 외 '+(b.excluded.length-6)+'일':''),'정기휴무·미입력·0원·구매건수/판매수량 누락은 넣지 않습니다'):'';

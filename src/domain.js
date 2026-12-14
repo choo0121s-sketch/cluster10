@@ -94,6 +94,8 @@ globalThis.ClusterDomain = (() => {
  const third=list=>[...list].sort((a,b)=>b-a)[UP_RANK-1];
  const median=list=>{if(!list.length)return null;const s=[...list].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
  // weeks: [{week(월요일),actual,units,transactions,conflict?}] 한 매장. asOf 이전에 끝난(마감된) 주만 쓴다.
+ // 등록 다음 날부터 적용: date 당일(한국 시각)에 처음 등록된 주는 빼고, 당일 정정된 주는 정정 전 값을 쓴다.
+ function kpiWeeksOn(weeks,date){const kst=ts=>{const t=Date.parse(ts||'');return Number.isFinite(t)?new Date(t+9*3600e3).toISOString().slice(0,10):'';};return (weeks||[]).flatMap(w=>{if(!w)return [];if(w.since&&kst(w.since)>=date)return [];if(w.prev&&kst(w.updatedAt)>=date)return [{...w,actual:w.prev.actual,units:w.prev.units,transactions:w.prev.transactions,conflict:false}];return [w];});}
  function kpiUplift(weeks,asOf){const list=(weeks||[]).filter(w=>w&&validDate(w.week)&&plus(w.week,6)<asOf).sort((a,b)=>a.week<b.week?-1:1);
   const windows=[],excluded=[];let run=[],prev=null;
   for(const w of list){if(prev){for(let d=plus(prev,7);d<w.week;d=plus(d,7)){excluded.push({week:d,why:'주간 자료 없음'});run=[];}}prev=w.week;
@@ -218,5 +220,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {FOCUS_VER,weekCheck,kpiUplift,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {FOCUS_VER,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
