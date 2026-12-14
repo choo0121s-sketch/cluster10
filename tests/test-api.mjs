@@ -89,7 +89,15 @@ const state=await get('/api/am/state',am);assert.equal(state.state.actions[0].co
 state.state.people.push({id:'P1',code:'MBM021',name:'비공개 인사기록'});
 await ok(await post('/api/am/state',am,state));assert.equal((await post('/api/am/state',am,state)).status,409);
 assert.doesNotMatch(JSON.stringify(await get('/api/sales?month='+month,hub)),/개인 코멘트|비공개 인사기록/);
-const five=JSON.parse(await readFile('/workspace/scratch/859327163fa9/parser-research/parsed-five.json','utf8'));
+// 본사 자료 5종: 실제 파일에서 만든 고정 자료(parsed-five.json)가 있으면 그것을, 없으면 같은 구조의 비식별 가상 자료를 쓴다.
+// 가상 자료: 핵심지표는 가상 엑셀을 실제 파서로 읽고, 나머지 4종은 파서 출력과 같은 모양의 값만 만든다(파서 자체 검증은 실제 파일 필요).
+const FIVE=process.env.PARSED_FIVE||'/workspace/scratch/859327163fa9/parser-research/parsed-five.json';
+const five=await readFile(FIVE,'utf8').then(JSON.parse).catch(async()=>{const {workbook,plus,X}=await import('./fake-kpi.mjs');await import('../src/importer.js');const codes=D.roster.map(s=>s.code),P='2026-11-23',E='2026-11-29',base={period:P,start:P,end:E,schema:1,sourceSheets:['가상'],basis:'가상 자료',warnings:[]};
+ const kpi=globalThis.ClusterImport.parse(X,workbook(Array.from({length:3},(_,i)=>plus(P,-14+7*i)),(c,w,i)=>({actual:47576350+i,units:900+i,transactions:400+i})),{});
+ const m=(t,a,pr)=>({target:t,actual:a,prior:pr,start:P,end:E,basis:'가상',sourceRow:1});
+ return [{...base,type:'inventory',rows:codes.map(c=>({code:c,name:c,periods:{week:m(1e7,9e6,8e6),month:m(4e7,3.6e7,3e7),year:m(4e8,3.9e8,3.5e8)}})),company:{week:m(1,1,1),month:m(1,1,1),year:m(1,1,1)},channels:{week:[],month:[],year:[]},storeMeta:codes.map(c=>({code:c,kids:c==='MBL019'?true:null}))},
+  kpi,{...base,type:'kids',rows:[{code:'MBL019',kids:10311732,actual:47576350,priorKids:9e6}]},{...base,type:'season',rows:codes.map(c=>({code:c,items:[]}))},{...base,type:'top',rows:codes.map(c=>({code:c,products:c==='MCL052'?[{rank:1,name:'가상 상품',amount:1542014}]:[]}))}];});
+if(!process.env.PARSED_FIVE)console.log('INFO 본사 자료 5종: '+(five[0].sourceSheets?.[0]==='가상'?'가상 자료(실제 파일 없음)':'고정 자료 파일'));
 for(const [i,p]of five.entries()){
  p.hash=createHash('sha256').update(JSON.stringify(p)).digest('hex');
  const pr=await ok(await post('/api/import/preview',am,{parsed:p,filename:'renamed-'+i+'.xlsx'}));

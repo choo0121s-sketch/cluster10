@@ -584,3 +584,6 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 .reflect li .store-link{display:inline;min-height:0;padding:0;border:0;background:none;box-shadow:none;color:#1f3d63;text-decoration:underline;text-underline-offset:2px}
 .act-lock{margin:0 0 10px;font-size:14px;line-height:1.6;color:#dce8f7}.act-reg{align-self:flex-start}
 .guard-sub{font-size:14px;font-weight:700;margin:18px 0 0}
+.fk-up{margin:6px 0 0;font-size:13.5px;color:#d6e2f2;word-break:keep-all}.fk-up b{color:#ffda96;font-variant-numeric:tabular-nums}.fk-up span{color:#a9bbd3}
+.fk-line{margin:4px 0 0;font-size:13.5px;color:#fff;word-break:keep-all}
+.fk-extra.wait{color:#c3d1e4}

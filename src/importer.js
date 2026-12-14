@@ -56,13 +56,27 @@ globalThis.ClusterImport=(()=>{
   else warnings.push('전주 판매 원천 시트가 없어 성별 구성비는 갱신하지 않습니다.');
   const out=[...output.values()].filter(r=>Object.keys(r.periods).length);if(out.length!==options.codes.length)fail('수불 담당 매장 누락: '+options.codes.filter(c=>!out.some(r=>r.code===c)).join(', '));return {type:'inventory',period:period.start,...period,rows:out,company,channels,storeMeta,mix,sourceSheets:[head.name,...master?[master.name]:[],...mix?[mix.sheet]:[]],basis:'주간 전년 동요일 / 월·연간 전년 동일 기간',warnings};
  }
- function weekFromName(name){const m=name.match(/(\d+)월(\d+)일주\((20\d\d)\)/);return m?m[3]+'-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'):null;}
+ // 시트 이름의 (연도)는 회계 주차 연도일 수 있어(예: 12월29일주(2026) = 2025-12-29 시작) 실제 월요일이 되는 연도로 맞춘다.
+ function weekFromName(name){const m=name.match(/(\d+)월(\d+)일주\((20\d\d)\)/);if(!m)return null;const md='-'+m[1].padStart(2,'0')+'-'+m[2].padStart(2,'0'),y=+m[3];
+  for(const yy of [y,y-1,y+1]){const d=yy+md;if(D.validDate(d)&&new Date(d+'T00:00:00Z').getUTCDay()===1)return d;}return y+md;}
+ // 파일 안의 모든 주간 시트(월간·누계 제외)에서 담당 매장의 주별 원본 합계를 모은다. 공란은 null로 두고 0으로 채우지 않는다.
+ function kpiHistory(X,bytes,heads,options){const weekly=heads.filter(s=>weekFromName(s.name)&&!/누계|월간|합계/.test(s.name));const warnings=[],by=new Map();if(!weekly.length)return {weeks:[],warnings};
+  const wb=sheets(X,bytes,{sheets:weekly.map(s=>s.name)});const cell=v=>{if(v===null||v===undefined||(typeof v==='string'&&!v.trim()))return null;if(typeof v==='string'&&/^-?[\d,]+(?:\.\d+)?$/.test(v.trim()))v=Number(v.replaceAll(',',''));return typeof v==='number'&&Number.isFinite(v)?v:NaN;};
+  for(const sh of weekly){const week=weekFromName(sh.name);if(new Date(week+'T00:00:00Z').getUTCDay()!==1){warnings.push(sh.name+': 주 시작일이 월요일이 아니어서 제외');continue;}
+   const rows=rowsOf(X,wb.Sheets[sh.name]);try{requiredHeaders(rows.slice(0,3),['매장코드','판매수량','판매금액','구매건수']);}catch{warnings.push(sh.name+': 머리행(매장코드·판매수량·판매금액·구매건수)이 없어 제외');continue;}
+   const ci=rows[0].map(norm).indexOf('매장코드'),h=rows[1].map(norm),ui=h.indexOf('판매수량'),ai=h.findIndex(x=>x.startsWith('판매금액')),ti=h.indexOf('구매건수');if(ci<0||ui<0||ai<0||ti<0){warnings.push(sh.name+': 열 위치를 찾지 못해 제외');continue;}
+   const seen=new Map();for(const r of rows.slice(2)){const code=String(r[ci]??'').trim();if(!options.codes.includes(code))continue;const v={actual:cell(r[ai]),units:cell(r[ui]),transactions:cell(r[ti])};for(const k in v)if(Number.isNaN(v[k]))v[k]=null,v.bad=true;
+    if(seen.has(code)){seen.get(code).conflict=true;continue;}seen.set(code,v);}
+   for(const [code,v]of seen){const key=code+'|'+week,old=by.get(key);const row={code,week,actual:v.actual,units:v.units,transactions:v.transactions,...(v.bad?{bad:true}:{}),...(v.conflict?{conflict:true}:{}),sheet:sh.name};
+    if(old){if(old.actual!==row.actual||old.units!==row.units||old.transactions!==row.transactions){old.conflict=true;warnings.push(code+' '+week+'주: 시트 '+old.sheet+'와 '+sh.name+' 값이 달라 계산에서 제외');}}else by.set(key,row);}}
+  const weeks=[...by.values()].sort((a,b)=>a.week<b.week?-1:a.week>b.week?1:a.code<b.code?-1:1);return {weeks,warnings};}
  function readKpi(X,bytes,heads,options){
   const candidates=heads.filter(s=>weekFromName(s.name)&&textRows(s.rows).includes('구매건수')&&textRows(s.rows).includes('판매수량')).sort((a,b)=>weekFromName(b.name).localeCompare(weekFromName(a.name)));if(!candidates.length)fail('핵심지표 원본 주차와 연도 시트를 확인해 주세요.');const current=candidates[0],start=weekFromName(current.name),priorDate=D.plus(start,-364),prior=candidates.find(s=>weekFromName(s.name)===priorDate);const monthly=heads.find(s=>s.name===Number(start.slice(5,7))+'월('+start.slice(0,4)+')');const names=[current.name,...prior?[prior.name]:[],...monthly?[monthly.name]:[]];const wb=sheets(X,bytes,{sheets:names});
   function extract(name){const rows=rowsOf(X,wb.Sheets[name]);requiredHeaders(rows.slice(0,3),['매장코드','매장명','판매수량','판매금액','구매건수']);const ci=rows[0].map(norm).indexOf('매장코드'),ni=rows[0].map(norm).indexOf('매장명');const h=rows[1].map(norm),ui=h.indexOf('판매수량'),ai=h.findIndex(x=>x.startsWith('판매금액')),ti=h.indexOf('구매건수');const all=rows.flatMap((r,i)=>codeRE.test(String(r[ci]))?[{code:r[ci],name:r[ni],units:number(r[ui],'판매수량'),actual:number(r[ai],'판매금액'),transactions:number(r[ti],'구매건수'),sourceRow:i+1}]:[]);const company={units:D.sum(all,'units'),actual:D.sum(all,'actual'),transactions:D.sum(all,'transactions'),scope:'원본 매장코드가 있는 '+all.length+'개점 합계'};if(val(rows[2][ai])!==null&&Math.abs(company.actual-rows[2][ai])>1)fail('핵심지표 원본 합계와 매장별 합계가 일치하지 않습니다.');return {all,company};}
   const a=extract(current.name),p=prior?extract(prior.name):null,m=monthly?extract(monthly.name):null;
   const output=a.all.filter(r=>options.codes.includes(r.code)).map(r=>({...r,prior:p?.all.find(x=>x.code===r.code)||null,monthly:m?.all.find(x=>x.code===r.code)||null}));if(new Set(output.map(r=>r.code)).size!==options.codes.length)fail('핵심지표 담당 매장코드가 누락되거나 중복되었습니다.');
-  return {type:'kpi',period:start,start,end:D.plus(start,6),rows:output,company:a.company,companyPrior:p?.company||null,companyMonthly:m?.company||null,sourceSheets:names,basis:'주간 전년 동요일 · 원본 합계로 KPI 재계산',warnings:prior?[]:['비교 가능한 전년 동요일 원본 시트가 없어 전년 KPI는 미표시합니다.']};
+  const hist=kpiHistory(X,bytes,heads,options);
+  return {type:'kpi',period:start,start,end:D.plus(start,6),rows:output,company:a.company,companyPrior:p?.company||null,companyMonthly:m?.company||null,sourceSheets:names,basis:'주간 전년 동요일 · 원본 합계로 KPI 재계산',weeks:hist.weeks,warnings:[...(prior?[]:['비교 가능한 전년 동요일 원본 시트가 없어 전년 KPI는 미표시합니다.']),...hist.warnings]};
  }
  function readKids(X,bytes,heads,options){
   const summary=heads.find(s=>textRows(s.rows).includes('TOPTENKIDS복합점매출한판'));const raw=heads.find(s=>textRows(s.rows).includes('키즈PY')&&textRows(s.rows).includes('PY비중'));if(!raw||!summary)fail('키즈 원본의 면적·주차 구조를 확인해 주세요.');const wb=sheets(X,bytes,{sheets:[summary.name,raw.name]});const sr=rowsOf(X,wb.Sheets[summary.name]),rr=rowsOf(X,wb.Sheets[raw.name]);

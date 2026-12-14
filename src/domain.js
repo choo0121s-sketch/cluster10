@@ -86,10 +86,38 @@ globalThis.ClusterDomain = (() => {
   else if(kpi==='atv'){const goal=Math.max(Math.ceil(value/b.count-1e-9),Math.ceil(value/S.count-1e-9));o={base:b.atv,baseShown:S.atv,goal,extra:goal-S.atv,hold:{count:b.count}};}
   else{const goal=Math.max(Math.ceil(value/(b.count*b.upt)-1e-9),Math.ceil(value/(S.count*S.upt)-1e-9));o={base:b.asp,baseShown:S.asp,goal,extra:goal-S.asp,goalAtv:value/b.count,hold:{count:b.count,upt:b.upt}};}
   return {kpi,value,lift,level,shown:S,...o};}
+ // ── 집중 KPI 고도화(12-14): 본사 주간 핵심지표로 매장별 개선폭을 구하고, 실행 목표 = min(이론값, 당일 도전값) ──
+ const UP_WIN=10,UP_RANK=3,UP_LAST=5,UP_MIN=12,FOCUS_VER=2;
+ // 주간 자료 1주(매장)의 계산 가능 여부. 공란(null)과 실제 0을 구분한다.
+ function weekCheck(w){if(!w)return '주간 자료 없음';if(w.conflict)return '같은 주차 값 충돌';const f=[w.actual,w.units,w.transactions];if(f.some(v=>v===null||v===undefined))return '공란';if(f.some(v=>!finite(v)))return '숫자 아님';
+  if(w.transactions<=0)return '구매건수 0';if(w.units<=0)return '판매수량 0';if(w.actual<=0)return '매출 0 이하';return '';}
+ const third=list=>[...list].sort((a,b)=>b-a)[UP_RANK-1];
+ const median=list=>{if(!list.length)return null;const s=[...list].sort((a,b)=>a-b),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+ // weeks: [{week(월요일),actual,units,transactions,conflict?}] 한 매장. asOf 이전에 끝난(마감된) 주만 쓴다.
+ function kpiUplift(weeks,asOf){const list=(weeks||[]).filter(w=>w&&validDate(w.week)&&plus(w.week,6)<asOf).sort((a,b)=>a.week<b.week?-1:1);
+  const windows=[],excluded=[];let run=[],prev=null;
+  for(const w of list){if(prev){for(let d=plus(prev,7);d<w.week;d=plus(d,7)){excluded.push({week:d,why:'주간 자료 없음'});run=[];}}prev=w.week;
+   const why=weekCheck(w);if(why){excluded.push({week:w.week,why});run=[];continue;}run.push(w);if(run.length<UP_WIN)continue;
+   const win=run.slice(-UP_WIN),last=win.slice(-UP_LAST),S=k=>last.reduce((a,x)=>a+x[k],0);
+   const H={atv:third(win.map(x=>x.actual/x.transactions)),upt:third(win.map(x=>x.units/x.transactions)),trans:third(win.map(x=>x.transactions))},L={atv:S('actual')/S('transactions'),upt:S('units')/S('transactions'),trans:S('transactions')/UP_LAST};
+   windows.push({from:win[0].week,to:win.at(-1).week,H,L,up:{atv:Math.max(0,H.atv/L.atv-1),upt:Math.max(0,H.upt-L.upt),trans:Math.max(0,H.trans/L.trans-1)}});}
+  const n=windows.length,med=n?{atv:median(windows.map(x=>x.up.atv)),upt:median(windows.map(x=>x.up.upt)),trans:median(windows.map(x=>x.up.trans))}:null;
+  return {ok:n>=UP_MIN,n,need:UP_MIN,median:med,firstWeek:windows[0]?.from||null,lastWeek:windows.at(-1)?.to||null,weeks:list.length,excluded,windows};}
+ const unitRound={atv:v=>Math.round(v),trans:v=>Math.round(v),upt:v=>Math.round(v*100)/100};
+ // 이론값(의지 매출을 한 지표로 다 채우는 값, 기존 올림 유지)과 당일 도전값(최근 일별 기준 × 매장별 개선폭) 중 작은 값.
+ function focusExec(value,b,kpi,up){const th=focusPlan(value,b,kpi);if(!th||!['atv','upt','trans'].includes(kpi))return th?{...th,theory:th.goal,mode:'none'}:null;
+  const base={atv:b.atv,upt:b.upt,trans:b.count}[kpi],shown=th.baseShown,theory=th.goal;
+  if(!up?.ok||!up.median)return {...th,theory,base,mode:'data',exec:null,goal:null,extra:null,uplift:null};
+  const u=up.median[kpi],challenge=kpi==='upt'?base+u:base*(1+u);let exec,mode;
+  if(theory<=base||u<=0){exec=shown;mode='keep';}else if(theory<=challenge){exec=theory;mode='theory';}else{exec=unitRound[kpi](challenge);mode='challenge';}
+  if(mode!=='keep'&&exec<=shown){exec=shown;mode='keep';}
+  const extra=mode==='keep'?0:unitRound[kpi](exec-shown);
+  return {...th,theory,base,uplift:u,challenge,exec,goal:exec,extra,mode,extraUnits:kpi==='upt'&&mode!=='keep'?Math.round(extra*b.count):0};}
  // 계획 대비 실제: 매출 달성과 집중 KPI 달성을 따로 판정한다.
  function focusResult(plan,row){if(!plan?.focus||!finite(plan.focusGoal))return null;const a=actual(row),t=row?.transactions,u=row?.units;
   const v=plan.focus==='atv'?(finite(t)&&t>0&&finite(a)?a/t:null):plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
-  const hit=v===null?null:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:(plan.focus==='asp'||plan.focus==='atv')?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
+  // 2차 산식(focusVer≥2): 화면에 약속한 실행 목표와 반올림 전 실적을 비교한다. 예전 계획은 예전 방식 그대로.
+  const hit=v===null?null:plan.focusVer>=2?v>=plan.focusGoal:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:(plan.focus==='asp'||plan.focus==='atv')?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
   return {kpi:plan.focus,base:plan.focusBase,goal:plan.focusGoal,actual:v,diff:v===null?null:v-plan.focusGoal,hit,salesHit:finite(a)&&finite(plan.value)?a>=plan.value:null};}
  // 의지 매출과 전년 동요일(FPOS 판매리포트의 전년 비교 기준) 비교. 비율은 원값으로 계산하고 표시할 때만 반올림한다.
  // status: ok | zero(전년 0원) | closed(전년 동요일 휴무: 원본 목표·전년 모두 빈칸) | none(그날 전년 자료 없음) | new(이달 전년 자료 전체 없음: 신규 매장·미등록)
@@ -190,5 +218,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {FOCUS_VER,weekCheck,kpiUplift,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
