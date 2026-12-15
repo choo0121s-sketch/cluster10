@@ -966,3 +966,8 @@ tr.day-detail .plan-res{white-space:normal}
 .dd-cmp tbody th{background:transparent}
 @media(max-width:600px){.metric-grid.compact.sum6~.kpi-strip,.status-card .kpi-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
  .dd-cmp{font-size:12.5px}.dd-cmp th,.dd-cmp td{padding:6px 5px}.dd-cmp tbody th{white-space:normal;word-break:keep-all}}
+.fk-base3 div{container-type:inline-size;min-width:0}
+.fk-base3 dd{font-size:min(16px,13.5cqi)}
+.hb-amt,.hb-pc b{overflow-wrap:anywhere}
+.status-card .kpi-strip>div{container-type:inline-size;min-width:0}
+.status-card .kpi-strip b{white-space:nowrap;font-size:min(18px,13.5cqi)}
