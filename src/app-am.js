@@ -611,8 +611,9 @@ function monthDataState(code,month){const meta=cachedMeta(code,month);if(!meta||
 function salesAlerts(){const t=D.today(),cur=t.slice(0,7),prev=prevMonthOf(cur),next=nextMonthOf(cur),end=monthEnd(cur),left=Math.round((Date.parse(end)-Date.parse(t))/864e5),y=D.plus(t,-1),first=t.slice(8)==='01';
  if(!want(prev,next))return [];
  const stores=activeStores(),out=[],has=(m)=>stores.some(s=>cachedRows(s.code,m+'-01',monthEnd(m)).some(r=>D.finite(D.actual(r))));
- // 1) 이번 달 실적 미입력(1일~전일). 1일에는 이번 달 대상이 없다.
- if(!first){const miss=stores.map(s=>({s,p:D.period(cachedRows(s.code,cur+'-01',y),cur+'-01',y,t)})).filter(x=>x.p.missing>0);
+ // 1) 이번 달 실적 미입력(1일~전전일). 1일에는 이번 달 대상이 없다.
+ // 매장별 표·입력 현황 줄과 같은 기준: 전일 빈칸은 '전일 입력 전'이라 여기서 세지 않고, 그보다 앞선 날(1일~전전일)만 미입력으로 본다.
+ const y2=D.plus(t,-2);if(!first&&y2>=cur+'-01'){const miss=stores.map(s=>({s,p:D.period(cachedRows(s.code,cur+'-01',y2),cur+'-01',y2,t)})).filter(x=>x.p.missing>0);
   if(miss.length)out.push({kind:'sales',act:'sales-alert',id:'missing',title:'실적 미입력 '+miss.length+'개점',where:miss.slice(0,3).map(x=>x.s.name).join(', ')+(miss.length>3?' 외':''),src:'실적',due:miss.map(x=>x.p.missingDates[0]).sort()[0],urgent:false,
    rows:miss.map(x=>({name:x.s.name,text:'미입력 '+x.p.missing+'일 · '+datesList(x.p.missingDates)}))});}
  // 2) 전월 미마감. 1일에는 전월 마지막 날을 아직 입력 전으로 본다(익월 첫 입력은 정상).
