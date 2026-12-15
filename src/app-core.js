@@ -353,7 +353,7 @@ function stripData(code,preview){const t=D.today(),old=(x,d)=>{const v=Date.pars
  const open=list.filter(n=>n.type!=='share'&&!noticeDone(n,code)).sort((a,b)=>g(a)-g(b)||(a.due||'9999').localeCompare(b.due||'9999')||(fl(b).re-fl(a).re)||((b.importance==='high')-(a.importance==='high'))),done=list.filter(n=>n.type!=='share'&&noticeDone(n,code)),share=list.filter(n=>n.type==='share').sort((a,b)=>(b.publishedAt||b.createdAt).localeCompare(a.publishedAt||a.createdAt));
  const fresh=share.filter(n=>!old(n.publishedAt||n.createdAt,2));
  return {open,done,share,fresh,g,over:open.filter(n=>g(n)===0),today:open.filter(n=>g(n)===1),soon:open.filter(n=>g(n)===2),urgent:open.filter(n=>g(n)<=1),re:open.filter(n=>fl(n).re)};}
-// ── 공지 및 매장 업무 (SALES HUB 최상단 알림판) ─────────────────
+// ── 매장 공지사항 (SALES HUB 최상단 알림판) ─────────────────
 // 화면 표시만 정리한다: 원문 제목(source.origTitle)·링크·기한·이력은 그대로 두고, 매장에는 매장 노출용 업무명(title)을 보여 준다. 탑톡 제목의 ** 같은 강조 기호는 표시할 때만 뺀다.
 const cleanTitle=t=>String(t||'').replace(/\*{2,}/g,' ').replace(/\s{2,}/g,' ').trim();
 // 공지 출처: 'hq' 본사 공지(탑톡 원문에서 선별) · 'am' AM 전달(AM 직접 등록). 실행 유형(type: ack/share)과 따로 보존한다. 예전 공지는 탑톡 수집 기록으로 판단.
@@ -368,8 +368,8 @@ function noticeErrText(){const e=A.noticesErr||{};return e.status>=500||!e.statu
 const STRIP_MAX=2,stripMax=()=>typeof matchMedia==='function'&&matchMedia('(max-width:700px)').matches?1:STRIP_MAX; // 모바일은 가장 급한 1건만 먼저
 function taskStrip(code,preview=false){
  if(!preview&&A.notices?.amView)return taskStrip(code,true);
- const H='<h2 class="tb-h">공지 및 매장 업무</h2>'+(preview?'<span class="tb-store">'+esc(storeName(code))+'</span>':''),all=preview?'':button('전체 공지 보기 →','route',{page:'notices'},'link-btn tb-all');
- const line=(cls,msg,tools='')=>'<section class="task-board line '+cls+'" aria-label="공지 및 매장 업무"><div class="tb-head">'+H+'<span class="tb-msg" role="status">'+msg+'</span></div><div class="tb-links">'+tools+all+'</div></section>';
+ const H='<h2 class="tb-h">매장 공지사항</h2>'+(preview?'<span class="tb-store">'+esc(storeName(code))+'</span>':''),all=preview?'':button('전체 공지 보기 →','route',{page:'notices'},'link-btn tb-all');
+ const line=(cls,msg,tools='')=>'<section class="task-board line '+cls+'" aria-label="매장 공지사항"><div class="tb-head">'+H+'<span class="tb-msg" role="status">'+msg+'</span></div><div class="tb-links">'+tools+all+'</div></section>';
  if(!preview){if(A.noticesError&&!A.notices)return line('err',esc(noticeErrText()),button('다시 시도','strip-retry',{},'mini'));
   if(!A.notices||noticeStore()!==code)return line('wait','업무를 불러오는 중입니다…');}
  const x=stripData(code,preview),key='strip:'+code,showAll=!!A.stripAll?.[key],showDone=!!A.stripDone?.[key],showShare=!!A.stripShare?.[key];
@@ -381,7 +381,7 @@ function taskStrip(code,preview=false){
  const more=rest.length?button('외 '+rest.length+'건 더보기'+(restUrg?' <b>· '+urgTxt+'</b>':''),'strip-all',{key},'link-btn tb-more'+(restUrg?' urg':'')):showAll&&x.open.length>max?button(max+'건만 보기','strip-all',{key},'link-btn tb-more'):'';
  const cols='<div class="tb-cols" aria-hidden="true"><span>기한</span><span>구분</span><span>업무 내용</span><span>처리</span></div>';
  const openPart=x.open.length?cols+list(vis,'tb-open','미완료 업무'):'<p class="tb-msg tb-none">현재 미완료 업무가 없습니다.</p>';
- return '<section class="task-board'+(x.urgent.length?' urgent':'')+'" aria-label="공지 및 매장 업무"><div class="tb-head">'+H+(x.open.length?'<span class="tb-count">미완료 <b>'+x.open.length+'</b>건</span>':'')+'</div>'+openPart+extra+'<div class="tb-foot">'+(more||'<span></span>')+'<div class="tb-links">'+links+all+'</div></div></section>';}
+ return '<section class="task-board'+(x.urgent.length?' urgent':'')+'" aria-label="매장 공지사항"><div class="tb-head">'+H+(x.open.length?'<span class="tb-count">미완료 업무 <b>'+x.open.length+'</b>건</span>':'')+'</div>'+openPart+extra+'<div class="tb-foot">'+(more||'<span></span>')+'<div class="tb-links">'+links+all+'</div></div></section>';}
 // 본문: '대상·실행 사항·완료 기준·참고 사항' 줄은 소제목으로, 'AM 검토 필요'는 강조해서 보여 준다(저장 구조는 그대로 텍스트).
 const ND_HEAD=/^(대상|실행 사항|완료 기준|참고 사항|AM 검토 필요)\s*:?\s*$/;
 function noticeBodyHTML(body){return '<div class="nd-body">'+String(body).split('\n').map(l=>{const t=l.trim();if(!t)return '';if(ND_HEAD.test(t))return '<h4 class="nd-h'+(t.startsWith('AM 검토')?' warn':'')+'">'+esc(t.replace(/:$/,''))+'</h4>';return '<p'+(/AM 검토 필요/.test(t)?' class="nd-warn"':'')+'>'+esc(t)+'</p>';}).join('')+'</div>';}

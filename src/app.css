@@ -544,7 +544,7 @@ select.need{border-color:#b8892b;background-color:#fffaf0}
 .will-ways.focus h3 span{font-weight:500}
 .fk-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:2px 0 12px;padding:4px;border-radius:10px;background:#ffffff0f}
 .fk-tab{min-height:40px;border:0;border-radius:8px;background:transparent;color:#d6e2f2;font:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background-color .16s ease,color .16s ease,transform .12s ease}
-.fk-tab:hover:not(:disabled){background:#ffffff14;color:#fff}.fk-tab:active:not(:disabled){transform:scale(.97)}
+.fk-tab:hover:not(:disabled):not(.on){background:#ffffff14;color:#fff}.fk-tab:active:not(:disabled){transform:scale(.97)}
 .fk-tab.on{background:#ffda96;color:#14243d}.fk-tab:disabled{cursor:default;opacity:.75}.fk-tab:disabled.on{opacity:1}
 .fk-tab:focus-visible{outline:2px solid #ffda96;outline-offset:2px}
 .fk-main{padding:2px 0 4px}.fk-label{margin:0;font-size:13px;font-weight:700;color:#ffda96;letter-spacing:.01em}
@@ -984,3 +984,9 @@ tr.day-detail .plan-res{white-space:normal}
 .tb-row .ts-title{min-height:40px;display:inline-flex;align-items:center;text-align:left}
 /* 모바일 첫 화면에서 본사 일 목표가 보이도록: 위쪽 메뉴에 공지보드가 있어 '전체 공지 보기'는 생략, 날씨 기준 시각 줄 생략 */
 @media(max-width:700px){.portal-sales .tb-links .tb-all{display:none}.portal-sales .store-head .wx-time{display:none}}
+/* 디자인 마무리 (12-15): 좌측 강조선 제거 — 공지 영역은 옅은 블루 배경 + 1px 선, 도전 목표는 배경 음영·골드 글자만 */
+.task-board,.task-board.urgent{background:#e8eff8;border:1px solid #cdd9ea;box-shadow:none}
+.task-board.line{padding:8px 14px}
+.tb-h{font-size:19px}
+.hb-row.challenge{box-shadow:none}
+@media(max-width:700px){.tb-h{font-size:18px}.task-board.line{padding:8px 12px}}

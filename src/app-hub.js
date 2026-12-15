@@ -53,7 +53,8 @@ function planResultHTML(code,date){return dayDetailHTML(code,date,kpiShow(code,l
 
 // ── 의지 KPI · 금일 집중 KPI (추가 개선) ─────────────────
 const KPI_NAME={atv:'객단가',upt:'객수량',trans:'구매건수',asp:'평균단가'},KPI_WILL={atv:'도전 객단가',upt:'도전 객수량',trans:'도전 구매건수',asp:'도전 평균단가'},KPI_PICK=['atv','upt','trans'];
-const KPI_ACTIONS={atv:['코디네이션 판매 제안','상위 가격대 상품 비교 제안','정상가 주력 상품 집중 판매','신상품 노출·추천','고단가 상품 상담 판매 강화'],trans:['고객 그리팅','피팅룸 응대 강화','결품·사이즈 점검','미구매 퇴점 고객 최소화','시간대별 판매 인력 운영'],upt:['다점 구매 제안','이너·삭스 연계 제안','세트 구매 제안','바구니 활용','가격인하 상품 추가 구매 유도'],asp:['고단가 주력 상품 집중 판매','정상가 상품 판매 강화','신상품 노출 확대','고단가 상품 코디네이션 제안','주력 상품 상담 판매 강화']};
+// 집중 KPI별 현장 실행 항목: 매출 = 구매건수 × 객단가, 객단가 = 객수량 × 평균단가. 각 지표에 직접 닿는 활동만 둔다(asp는 예전 기록 표시용).
+const KPI_ACTIONS={atv:['상위 가격대 상품 비교 제안','정상가 주력 상품 판매 강화','기능성 상품 가치 설명','고단가 상품 노출 강화','할인 상품보다 정상가 상품 먼저 제안'],upt:['코디네이션 판매 제안','이너·삭스 연관 상품 추가 제안','세트 구매 제안','다컬러 구매 제안','추가 구매 상품 계산대 주변 진열'],trans:['입점 고객 맞이 강화','피팅룸 응대 강화','사이즈 결품 점검·대응','결품 상품 고객 주문 연결','망설이는 고객 구매 결정 돕기'],asp:['고단가 주력 상품 집중 판매','정상가 상품 판매 강화','신상품 노출 확대','고단가 상품 코디네이션 제안','주력 상품 상담 판매 강화']};
 function kpiFmt(k,v){return !D.finite(v)?'—':k==='trans'?n(v)+'건':k==='upt'?n(v,2)+'개':won(v)+'원';}
 function kpiDelta(k,v){if(!D.finite(v))return '—';const sg=v>0?'+':v<0?'−':'±',a=Math.abs(v);return sg+(k==='trans'?n(a)+'건':k==='upt'?n(a,2):won(a)+'원');}
 function focusSel(code,date){const k=willKey(code,date);return WILL.pick.has(k)?WILL.pick.get(k):(WILL.map.get(k)?.focus||'');}
@@ -71,8 +72,10 @@ function willSnapshot(value,b,sel,up){if(!b?.ok)return {};const t=D.focusPlan(va
   ...(up?.ok?{upliftWeek:up.lastWeek,upliftFrom:up.firstWeek||undefined,upliftN:up.n,upAtv:up.median.atv,upUpt:up.median.upt,upTrans:up.median.trans}:{}),
   ...(f?{focus:sel,focusVer:D.FOCUS_VER,focusMode:f.mode,focusBase:f.base,focusTheory:f.theory,focusChallenge:f.challenge,focusUplift:f.uplift,...(D.finite(f.exec)?{focusGoal:f.exec,focusExtra:f.extra,focusExtraUnits:f.extraUnits||undefined}:{}),focusAtv:f.goalAtv,focusUnits:f.needUnits}:{})};}
 function levelNote(lift){if(!D.finite(lift))return '';if(lift<=1)return '도전 목표가 최근 영업 흐름과 비슷하거나 낮습니다. 지금 흐름을 지키는 데 집중하세요.';
- if(lift>1.3)return '도전 목표가 최근 영업 흐름 대비 높습니다(최근 일평균 매출의 '+pct(lift)+'). 한 지표만으로는 어려울 수 있어 구매건수와 객단가를 함께 개선하는 전략을 권장합니다.';return '';}
-const KPI_LINE={atv:'코디네이션 제안으로 한 벌 더 판매하기',upt:'구매 고객마다 함께 살 상품 1개 더 제안하기',trans:'그리팅·피팅룸 응대로 둘러보는 고객을 구매로'};
+ if(lift>1.3)return '도전 목표가 최근 영업 흐름 대비 높습니다(최근 일평균 매출의 '+pct(lift)+'). 한 지표만으로는 채우기 어려울 수 있습니다.';return '';}
+const KPI_LINE={atv:'상위 가격대 비교 제안과 정상가 주력 상품 판매에 집중하기',upt:'코디네이션·연관 상품 제안으로 한 점 더 구매로 잇기',trans:'고객 맞이·피팅 응대로 구매 결정 돕기'};
+// 보조 안내: 기존 조건(도전 목표가 최근 일평균 매출의 1.3배 초과)일 때만. 고른 KPI와 함께 챙길 지표만 짧게 안내한다(달성 보장 표현·원인 추측 없음).
+const KPI_CAUTION={atv:'객단가를 올리면서 구매건수 확보도 함께 챙겨 주세요.',upt:'추가 구매를 권하면서 평균단가가 낮아지지 않게 살펴 주세요.',trans:'구매건수를 늘리면서 객단가도 함께 관리해 주세요.'};
 function upText(k,u){return !D.finite(u)?'—':k==='upt'?'+'+n(u,2)+'개/건':'+'+n(u*100,1)+'%';}
 function weekLabel(up){return up?.lastWeek?'본사 '+md(up.lastWeek)+'주까지 '+up.n+'구간':'';}
 function upStatus(up){return up.loading?'본사 주간 자료 확인 중':up.error?'본사 주간 자료를 불러오지 못했습니다':'주간 자료 부족 (개선폭 '+(up.n||0)+'/'+(up.need||12)+'구간)'+(up.pending?' · 오늘 등록된 본사 주간 자료는 내일부터 적용됩니다':'');}
@@ -88,7 +91,7 @@ function focusBoard(code,date,value,b,sel,dayTarget,up){const mine=code===myStor
   const line=keep?(f.theory<=f.base?'최근 '+KPI_NAME[sel]+' 수준이면 충분합니다. 지금 흐름을 지켜 주세요.':'최근 '+KPI_NAME[sel]+' 수준 유지가 목표입니다.'):KPI_LINE[sel]+(sel==='upt'&&f.extraUnits>0?' · 약 '+n(f.extraUnits)+'개 추가':'');
   body='<div class="fk-main"><p class="fk-flow"><span class="fk-base">최근 '+kpiFmt(sel,f.baseShown)+'</span><span class="fk-arrow" aria-hidden="true">→</span><b class="fk-goal">'+kpiFmt(sel,f.exec)+'</b>'+ex+'</p><p class="fk-line">'+esc(line)+'</p></div>';}
  else body='<dl class="fk-base3">'+[['객단가',won(b.atv)+'원'],['객수량',n(b.upt,2)+'개'],['구매건수',n(b.count)+'건']].map(([k,v])=>'<div><dt>최근 '+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="fk-line">'+(mine?'지표를 하나 고르면 오늘의 실행 목표가 표시됩니다.':'이 매장은 집중 KPI를 고르지 않았습니다.')+'</p>';
- const caution=D.finite(lift)&&lift>1.3?'<p class="fk-caution">구매건수와 객단가의 동반 개선이 필요합니다.</p>':'';
+ const caution=D.finite(lift)&&lift>1.3?'<p class="fk-caution">'+(sel&&KPI_CAUTION[sel]?KPI_CAUTION[sel]:'오늘 도전 목표가 최근 일평균 매출보다 '+n((lift-1)*100,0)+'% 높습니다.')+'</p>':'';
  return '<div class="will-ways focus">'+h+tabs+body+caution+'</div>';}
 function kpiSteps(value,b,sel,dayTarget,step,up){if(b?.loading)return step('집중 KPI 기준','불러오는 중','최근 실적을 불러오고 있습니다');if(!b?.ok)return step('집중 KPI 기준','계산 보류','최근 같은 유형 영업일과 최근 7영업일 모두 유효 실적이 3일 미만');
  const dl=b.days.map(md).join(', '),ex=b.excluded.length?step('제외한 날',b.excluded.slice(0,6).map(x=>md(x.date)+' '+x.why).join(' · ')+(b.excluded.length>6?' 외 '+(b.excluded.length-6)+'일':''),'정기휴무·미입력·0원·구매건수/판매수량 누락은 넣지 않습니다'):'';
