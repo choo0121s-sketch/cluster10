@@ -28,7 +28,7 @@ async function fposSelect(file){const code=myStore();if(!file)return;if(!code)th
   const existing=await fposRow(keep.code,keep.date);if(FP.st?.code!==code)return;FP.st={code,name:file.name,parsed:keep,fp:fposFp(keep.summary),existing};}
  catch(e){if(FP.st?.code===code)FP.st={code,name:file.name,error:e.message||'파일을 읽을 수 없습니다.'};}
  render();}
-function fposDetail(){const st=FP.st;if(!st?.parsed)return;const p=st.parsed,sm=p.summary,x=p.extras||{},row=(k,v,s)=>'<tr><th scope="row">'+k+'</th><td class="num">'+v+'</td><td>'+(s||'')+'</td></tr>',tb=(h,rows)=>'<h3 class="modal-sub">'+h+'</h3><div class="table-wrap"><table class="fp-table"><tbody>'+rows.join('')+'</tbody></table></div>';
+function fposDetail(){const st=FP.st;if(!st?.parsed)return;const p=st.parsed,sm=p.summary,x=p.extras||{},row=(k,v,s)=>'<tr><th scope="row">'+k+(s?'<small>'+s+'</small>':'')+'</th><td class="num">'+v+'</td></tr>',tb=(h,rows)=>'<h3 class="modal-sub">'+h+'</h3><div class="table-wrap"><table class="fp-table"><tbody>'+rows.join('')+'</tbody></table></div>';
  modal('판매현황 상세 · '+storeName(p.code)+' · '+md(p.date),
   tb('합계',[row('총매출',won(sm.gross)+'원','실판매금액 합계(반품·교환 부호 포함)'),row('총수량',n(sm.qty)+'개','쇼핑백 포함 순수량'),row('쇼핑백',n(sm.bagQty)+'개 · '+won(sm.bagAmt)+'원','품번 MSE5ZZ3001'),row('쇼핑백 제외 상품',won(sm.prodAmt)+'원 · '+n(sm.prodQty)+'개','본사 핵심지표와 비교하는 기준')])+
   tb('영수증(구매건수 후보 · 확정 전)',[row('고유 영수증',n(sm.rcpt)+'건',''),row('상품 행이 있는 영수증',n(sm.rcptProd)+'건','후보 A'),row('상품 순금액이 양수인 영수증',n(sm.rcptPos)+'건','후보 B'),row('상품 순금액 0원',n(sm.rcptZero)+'건','교환 등'),row('상품 순금액 음수',n(sm.rcptNeg)+'건','반품'),row('쇼핑백만 결제',n(sm.rcptBagOnly)+'건','구매건수에서 따로 셈')])+

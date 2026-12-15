@@ -1011,5 +1011,5 @@ tr.day-detail .plan-res{white-space:normal}
 .fp-note{background:#f4f7fb}.fp-diff{background:#fff6e5;color:#5c3d08}.fp-warn{background:#fff6e5;color:#5c3d08}.fp-err{background:#fdecee;color:#9b3445}
 .fp-btns{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}.fp-btns .primary{flex:1 1 140px;min-height:44px}
 .fpos-preview .meta{margin:10px 0 0;font-size:12px}
-.fp-table th{font-weight:600;text-align:left;white-space:nowrap}.fp-table td:last-child{color:#56677c;font-size:13px}
+.fp-table{width:100%;min-width:0!important;table-layout:fixed}.fp-table th{width:56%;white-space:normal!important}.fp-table td.num{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}.fp-table th{font-weight:600;text-align:left}.fp-table th small{display:block;font-weight:400;font-size:12px;color:#56677c;margin-top:2px}.fp-table td.num{white-space:nowrap;vertical-align:top}
 .fp-notes{margin:0;padding-left:18px;font-size:13px;line-height:1.6}
