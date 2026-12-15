@@ -37,11 +37,11 @@ await h.post('/api/am/hub-password',{cookie:am,data:{next:'10'}});const hub=awai
 const post=async(d,c=hub)=>{const r=await h.post('/api/daily/fpos',{cookie:c,data:d});return [r.status,await r.json()];};
 const row=()=>{const r=h.sql.prepare("SELECT data,version FROM cluster_daily WHERE code='MCL034' AND date='2026-12-14'").get();return r?{...JSON.parse(r.data),version:r.version}:null;};
 const audits=()=>h.sql.prepare("SELECT COUNT(*) n FROM cluster_audit WHERE action='daily-fpos'").get().n;
-// 기존 키즈·목표·직접 입력 수량 보존
+// 기존 키즈·목표 보존, 구매건수 A안(상품 포함 영수증)·판매수량(쇼핑백 제외 상품 순수량)은 파일 값으로 채움
 h.sql.prepare("INSERT INTO cluster_daily(code,date,data,version,updated_at,updated_by) VALUES('MCL034','2026-12-14',?,1,'t','QA')").run(JSON.stringify({target:1000000,prior:900000,manualActual:50000,units:7,transactions:3,kids:20000}));
-const body={code:'MCL034',date:'2026-12-14',version:1,ver:'fpos-1',summary:p.summary};
+const body={code:'MCL034',date:'2026-12-14',version:1,ver:'fpos-2',summary:p.summary};
 let [s,r]=await post(body);assert.equal(s,200,JSON.stringify(r));let x=row();
-assert.deepEqual([x.manualActual,x.units,x.transactions,x.kids,x.target,x.src,x.fpos.rcptPos,x.version],[70190,7,3,20000,1000000,'fpos',3,2]);assert.equal(audits(),1);
+assert.deepEqual([x.manualActual,x.units,x.transactions,x.kids,x.target,x.src,x.fpos.rcptPos,x.version],[70190,5,5,20000,1000000,'fpos',3,2]);assert.equal(audits(),1);
 [s,r]=await post(body);assert.equal(r.same,true);assert.equal(row().version,2);assert.equal(audits(),1,'같은 값 재등록은 이력 생략');
 [s,r]=await post({...body,version:2,summary:{...p.summary,gross:p.summary.gross+1000,prodAmt:p.summary.prodAmt+1000}});assert.equal(s,200);assert.equal(audits(),2);
 [s]=await post({...body,version:2,summary:{...p.summary,gross:1,prodAmt:1-400}});assert.equal(s,409,'오래된 버전 → 충돌');
@@ -49,6 +49,8 @@ assert.deepEqual([x.manualActual,x.units,x.transactions,x.kids,x.target,x.src,x.
 [s]=await post({...body,version:3,summary:{...p.summary,customer:1}});assert.equal(s,400);
 [s]=await post({...body,version:3,summary:{...p.summary,rcpt:99}});assert.equal(s,400);
 [s]=await post({...body,version:3,ver:'fpos-0'});assert.equal(s,400);
+[s]=await post({...body,version:3,ver:'fpos-1'});assert.equal(s,400,'옛 집계 버전은 새로고침 안내');
+[s]=await post({...body,version:3,summary:{...p.summary,qty:-1,prodQty:-5}});assert.equal(s,400,'상품 순수량 음수 거절');
 [s]=await post({...body,date:'2099-01-01',version:0});assert.equal(s,400);
 [s]=await post({...body,version:3,summary:{...p.summary,gross:1e12,prodAmt:1e12-400}});assert.equal(s,400);
 // 키즈 > 새 총매출이면 거절
@@ -57,4 +59,4 @@ assert.deepEqual([x.manualActual,x.units,x.transactions,x.kids,x.target,x.src,x.
 {const r2=await h.post('/api/daily/fpos',{data:body});assert.ok([401,403].includes(r2.status));}
 // 감사 기록에도 영수증번호·품번 없음
 assert.ok(!/20261214MCL034\d|MSA/.test(JSON.stringify(h.sql.prepare("SELECT * FROM cluster_audit").all())));
-console.log('PASS fpos-sales: 표본형 집계(총매출·쇼핑백·영수증 후보·교환/반품·단품/복수·정상/세일·프로모션), 헤더 이름 인식, 행 단위 정보 미반환, 여러 날짜·매장·다른 매장·식별 불가·날짜 불일치·합계 불일치·미래·양식 오류 차단, 합계 행 없음 경고 / 서버: 매출만 반영(수량·건수·키즈·목표 보존), 같은 값 재등록 무기록, 정정 이력, 버전 충돌 409, 허용 외 필드·항목·합계 불일치·버전·미래·범위·키즈 초과·미인증 거절, 감사 기록에 거래 정보 없음');
+console.log('PASS fpos-sales: 표본형 집계(총매출·쇼핑백·영수증 후보·교환/반품·단품/복수·정상/세일·프로모션), 헤더 이름 인식, 행 단위 정보 미반환, 여러 날짜·매장·다른 매장·식별 불가·날짜 불일치·합계 불일치·미래·양식 오류 차단, 합계 행 없음 경고 / 서버: 매출·판매수량(상품 순수량)·구매건수(A안) 반영, 키즈·목표 보존, 옛 집계 버전·음수 수량 거절, 같은 값 재등록 무기록, 정정 이력, 버전 충돌 409, 허용 외 필드·항목·합계 불일치·버전·미래·범위·키즈 초과·미인증 거절, 감사 기록에 거래 정보 없음');

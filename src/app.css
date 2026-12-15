@@ -1013,3 +1013,21 @@ tr.day-detail .plan-res{white-space:normal}
 .fpos-preview .meta{margin:10px 0 0;font-size:12px}
 .fp-table{width:100%;min-width:0!important;table-layout:fixed}.fp-table th{width:56%;white-space:normal!important}.fp-table td.num{white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere}.fp-table th{font-weight:600;text-align:left}.fp-table th small{display:block;font-weight:400;font-size:12px;color:#56677c;margin-top:2px}.fp-table td.num{white-space:nowrap;vertical-align:top}
 .fp-notes{margin:0;padding-left:18px;font-size:13px;line-height:1.6}
+/* 12-15 추가 요청: 목표 차액(최근 7일·주별 요약), 판매현황 안내 문구 */
+.recent7 th .sub,.week-mini th .sub{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.week-mini .sub.yg{display:block;font-size:12px;font-weight:500;color:#5b6b80;white-space:nowrap}
+.week-mini .sub.yg.up{color:#1d6b47}.week-mini .sub.yg.down{color:#a4401e}
+.fpos-drop .fp-path{font-size:13px;font-weight:650;color:#22324a;line-height:1.45}
+.fpos-drop .fp-sheet{font-size:13px;font-weight:700;color:#22324a}
+.fpos-drop{text-align:left;gap:2px;padding:12px 16px;min-height:0}
+.fpos-drop .fp-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;font-size:15px;color:inherit}
+.fpos-drop .fp-tip{font-style:normal;font-size:12.5px;color:#56677c;font-weight:500}
+.fp-cmp th,.fp-cmp td{padding:8px 10px}
+/* 최근 7일: 아이패드 가로(좁은 열)에서 표가 가로로 밀리던 문제 — 머리글 줄바꿈·여백 축소 */
+@container rec (min-width:421px) and (max-width:560px){.recent7 .table-wrap th{white-space:normal;line-height:1.25}.recent7 .table-wrap td,.recent7 .table-wrap th{padding-inline:5px}.recent7 .table-wrap td:first-child,.recent7 .table-wrap th:first-child{padding-left:8px}.recent7 .day-toggle,.recent7 .day-plain{font-size:13px;gap:3px;letter-spacing:-.01em}.recent7 .chev{width:6px;height:6px}.recent7 td.act button.mini{padding:4px 6px}.recent7 .table-wrap td.act{padding-right:6px}}
+@media(max-width:480px){.week-mini .sub.yg .u{display:none}.week-mini .sub.yg{letter-spacing:-.02em}}
+.week-mini .sub.yg .u{font-style:normal}
+@media(max-width:420px){.day-table.week-mini .table-wrap td,.day-table.week-mini .table-wrap th{padding-inline:2px}.day-table.week-mini .table-wrap td:last-child,.day-table.week-mini .table-wrap th:last-child{padding-right:6px}}
+.recent7 .sub.yg.long,.week-mini .sub.yg.long{white-space:normal}
+.week-mini .sub.only-m,.week-mini th .sub.only-m{display:none}
+@media(max-width:420px){.week-mini .c-tgt{display:none}.week-mini .sub.only-m{display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap}}

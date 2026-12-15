@@ -165,7 +165,7 @@ globalThis.ClusterImport=(()=>{
  // ── FPOS 판매현황(일별 거래 내역) → 일별 합계 ─────────────────────────
  // 2026-12-15 통합 요청서 5: 브라우저(작업 스레드) 안에서만 읽고, 밖으로는 합계·건수만 돌려준다(영수증번호·고객·직원·쿠폰·행 단위 내역은 반환하지 않음).
  // 헤더 이름(공백·줄바꿈 제거)으로 열을 찾는다. 합계 행은 더하지 않고 검산에만 쓴다. 부호(반품·교환)는 보존한다.
- const SALES_BAG='MSE5ZZ3001',SALES_VER='fpos-1';
+ const SALES_BAG='MSE5ZZ3001',SALES_VER='fpos-2';
  function salesHeaderIndex(rows){for(let i=0;i<Math.min(rows.length,10);i++){const h=(rows[i]||[]).map(norm);if(h.includes('영수증번호')&&h.includes('실판매금액')&&h.includes('제품코드'))return i;}return -1;}
  function excelDate(v){if(typeof v==='number'&&Number.isFinite(v)&&v>20000&&v<80000){const t=new Date(Math.round((v-25569)*864e5));return t.toISOString().slice(0,10);}if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()-v.getTimezoneOffset()*6e4).toISOString().slice(0,10);const t=String(v??'').trim(),m=t.match(/^(20\d{2})[.\-/]?(\d{2})[.\-/]?(\d{2})/);return m?m[1]+'-'+m[2]+'-'+m[3]:'';}
  function readSales(X,bytes,head,o){
