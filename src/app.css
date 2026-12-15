@@ -990,3 +990,26 @@ tr.day-detail .plan-res{white-space:normal}
 .tb-h{font-size:19px}
 .hb-row.challenge{box-shadow:none}
 @media(max-width:700px){.tb-h{font-size:18px}.task-board.line{padding:8px 12px}}
+/* 2026-12-15 성과보고 반영 범위 */
+.report-scope{margin:0 0 16px;padding:12px 16px;border:1px solid #cdd9ea;border-radius:10px;background:#f4f7fb}.report-scope p{margin:0}.report-scope p+p{margin-top:4px}
+/* 2026-12-15 FPOS 판매현황 불러오기 (실적 입력 카드 안) */
+.fpos-box{margin:12px 0 4px}
+.fpos-drop{display:flex;flex-direction:column;gap:4px;align-items:flex-start;padding:14px 16px;border:1.5px dashed #9fb3cc;border-radius:10px;background:#f4f7fb;cursor:pointer;min-height:44px}
+.fpos-drop b{font-size:15px;color:var(--navy,#16223a)}.fpos-drop span{font-size:13px;color:#56677c;line-height:1.45}
+.fpos-drop:hover,.fpos-drop.over{border-color:#2f5d93;background:#eaf1f9}.fpos-drop:focus-within{outline:2px solid #2f5d93;outline-offset:2px}
+.fpos-drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.entry-or{display:flex;align-items:center;gap:10px;margin:14px 0 6px;color:#56677c;font-size:13px}.entry-or::before,.entry-or::after{content:"";flex:1;border-top:1px solid #dfe6ef}
+.fpos-preview{border:1px solid #cdd9ea;border-radius:10px;padding:14px 16px;background:#fff}
+.fpos-preview.error{border-color:#e3b8bf;background:#fdf5f6}.fpos-preview.loading{background:#f4f7fb}
+.fp-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.fp-head h3{margin:0;font-size:15px}
+.fp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0}
+.fp-grid div{min-width:0}.fp-grid dt{font-size:12px;color:#56677c}.fp-grid dd{margin:2px 0 0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.fp-grid dd small{display:block;font-weight:400;font-size:12px;color:#56677c}
+.fp-grid div:nth-child(3){grid-column:1/-1}.fp-grid div:nth-child(3) dd{font-size:20px}
+.fp-wait{color:#8a5a12}
+.fp-note,.fp-diff,.fp-warn,.fp-err{margin:10px 0 0;font-size:13px;line-height:1.5;padding:8px 10px;border-radius:8px}
+.fp-note{background:#f4f7fb}.fp-diff{background:#fff6e5;color:#5c3d08}.fp-warn{background:#fff6e5;color:#5c3d08}.fp-err{background:#fdecee;color:#9b3445}
+.fp-btns{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}.fp-btns .primary{flex:1 1 140px;min-height:44px}
+.fpos-preview .meta{margin:10px 0 0;font-size:12px}
+.fp-table th{font-weight:600;text-align:left;white-space:nowrap}.fp-table td:last-child{color:#56677c;font-size:13px}
+.fp-notes{margin:0;padding-left:18px;font-size:13px;line-height:1.6}

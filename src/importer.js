@@ -161,11 +161,59 @@ globalThis.ClusterImport=(()=>{
   const doneCount=items.filter(x=>x.ox==='X').length;
   return {type:'visit',form,evaluator,manager,gradeRule,gradeRecalc,dueAssumed,code,name,date,arrival:time(right('입점시간')),departure:time(right('퇴점시간')),gradePrev:gradeOf('전회 평가'),grade:gradeOf('금번 평가'),total,recalc,max,sumScores,items,xCount:doneCount,note:note.slice(0,6000),fbs:fbs.slice(0,40),dueDays,due,numbers,sheet:main.name,sourceSheets:[main.name,...fbSheet?[fbSheet.name]:[]],warnings,basis:'원본 총점·등급 보존 · O·X×배점 재계산은 참고'};
  }
+
+ // ── FPOS 판매현황(일별 거래 내역) → 일별 합계 ─────────────────────────
+ // 2026-12-15 통합 요청서 5: 브라우저(작업 스레드) 안에서만 읽고, 밖으로는 합계·건수만 돌려준다(영수증번호·고객·직원·쿠폰·행 단위 내역은 반환하지 않음).
+ // 헤더 이름(공백·줄바꿈 제거)으로 열을 찾는다. 합계 행은 더하지 않고 검산에만 쓴다. 부호(반품·교환)는 보존한다.
+ const SALES_BAG='MSE5ZZ3001',SALES_VER='fpos-1';
+ function salesHeaderIndex(rows){for(let i=0;i<Math.min(rows.length,10);i++){const h=(rows[i]||[]).map(norm);if(h.includes('영수증번호')&&h.includes('실판매금액')&&h.includes('제품코드'))return i;}return -1;}
+ function excelDate(v){if(typeof v==='number'&&Number.isFinite(v)&&v>20000&&v<80000){const t=new Date(Math.round((v-25569)*864e5));return t.toISOString().slice(0,10);}if(v instanceof Date&&!isNaN(v))return new Date(v.getTime()-v.getTimezoneOffset()*6e4).toISOString().slice(0,10);const t=String(v??'').trim(),m=t.match(/^(20\d{2})[.\-/]?(\d{2})[.\-/]?(\d{2})/);return m?m[1]+'-'+m[2]+'-'+m[3]:'';}
+ function readSales(X,bytes,head,o){
+  const wb=sheets(X,bytes,{sheets:[head.name]}),rows=rowsOf(X,wb.Sheets[head.name]),hi=salesHeaderIndex(rows);if(hi<0)fail('판매현황 머리행을 찾을 수 없습니다.');
+  const h=rows[hi].map(norm),col=name=>h.indexOf(name),need={date:'판매일자',sku:'제품코드',rcpt:'영수증번호',qty:'수량',amt:'실판매금액'},c={};
+  const lost=Object.entries(need).filter(([k,v])=>(c[k]=col(v))<0).map(([,v])=>v);if(lost.length)fail('판매현황 필수 열이 없습니다: '+lost.join(', ')+'. FPOS 판매현황 전체 열로 다시 추출해 주세요.');
+  c.kind=col('실적구분');c.promo=col('프로모션할인금액');
+  const int=(v,label,row)=>{if(v===null||v===undefined||v==='')return 0;if(typeof v==='string'&&/^-?[\d,]+$/.test(v.trim()))v=Number(v.replaceAll(',',''));if(!Number.isFinite(v)||!Number.isInteger(v))fail(row+'행 '+label+' 값을 숫자로 읽을 수 없습니다.');return v;};
+  let total=null,totals=0,n=0,blank=0,qty=0,amt=0,bagQty=0,bagAmt=0,promo=0,normAmt=0,saleAmt=0,otherKindAmt=0,retQty=0,retAmt=0,retRows=0;const dates=new Set(),codes=new Set(),bad=[],R=new Map();
+  for(let i=hi+1;i<rows.length;i++){const r=rows[i]||[];if(!r.some(nonempty)){blank++;continue;}
+   if(!String(r[c.rcpt]??'').trim()&&r.some(v=>norm(v)==='합계')){totals++;total={qty:int(r[c.qty],'합계 수량',i+1),amt:int(r[c.amt],'합계 실판매금액',i+1),promo:c.promo>=0?int(r[c.promo],'합계 프로모션 할인',i+1):null};continue;}
+   const rc=String(r[c.rcpt]??'').trim(),q=int(r[c.qty],'수량',i+1),a=int(r[c.amt],'실판매금액',i+1),sku=String(r[c.sku]??'').trim().toUpperCase(),d=excelDate(r[c.date]);
+   if(!rc){bad.push(i+1);continue;}const m=rc.match(/^(\d{8})([A-Z]{3}\d{3})/);if(!m){fail((i+1)+'행 영수증번호에서 영업일·매장코드를 확인할 수 없습니다. 다른 양식이면 직접 입력해 주세요.');}
+   const rd=m[1].slice(0,4)+'-'+m[1].slice(4,6)+'-'+m[1].slice(6,8);if(!d)fail((i+1)+'행 판매일자를 읽을 수 없습니다.');if(d!==rd)fail((i+1)+'행 판매일자('+d+')와 영수증 영업일('+rd+')이 다릅니다.');
+   dates.add(d);codes.add(m[2]);n++;qty+=q;amt+=a;
+   if(!R.has(rc))R.set(rc,{pq:0,pa:0,np:0,neg:0,pos:0,bag:0});const x=R.get(rc);
+   if(sku===SALES_BAG){bagQty+=q;bagAmt+=a;x.bag+=q;}
+   else{x.pq+=q;x.pa+=a;x.np++;if(a<0||q<0){x.neg++;retQty+=q<0?-q:0;retAmt+=a<0?-a:0;retRows++;}else if(a>0||q>0)x.pos++;
+    const k=c.kind>=0?norm(r[c.kind]):'';if(k==='정상')normAmt+=a;else if(k==='세일')saleAmt+=a;else otherKindAmt+=a;}
+   if(c.promo>=0)promo+=int(r[c.promo],'프로모션 할인금액',i+1);}
+  if(bad.length)fail('영수증번호가 없는 거래 행이 '+bad.length+'개 있습니다('+bad.slice(0,3).join(', ')+'행). 원본을 확인해 주세요.');
+  if(!n)fail('판매 거래 행이 없습니다. 영업일과 매장을 확인해 다시 추출해 주세요.');
+  if(dates.size>1)fail('여러 영업일('+[...dates].sort().join(', ')+')이 섞여 있습니다. 하루씩 추출해 주세요.');
+  if(codes.size>1)fail('여러 매장('+[...codes].join(', ')+')이 섞여 있습니다. 한 매장씩 추출해 주세요.');
+  const date=[...dates][0],code=[...codes][0];
+  if(Array.isArray(o.codes)&&o.codes.length&&!o.codes.includes(code))fail('등록된 담당 매장이 아닌 매장코드('+code+')의 파일입니다.');
+  if(o.code&&o.code!==code)fail('선택한 매장('+o.code+')과 파일의 매장('+code+')이 다릅니다. 매장을 확인해 주세요.');
+  if(totals>1)fail('합계 행이 '+totals+'개 있습니다. 원본 그대로 다시 추출해 주세요.');
+  const warnings=[];let check='none';
+  if(total){if(total.qty!==qty||total.amt!==amt)fail('파일 합계 행과 거래 행 합계가 다릅니다(수량 '+total.qty+' / '+qty+', 금액 '+total.amt+' / '+amt+'). 일부 행이 빠졌을 수 있습니다.');check='ok';}
+  else warnings.push('합계 행이 없어 파일 자체 검산을 하지 못했습니다. 전체 열·전체 행으로 추출했는지 확인해 주세요.');
+  if(c.promo>=0&&total&&total.promo!==null&&total.promo!==promo)warnings.push('프로모션 할인금액 합계가 합계 행과 다릅니다(분석 참고값에만 영향).');
+  let pos=0,zero=0,neg=0,bagOnly=0,b1=0,b2=0,b3=0,exch=0,retOnly=0;
+  for(const x of R.values()){if(!x.np){bagOnly++;continue;}if(x.pa>0){pos++;if(x.pq===1)b1++;else if(x.pq===2)b2++;else if(x.pq>=3)b3++;}else if(x.pa===0)zero++;else neg++;if(x.neg&&x.pos)exch++;else if(x.neg&&!x.pos)retOnly++;}
+  const summary={gross:amt,qty,bagQty,bagAmt,prodAmt:amt-bagAmt,prodQty:qty-bagQty,rcpt:R.size,rcptProd:R.size-bagOnly,rcptPos:pos,rcptZero:zero,rcptNeg:neg,rcptBagOnly:bagOnly};
+  const extras={single:b1,double:b2,multi:b3,basketOther:pos-b1-b2-b3,normalAmt:c.kind>=0?normAmt:null,saleAmt:c.kind>=0?saleAmt:null,otherKindAmt:c.kind>=0?otherKindAmt:null,returnAmt:retAmt,returnQty:retQty,returnRows:retRows,exchangeRcpt:exch,returnOnlyRcpt:retOnly,promoAmt:c.promo>=0?promo:null};
+  if(bagQty===0)warnings.push('쇼핑백('+SALES_BAG+') 판매가 없습니다. 실제로 없었는지 확인해 주세요.');
+  if(D.validDate(date)&&o.today&&date>o.today)fail('미래 영업일('+date+') 파일입니다.');
+  R.clear();
+  return {type:'sales',ver:SALES_VER,code,date,sheet:head.name,rowCount:n,check,summary,extras,warnings,notes:['총매출 = 실판매금액 합계(부호 포함). 매출금액(N열)·단가×수량은 쓰지 않습니다.','쇼핑백은 품번 '+SALES_BAG+'만 분리합니다(금액 고정·100원 상품 일괄 제외 없음).','파일 합계와 맞아도 전일 전체 자료(마감 후·전 상품)라는 보장은 없습니다.','키즈 매출은 자동 분류하지 않습니다(기존 값 유지).'],sourceSheets:[head.name]};}
  function parse(X,bytes,options={}){
   if(!bytes||bytes.byteLength<64)fail('유효한 엑셀 파일이 아닙니다.');if(bytes.byteLength>40*1024*1024)fail('40MB 이하 엑셀 파일을 등록해 주세요.');const o={codes:D.roster.map(s=>s.code),...options};
   let wb;try{wb=sheets(X,bytes,{sheetRows:14});}catch{fail('엑셀 파일을 읽을 수 없습니다. 암호화 여부와 파일 형식을 확인해 주세요.');}
   const heads=wb.SheetNames.map(name=>({name,rows:rowsOf(X,wb.Sheets[name])}));const all=heads.map(s=>textRows(s.rows)).join('|');let out;
   const fpos=heads.find(s=>textRows(s.rows).includes('월별판매리포트')&&textRows(s.rows).includes('누계목표'));
+  const salesHead=heads.find(s=>salesHeaderIndex(s.rows)>=0);
+  if(salesHead){const out=readSales(X,bytes,salesHead,o);out.schema=1;out.originalBytes=bytes.byteLength;return out;}
+  if(options.mode==='sales')fail('FPOS 판매현황(일별 거래 내역) 양식이 아닙니다. 월별 판매리포트는 아래 「월 목표 등록」에 올려 주세요.');
   if((all.includes('입점정보')||all.includes('매장기초정보'))&&heads.some(s=>norm(s.name).includes('입점이력')||textRows(s.rows).includes('입점이력')))out=readVisit(X,bytes,o);
   else if(fpos)out=readFpos(X,bytes,fpos,o);
   else if(all.includes('시즌별재고모니터링'))out=readSeason(X,bytes,heads,o);
