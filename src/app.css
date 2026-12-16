@@ -1031,3 +1031,10 @@ tr.day-detail .plan-res{white-space:normal}
 .recent7 .sub.yg.long,.week-mini .sub.yg.long{white-space:normal}
 .week-mini .sub.only-m,.week-mini th .sub.only-m{display:none}
 @media(max-width:420px){.week-mini .c-tgt{display:none}.week-mini .sub.only-m{display:block;font-size:12px;color:var(--muted);font-weight:400;white-space:nowrap}}
+
+/* 새 버전 안내 줄 (배포 후 열어 둔 화면용) */
+#update-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:1001;display:flex;align-items:center;gap:14px;max-width:calc(100% - 24px);box-sizing:border-box;background:var(--navy);color:#fff;border-radius:10px;box-shadow:0 8px 28px #06132655;padding:10px 10px 10px 18px;font-size:14px;line-height:1.45}
+#update-bar button{flex:none;font:inherit;font-weight:700;background:#FFDA96;color:var(--navy);border:0;border-radius:7px;padding:9px 16px;min-height:40px;cursor:pointer}
+#update-bar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (max-width:520px){#update-bar{left:12px;right:12px;transform:none;max-width:none;bottom:12px;font-size:13px;padding:10px 10px 10px 14px}}
+@media print{#update-bar{display:none}}

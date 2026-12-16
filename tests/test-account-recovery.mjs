@@ -12,7 +12,7 @@ const config={id:randomUUID(),expiresAt:new Date(Date.now()+3600000).toISOString
 h.env.ACCOUNT_RECOVERY=JSON.stringify(config);
 assert.equal((await h.post('/auth/login',{form:{account:'HUB',password:'10'},requestOrigin:'https://elsewhere.example'})).status,403);
 assert.equal(h.sql.prepare("SELECT count(*) n FROM cluster_audit WHERE action='account-recovery'").get().n,0);
-const results=await Promise.all([h.call('/'),h.call('/')]);
+const results=await Promise.all([h.call('/sales'),h.call('/sales')]);
 assert.ok(results.every(r=>r.status===200));
 assert.equal(h.sql.prepare("SELECT count(*) n FROM cluster_audit WHERE action='account-recovery'").get().n,1);
 assert.equal(snapshot(),before,'business records unchanged');
@@ -26,12 +26,12 @@ assert.equal((await h.post('/auth/login',{form:{account:'AM',password:'121'}})).
 assert.equal((await h.post('/auth/login',{form:{account:'HUB',password:h.hubInitial}})).status,401);
 assert.equal((await h.post('/auth/password',{cookie:am,data:{current:'0121',next:'New-local-test-password'}})).status,200);
 assert.equal((await h.post('/api/am/hub-password',{cookie:am,data:{next:'Other-local-test-password'}})).status,200);
-await h.call('/');
+await h.call('/sales');
 await h.login('AM','New-local-test-password');
 await h.login('HUB','Other-local-test-password');
 assert.equal((await h.post('/auth/login',{form:{account:'AM',password:'0121'}})).status,401,'one-time recovery never overwrites later changes');
 h.env.ACCOUNT_RECOVERY=JSON.stringify({...config,id:randomUUID(),expiresAt:new Date(Date.now()-1000).toISOString()});
-await h.call('/');
+await h.call('/sales');
 await h.login('HUB','Other-local-test-password');
 assert.equal(h.sql.prepare("SELECT count(*) n FROM cluster_audit WHERE action='account-recovery'").get().n,1,'expired configuration ignored');
 console.log('PASS recovery: existing accounts, concurrent once-only reset, leading zero, lockout recovery, session revocation, AM privacy, business data preserved, later password changes retained, expiry and same-origin checks.');
