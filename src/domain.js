@@ -16,11 +16,13 @@ globalThis.ClusterDomain = (() => {
  const weekday=d=>'일월화수목금토'[new Date(d+'T00:00:00Z').getUTCDay()];
  const code=c=>aliases[c]||c;
  const actual=r=>finite(r.manualActual)?r.manualActual:finite(r.fposActual)?r.fposActual:null;
+ // 상품 KPI 매출(객단가·평균단가 분자): 판매현황 파일로 저장한 날은 쇼핑백 제외 상품 순매출, 그 외(직접 입력)는 매출 실적. 파일 저장 뒤 매출을 직접 고쳤다면(총매출과 다르면) 매출 실적을 쓴다.
+ const kpiAmt=r=>{const a=actual(r);return r&&r.fpos&&finite(r.fpos.prodAmt)&&finite(a)&&r.fpos.gross===a?r.fpos.prodAmt:a;};
  const sum=(rows,key)=>rows.reduce((a,r)=>a+(finite(r[key])?r[key]:0),0);
  const complete=(rows,key)=>rows.length>0&&rows.every(r=>finite(r[key]));
  // 비교 가능 자료 쌍: 분자·분모가 모두 있는 날만 모은다 [분자 합, 분모 합, 일수]. 매장·기간 합산은 이 쌍을 더해 다시 나눈다(비율 단순 평균 금지).
  function pairsOf(r){const P={},add=(key,num,den)=>{let a=0,b=0,n=0;for(const x of r){const nv=num(x),dv=den(x);if(finite(nv)&&finite(dv)){a+=nv;b+=dv;n++;}}P[key]=[a,b,n];};
-  add('target',x=>x.actual,x=>x.target);add('prior',x=>x.actual,x=>x.prior);add('conversion',x=>x.transactions,x=>x.visitors);add('upt',x=>x.units,x=>x.transactions);add('atv',x=>x.actual,x=>x.transactions);add('asp',x=>x.actual,x=>x.units);add('kidsShare',x=>x.kids,x=>x.actual);return P;}
+  add('target',x=>x.actual,x=>x.target);add('prior',x=>x.actual,x=>x.prior);add('conversion',x=>x.transactions,x=>x.visitors);add('upt',x=>x.units,x=>x.transactions);add('atv',x=>kpiAmt(x),x=>x.transactions);add('asp',x=>kpiAmt(x),x=>x.units);add('kidsShare',x=>x.kids,x=>x.actual);return P;}
  const pairRatio=p=>p&&p[2]?ratio(p[0],p[1]):null,pairGap=p=>p&&p[2]?p[0]-p[1]:null;
  function metrics(rows){
   const r=rows.filter(x=>finite(actual(x))).map(x=>({...x,actual:actual(x)}));
@@ -74,8 +76,8 @@ globalThis.ClusterDomain = (() => {
   if(pick.length<need){fallback=true;used='mixed';use=[];for(let i=1;i<=KPI_MIX_LOOK&&use.length<7;i++){const d=plus(target,-i),r=by.get(d);if(!kpiDayCheck(r))use.push({date:d,...r});}}
   const base={kind,used,fallback,need,sameDays:pick.length,days:use.map(r=>r.date),excluded};
   if(use.length<3)return {...base,ok:false};
-  const sales=use.reduce((a,r)=>a+actual(r),0),trans=use.reduce((a,r)=>a+r.transactions,0),units=use.reduce((a,r)=>a+r.units,0),n=use.length;
-  return {...base,ok:true,n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:sales/trans,upt:units/trans,asp:sales/units};}
+  const sales=use.reduce((a,r)=>a+actual(r),0),kSales=use.reduce((a,r)=>a+kpiAmt(r),0),trans=use.reduce((a,r)=>a+r.transactions,0),units=use.reduce((a,r)=>a+r.units,0),n=use.length;
+  return {...base,ok:true,n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:kSales/trans,upt:units/trans,asp:kSales/units};}
  const ceilTo=(x,step)=>Math.ceil(x/step-1e-9)*step;
  // 집중 KPI 하나만 바꾸고 나머지는 기준값 유지. 화면에 보이는 반올림 값으로 곱해도 의지 매출에 못 미치지 않도록 목표는 올림한다.
  function focusPlan(value,b,kpi){if(!b?.ok||!finite(value)||value<=0||!['trans','upt','asp','atv'].includes(kpi))return null;

@@ -19,7 +19,21 @@ const flat=JSON.stringify(p);assert.ok(!/20261214MCL034\d|MSA1|MSE5ZZ3001\"|rows
 // 헤더 이름으로 찾기(열 순서 바뀜)
 {const perm=[...H.keys()].reverse();const q=parse(book(base,{perm}));assert.deepEqual(q.summary,p.summary);}
 const bad=(rows,re,o)=>assert.throws(()=>parse(book(rows,o)),re);
-bad([...base,L('20261213MCL034020009','MSA1',1,1000,'세일',0,'2026-12-13')],/여러 영업일/);
+// 다중 일자: 날짜별로 나눠 같은 계산식 적용, 하루치와 동일 결과, 월 경계·윤년, 합계 위/아래/소계, 거래 없는 날은 만들지 않음
+const shift=(rows,d)=>rows.map(r=>{const x=[...r];x[0]=d;x[5]=x[5].replace('20261214',d.replaceAll('-',''));return x;});
+{const d1=shift(base,'2026-11-30'),d2=shift(base.slice(0,4),'2026-12-01'),d3=shift(base,'2026-12-03');const q=parse(book([...d1,...d2,...d3]));
+ assert.equal(q.days.length,3);assert.deepEqual(q.days.map(x=>x.date),['2026-11-30','2026-12-01','2026-12-03']);assert.equal(q.summary,undefined,'다중 일자는 하루 합계를 만들지 않음');assert.equal(q.from,'2026-11-30');assert.equal(q.to,'2026-12-03');
+ assert.deepEqual(q.days[0].summary,p.summary);assert.deepEqual(q.days[2].summary,p.summary);assert.deepEqual(q.days[0].extras,p.extras);
+ const one=parse(book(d2));assert.deepEqual(q.days[1].summary,one.summary,'일괄 = 하루씩');assert.equal(q.check,'ok');
+ // 날짜 순서 섞임 + 날짜별 소계(아래) + 맨 위 총계
+ const sum=(rows,k)=>rows.reduce((a,r)=>a+r[k],0),tot=(rows,l='소계')=>[l,...Array(10).fill(null),sum(rows,11),sum(rows,12),sum(rows,13),'',...Array(9).fill(null),sum(rows,24),''];
+ const all=[...d3,...d1,...d2],aoa=[H,tot(all,'합계'),...d3,tot(d3),...d1,tot(d1),...d2,tot(d2)];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(aoa),'판매현황');
+ const q2=I.parse(X,new Uint8Array(X.write(wb,{type:'array',bookType:'xlsx'})),{code:'MCL034',mode:'sales',today:'2026-12-15'});assert.deepEqual(q2.days.map(x=>x.summary),q.days.map(x=>x.summary),'소계·합계 행은 더하지 않음');}
+{const q=parse(book([...shift(base,'2028-02-28'),...shift(base,'2028-02-29'),...shift(base,'2028-03-01')]),{today:'2028-03-02'});assert.deepEqual(q.days.map(x=>x.date),['2028-02-28','2028-02-29','2028-03-01'],'윤년');}
+{const q=parse(book([...shift(base,'2026-12-31'),...shift(base,'2027-01-01')]),{today:'2027-01-02'});assert.equal(q.days.length,2,'연말·연초');}
+bad([...shift(base,'2026-12-14'),...shift(base,'2026-12-16')],/미래 영업일/);
+{const q=parse(book([...shift(base,'2026-12-14'),...shift(base,'2026-12-15')]));assert.ok(q.warnings.some(w=>/오늘/.test(w)),'당일 자료 주의');}
+bad(shift(base,'2026-02-30'),/올바른 날짜|판매일자/);
 bad([...base,L('20261214MBL019020009','MSA1',1,1000)],/여러 매장/);
 bad(base.map(r=>{const x=[...r];x[5]=x[5].replace('MCL034','MBL019');return x;}),/선택한 매장/);
 bad([...base,L('X1','MSA1',1,1000)],/영업일·매장코드/);
@@ -57,6 +71,31 @@ assert.deepEqual([x.manualActual,x.units,x.transactions,x.kids,x.target,x.src,x.
 [s]=await post({...body,version:3,summary:{...p.summary,gross:10400,prodAmt:10000}});assert.equal(s,400);
 // 로그인 없이 거절
 {const r2=await h.post('/api/daily/fpos',{data:body});assert.ok([401,403].includes(r2.status));}
+// 일괄 등록: 날짜별 독립 저장, 같은 값 건너뜀, 버전 충돌·검증 실패 날짜만 실패, 하루씩 등록한 결과와 동일, 도전 목표·ACTION 보존
+{const sm=p.summary,sm2={...p.summary,gross:p.summary.gross+500,prodAmt:p.summary.prodAmt+500};const bpost=async d=>{const r=await h.post('/api/daily/fpos/batch',{cookie:hub,data:d});return [r.status,await r.json()];};
+ const get=d=>{const r=h.sql.prepare("SELECT data,version FROM cluster_daily WHERE code='MCL034' AND date=?").get(d);return r?{...JSON.parse(r.data),version:r.version}:null;};
+ h.sql.prepare("INSERT INTO cluster_daily(code,date,data,version,updated_at,updated_by) VALUES('MCL034','2026-12-10',?,3,'t','QA')").run(JSON.stringify({target:900000,prior:800000,manualActual:1,units:1,transactions:1,kids:0}));
+ h.sql.prepare("INSERT INTO cluster_will_plans(code,date,data,updated_at) VALUES('MCL034','2026-12-10',?,'t')").run(JSON.stringify({status:'ok',value:1234567,focus:'upt'}));
+ h.sql.prepare("INSERT INTO cluster_actions(code,date,data,version,updated_at) VALUES('MCL034','2026-12-10',?,1,'t')").run(JSON.stringify({text:'메모 유지',by:'QA'}));
+ const a0=audits();let [st,r]=await bpost({code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm},{date:'2026-12-09',version:0,summary:sm2},{date:'2026-12-10',version:3,summary:sm},{date:'2026-12-11',version:5,summary:sm},{date:'2026-12-12',version:0,summary:{...sm,rcpt:99}}]});
+ assert.equal(st,200,JSON.stringify(r));assert.deepEqual(r.results.map(x=>[x.date,x.ok,x.status||0]),[['2026-12-08',true,0],['2026-12-09',true,0],['2026-12-10',true,0],['2026-12-11',false,409],['2026-12-12',false,400]]);assert.equal(r.saved,3);assert.equal(audits(),a0+3);
+ assert.equal(get('2026-12-11'),null,'실패 날짜는 쓰지 않음');assert.equal(get('2026-12-12'),null);
+ const x8=get('2026-12-08'),x9=get('2026-12-09'),x10=get('2026-12-10');assert.deepEqual([x8.manualActual,x8.units,x8.transactions],[sm.gross,sm.prodQty,sm.rcptProd]);assert.equal(x9.manualActual,sm2.gross,'날짜별 값이 섞이지 않음');
+ assert.deepEqual([x10.manualActual,x10.kids,x10.target,x10.version],[sm.gross,0,900000,4]);
+ assert.equal(JSON.parse(h.sql.prepare("SELECT data FROM cluster_will_plans WHERE code='MCL034' AND date='2026-12-10'").get().data).value,1234567,'과거 도전 목표 소급 변경 없음');
+ assert.equal(JSON.parse(h.sql.prepare("SELECT data FROM cluster_actions WHERE code='MCL034' AND date='2026-12-10'").get().data).text,'메모 유지');
+ // 재시도: 성공한 날짜는 같은 값으로 건너뛰고(이력 없음) 실패했던 날짜만 저장
+ [st,r]=await bpost({code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm},{date:'2026-12-11',version:0,summary:sm}]});assert.deepEqual(r.results.map(x=>[x.ok,x.same]),[[true,true],[true,false]]);assert.equal(audits(),a0+4);
+ // 하루 등록과 동일 결과
+ await post({code:'MCL034',date:'2026-12-13',version:0,ver:'fpos-2',summary:sm});const one=get('2026-12-13'),x11=get('2026-12-11');for(const k of ['manualActual','units','transactions','src'])assert.equal(one[k],x11[k]);assert.deepEqual(one.fpos.fp,x11.fpos.fp);
+ // 거절: 허용 외 필드, 같은 날짜 2번, 63일, 미래, 다른 매장, 옛 버전
+ for(const [d,m] of [[{code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm,rows:[1]}]},'허용 외'],[{code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm},{date:'2026-12-08',version:0,summary:sm}]},'중복 날짜'],[{code:'MCL034',ver:'fpos-2',days:Array.from({length:9},(_, i)=>({date:D.plus('2026-10-01',i),version:0,summary:sm}))},'9일(한 요청 8일 한도)'],[{code:'MCL034',ver:'fpos-1',days:[{date:'2026-12-08',version:0,summary:sm}]},'옛 버전'],[{code:'MCL034',ver:'fpos-2',days:[]},'빈 목록'],[{code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm}],receipts:['x']},'최상위 허용 외']]){const [s2]=await bpost(d);assert.equal(s2,400,m);}
+ [st,r]=await bpost({code:'MCL034',ver:'fpos-2',days:[{date:'2099-01-01',version:0,summary:sm}]});assert.equal(r.results[0].ok,false);
+ {const r2=await h.post('/api/daily/fpos/batch',{data:{code:'MCL034',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm}]}});assert.ok([401,403].includes(r2.status),'미인증 거절');}
+ // 무료 요금제 한도: 8일 저장 요청 1회의 D1 질의(문장) 수 ≤ 50
+ {const op=h.env.DB.prepare.bind(h.env.DB);let n=0;h.env.DB.prepare=x=>{n++;return op(x);};const [s8,r8]=await bpost({code:'MCL034',ver:'fpos-2',days:Array.from({length:8},(_, i)=>({date:D.plus('2026-10-02',i),version:0,summary:sm}))});h.env.DB.prepare=op;
+  assert.equal(s8,200);assert.equal(r8.saved,8);assert.ok(n<=50,'8일 저장 D1 질의 '+n+'개');console.log('8일 일괄 저장 D1 질의 수',n);}
+ [st]=await bpost({code:'XXX999',ver:'fpos-2',days:[{date:'2026-12-08',version:0,summary:sm}]});assert.ok([400,403].includes(st),'없는 매장');}
 // 감사 기록에도 영수증번호·품번 없음
 assert.ok(!/20261214MCL034\d|MSA/.test(JSON.stringify(h.sql.prepare("SELECT * FROM cluster_audit").all())));
-console.log('PASS fpos-sales: 표본형 집계(총매출·쇼핑백·영수증 후보·교환/반품·단품/복수·정상/세일·프로모션), 헤더 이름 인식, 행 단위 정보 미반환, 여러 날짜·매장·다른 매장·식별 불가·날짜 불일치·합계 불일치·미래·양식 오류 차단, 합계 행 없음 경고 / 서버: 매출·판매수량(상품 순수량)·구매건수(A안) 반영, 키즈·목표 보존, 옛 집계 버전·음수 수량 거절, 같은 값 재등록 무기록, 정정 이력, 버전 충돌 409, 허용 외 필드·항목·합계 불일치·버전·미래·범위·키즈 초과·미인증 거절, 감사 기록에 거래 정보 없음');
+console.log('PASS fpos-sales: 다중 일자 분리(월 경계·연말·윤년·합계/소계 행·당일 주의·미래 차단), 일괄 저장(날짜별 독립·충돌/검증 실패만 실패·재시도 무중복·하루 등록과 동일·도전 목표/ACTION 보존·거절 규칙), 표본형 집계(총매출·쇼핑백·영수증 후보·교환/반품·단품/복수·정상/세일·프로모션), 헤더 이름 인식, 행 단위 정보 미반환, 여러 날짜·매장·다른 매장·식별 불가·날짜 불일치·합계 불일치·미래·양식 오류 차단, 합계 행 없음 경고 / 서버: 매출·판매수량(상품 순수량)·구매건수(A안) 반영, 키즈·목표 보존, 옛 집계 버전·음수 수량 거절, 같은 값 재등록 무기록, 정정 이력, 버전 충돌 409, 허용 외 필드·항목·합계 불일치·버전·미래·범위·키즈 초과·미인증 거절, 감사 기록에 거래 정보 없음');

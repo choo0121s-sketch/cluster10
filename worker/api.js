@@ -15,7 +15,7 @@ const ClusterAPI=(()=>{
  // 매장별 입력 권한(최종 개선안 2, 2026-12-13 사용자 결정: 6자리 매장 등록 재사용, '기록만'부터).
  // SALES HUB 공통 로그인으로 실적·FPOS·휴무·메모를 저장할 때, 이 브라우저가 공지용 6자리 코드로 등록한 매장과 같은지 확인한다.
  // off: 확인 안 함 / log: 저장은 그대로, 등록 안 된 기기·다른 매장 저장만 기록(AM 알림) / enforce: 등록 매장만 저장 허용.
- const GUARD_PATHS=new Set(['/api/daily','/api/daily/fpos','/api/daily/closed','/api/import/preview','/api/import/commit','/api/actions','/api/will']),GUARD_MODES=['off','log','enforce'];
+ const GUARD_PATHS=new Set(['/api/daily','/api/daily/fpos','/api/daily/fpos/batch','/api/daily/closed','/api/import/preview','/api/import/commit','/api/actions','/api/will']),GUARD_MODES=['off','log','enforce'];
  async function guardMode(db){const c=await cacheGet(db,'settings');return GUARD_MODES.includes(c?.data?.writeGuard)?c.data.writeGuard:'log';}
  async function webStoreDevice(req,db){for(const item of(req.headers.get('Cookie')||'').split(';')){const i=item.indexOf('='),k=item.slice(0,i).trim(),v=item.slice(i+1).trim();if(k==='__Host-c10_store'&&/^[A-Za-z0-9_-]{43}$/.test(v)){const r=await q(db,'SELECT id,code,kind,label,revoked_at FROM cluster_widget_devices WHERE token_hash=?',await digest('widget:'+v)).first();return r&&r.kind==='web'?r:null;}}return null;}
  // 2026-12-14 사용자 결정: SALES HUB 웹의 6자리 매장 등록을 없앴다. 공통 로그인 + 화면에서 고른 매장 기준으로 처리하고,
@@ -162,24 +162,43 @@ async function daily(db,user,input){await storeAllowed(db,user,input.code,true);
  // 2026-12-15 통합 요청서 5: FPOS 판매현황 파일의 일별 합계만 받는다(원본·영수증번호·고객·직원·쿠폰·행 단위 내역은 받지 않음).
  // 허용 필드·정수·범위·합계 일치·같은 값 재등록(쓰기·이력 생략)·버전 충돌을 서버에서 다시 확인한다. 판매수량·구매건수·키즈·메모는 건드리지 않는다.
  const FPOS_KEYS=['gross','qty','bagQty','bagAmt','prodAmt','prodQty','rcpt','rcptProd','rcptPos','rcptZero','rcptNeg','rcptBagOnly'],FPOS_VER='fpos-2';
- async function dailyFpos(db,user,input){const extra=Object.keys(input||{}).filter(k=>!['code','date','version','ver','summary'].includes(k));if(extra.length)err('허용되지 않은 항목이 포함되어 있습니다: '+extra.join(', '));
-  await storeAllowed(db,user,input.code,true);if(!D.validDate(input.date))err('영업일을 확인해 주세요.');if(input.date>D.today())err('미래 일자의 실적은 등록할 수 없습니다.');if(input.ver!==FPOS_VER)err('집계 기준 버전을 확인해 주세요. 화면을 새로고침해 주세요.');
-  const sm=input.summary||{},bad=Object.keys(sm).filter(k=>!FPOS_KEYS.includes(k));if(bad.length)err('허용되지 않은 집계 항목: '+bad.join(', '));
+ // 판매현황 하루 요약 검증(하루 등록·일괄 등록 공통). 허용된 12개 정수와 서로 맞는 합계만 받는다.
+ function fposSummary(sm){sm=sm||{};const bad=Object.keys(sm).filter(k=>!FPOS_KEYS.includes(k));if(bad.length)err('허용되지 않은 집계 항목: '+bad.join(', '));
   for(const k of FPOS_KEYS){const v=sm[k];if(!Number.isInteger(v)||Math.abs(v)>1e11)err('집계 값 '+k+'을(를) 확인해 주세요.');}
   for(const k of ['rcpt','rcptProd','rcptPos','rcptZero','rcptNeg','rcptBagOnly'])if(sm[k]<0)err('영수증 건수는 0 이상이어야 합니다.');
   if(sm.gross<0)err('총매출이 0원 미만입니다. 반품만 있는 날은 직접 입력으로 확인해 주세요.');
   if(sm.gross!==sm.prodAmt+sm.bagAmt||sm.qty!==sm.prodQty+sm.bagQty||sm.rcptProd!==sm.rcptPos+sm.rcptZero+sm.rcptNeg||sm.rcpt!==sm.rcptProd+sm.rcptBagOnly)err('집계 합계가 서로 맞지 않습니다. 파일을 다시 불러와 주세요.');
   if(sm.rcpt<1)err('영수증이 없는 파일입니다.');if(sm.prodQty<0)err('반품이 판매보다 많아 상품 수량이 0개 미만입니다. 이 날은 직접 입력으로 확인해 주세요.');
-  const summary=Object.fromEntries(FPOS_KEYS.map(k=>[k,sm[k]])),fp=FPOS_VER+':'+FPOS_KEYS.map(k=>summary[k]).join(',');
-  const old=await q(db,'SELECT data,version FROM cluster_daily WHERE code=? AND date=?',input.code,input.date).first(),before=old?JSON.parse(old.data):{};
-  // 2026-12-15 구매건수 A안: 구매건수 = 상품 행이 있는 영수증(rcptProd), 판매수량 = 쇼핑백 제외 상품 순수량(prodQty). 키즈 매출은 바꾸지 않는다.
-  if(before.fpos?.fp===fp&&before.manualActual===summary.gross&&before.transactions===summary.rcptProd&&before.units===summary.prodQty)return {ok:true,same:true,version:old.version};
-  if((old?.version||0)!==input.version)err('다른 기기에서 먼저 수정되었습니다. 바뀐 값을 확인한 뒤 다시 저장해 주세요.',409);
+  return Object.fromEntries(FPOS_KEYS.map(k=>[k,sm[k]]));}
+ // 하루 저장: 같은 값이면 쓰지 않음(이력 없음), 버전이 다르면 409, 키즈·목표·휴무 외 다른 칸 보존. old = 그 날짜의 현재 행(없으면 null).
+ // 2026-12-15 구매건수 A안: 구매건수 = 상품 행이 있는 영수증(rcptProd), 판매수량 = 쇼핑백 제외 상품 순수량(prodQty). 키즈 매출은 바꾸지 않는다.
+ async function fposWriteDay(db,user,code,date,version,summary,old){const fp=FPOS_VER+':'+FPOS_KEYS.map(k=>summary[k]).join(','),before=old?JSON.parse(old.data):{};
+  if(before.fpos?.fp===fp&&before.manualActual===summary.gross&&before.transactions===summary.rcptProd&&before.units===summary.prodQty)return {same:true,version:old.version};
+  if((old?.version||0)!==version)err('다른 기기에서 먼저 수정되었습니다. 바뀐 값을 확인한 뒤 다시 저장해 주세요.',409);
   if(D.finite(before.kids)&&before.kids>summary.gross)err('기존 키즈 매출('+before.kids+'원)이 파일 총매출보다 큽니다. 직접 입력에서 키즈 매출을 먼저 확인해 주세요.');
   const t=now(),after={...before,manualActual:summary.gross,units:summary.prodQty,transactions:summary.rcptProd,src:'fpos',fpos:{...summary,ver:FPOS_VER,fp,at:t},manualUpdatedAt:t,manualUpdatedBy:user.userId};delete after.closed;
-  if(input.date.slice(0,7)<D.today().slice(0,7)&&D.finite(before.manualActual)&&['manualActual','units','transactions'].some(k=>(before[k]??null)!==(after[k]??null)))after.lateEdit={at:t,by:user.role,count:(before.lateEdit?.count||0)+1,prev:before.lateEdit?.prev||{manualActual:before.manualActual??null,units:before.units??null,transactions:before.transactions??null,kids:before.kids??null}};
-  const guard=uid();try{await db.batch([q(db,'INSERT INTO cluster_commit_guard(id,ok) SELECT ?,CASE WHEN COALESCE((SELECT version FROM cluster_daily WHERE code=? AND date=?),0)=? THEN 1 ELSE 0 END',guard,input.code,input.date,input.version),q(db,'INSERT INTO cluster_daily(code,date,data,version,updated_at,updated_by) VALUES(?,?,?,1,?,?) ON CONFLICT(code,date) DO UPDATE SET data=excluded.data,version=cluster_daily.version+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by',input.code,input.date,JSON.stringify(after),t,user.userId),q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,?,?,?)',uid(),user.userId,'daily-fpos',input.code+'|'+input.date,JSON.stringify(before),JSON.stringify(after),t),q(db,'DELETE FROM cluster_commit_guard WHERE id=?',guard)]);}catch(e){if(/CHECK|constraint/i.test(e.message))err('다른 기기에서 먼저 수정되었습니다. 바뀐 값을 확인한 뒤 다시 저장해 주세요.',409);throw e;}
+  if(date.slice(0,7)<D.today().slice(0,7)&&D.finite(before.manualActual)&&['manualActual','units','transactions'].some(k=>(before[k]??null)!==(after[k]??null)))after.lateEdit={at:t,by:user.role,count:(before.lateEdit?.count||0)+1,prev:before.lateEdit?.prev||{manualActual:before.manualActual??null,units:before.units??null,transactions:before.transactions??null,kids:before.kids??null}};
+  const guard=uid();try{await db.batch([q(db,'INSERT INTO cluster_commit_guard(id,ok) SELECT ?,CASE WHEN COALESCE((SELECT version FROM cluster_daily WHERE code=? AND date=?),0)=? THEN 1 ELSE 0 END',guard,code,date,version),q(db,'INSERT INTO cluster_daily(code,date,data,version,updated_at,updated_by) VALUES(?,?,?,1,?,?) ON CONFLICT(code,date) DO UPDATE SET data=excluded.data,version=cluster_daily.version+1,updated_at=excluded.updated_at,updated_by=excluded.updated_by',code,date,JSON.stringify(after),t,user.userId),q(db,'INSERT INTO cluster_audit(id,actor,action,subject,before_data,after_data,created_at) VALUES(?,?,?,?,?,?,?)',uid(),user.userId,'daily-fpos',code+'|'+date,JSON.stringify(before),JSON.stringify(after),t),q(db,'DELETE FROM cluster_commit_guard WHERE id=?',guard)]);}catch(e){if(/CHECK|constraint/i.test(e.message))err('다른 기기에서 먼저 수정되었습니다. 바뀐 값을 확인한 뒤 다시 저장해 주세요.',409);throw e;}
+  return {same:false,version:(old?.version||0)+1};}
+ async function dailyFpos(db,user,input){const extra=Object.keys(input||{}).filter(k=>!['code','date','version','ver','summary'].includes(k));if(extra.length)err('허용되지 않은 항목이 포함되어 있습니다: '+extra.join(', '));
+  await storeAllowed(db,user,input.code,true);if(!D.validDate(input.date))err('영업일을 확인해 주세요.');if(input.date>D.today())err('미래 일자의 실적은 등록할 수 없습니다.');if(input.ver!==FPOS_VER)err('집계 기준 버전을 확인해 주세요. 화면을 새로고침해 주세요.');
+  const summary=fposSummary(input.summary);
+  const old=await q(db,'SELECT data,version FROM cluster_daily WHERE code=? AND date=?',input.code,input.date).first();
+  const r=await fposWriteDay(db,user,input.code,input.date,input.version,summary,old);if(r.same)return {ok:true,same:true,version:r.version};
   await captureForecast(db,input.code,input.date.slice(0,7));return {ok:true,same:false};}
+ // 2026-12-20 다중 일자 일괄 등록: 날짜마다 따로 검증·저장(하루 등록과 같은 함수). 한 날짜가 실패해도 다른 날짜는 그대로, 결과를 날짜별로 돌려준다.
+ // 조회는 기간 한 번, 예상 착지 기록은 바뀐 달마다 한 번. 거래 내역·영수증은 받지 않는다.
+ // 무료 요금제 한 요청 D1 질의 수(50) 안에 들도록 한 번에 최대 8일(하루 = 확인 1 + 저장 4 질의). 화면이 8일씩 나눠 차례로 보낸다.
+ const FPOS_BATCH_MAX=8;
+ async function dailyFposBatch(db,user,input){const extra=Object.keys(input||{}).filter(k=>!['code','ver','days'].includes(k));if(extra.length)err('허용되지 않은 항목이 포함되어 있습니다: '+extra.join(', '));
+  await storeAllowed(db,user,input.code,true);if(input.ver!==FPOS_VER)err('집계 기준 버전을 확인해 주세요. 화면을 새로고침해 주세요.');
+  const days=input.days;if(!Array.isArray(days)||!days.length)err('저장할 날짜가 없습니다.');if(days.length>FPOS_BATCH_MAX)err('한 번에 '+FPOS_BATCH_MAX+'일까지 저장할 수 있습니다. 화면을 새로고침해 주세요.');
+  const seen=new Set();for(const d of days){const ex=Object.keys(d||{}).filter(k=>!['date','version','summary'].includes(k));if(ex.length)err('허용되지 않은 항목이 포함되어 있습니다: '+ex.join(', '));if(!D.validDate(d.date))err('영업일을 확인해 주세요.');if(seen.has(d.date))err('같은 날짜가 두 번 들어 있습니다: '+d.date);seen.add(d.date);if(!Number.isInteger(d.version)||d.version<0)err('버전 값을 확인해 주세요.');}
+  const dates=[...seen].sort(),rows=new Map((await all(db,'SELECT date,data,version FROM cluster_daily WHERE code=? AND date>=? AND date<=?',input.code,dates[0],dates.at(-1))).map(r=>[r.date,r])),today=D.today(),results=[],months=new Set();
+  for(const d of days.slice().sort((a,b)=>a.date<b.date?-1:1)){try{if(d.date>today)err('미래 일자의 실적은 등록할 수 없습니다.');const summary=fposSummary(d.summary);const r=await fposWriteDay(db,user,input.code,d.date,d.version,summary,rows.get(d.date)||null);if(!r.same)months.add(d.date.slice(0,7));results.push({date:d.date,ok:true,same:r.same,version:r.version});}
+   catch(e){results.push({date:d.date,ok:false,status:e.status||500,error:e.status?e.message:'저장하지 못했습니다. 다시 시도해 주세요.'});if(!e.status)console.error('fpos batch day',d.date,e?.name,e?.message);}}
+  for(const m of months){try{await captureForecast(db,input.code,m);}catch(e){console.error('fpos batch forecast',m,e?.message);}}
+  return {ok:results.every(r=>r.ok),saved:results.filter(r=>r.ok&&!r.same).length,same:results.filter(r=>r.ok&&r.same).length,failed:results.filter(r=>!r.ok).length,results};}
  async function actionList(db,user,code,from,to){await storeAllowed(db,user,code);await actionReadGuard(db,user,code);if(!D.validDate(from)||!D.validDate(to)||from>to)err('조회 기간을 확인해 주세요.');const rows=await all(db,'SELECT date,data,version,updated_at FROM cluster_actions WHERE code=? AND date>=? AND date<=? ORDER BY date DESC LIMIT 400',code,from,to);return {code,items:rows.map(r=>({date:r.date,text:JSON.parse(r.data).text||'',version:r.version,updatedAt:r.updated_at}))};}
  async function actionSave(db,user,b){await storeAllowed(db,user,b.code);await actionReadGuard(db,user,b.code);await storeAllowed(db,user,b.code,true);if(!D.validDate(b.date))err('날짜를 확인해 주세요.');if(b.date>D.plus(D.today(),31))err('너무 먼 날짜에는 메모를 남길 수 없습니다.');if(typeof b.text!=='string')err('메모 내용을 확인해 주세요.');const text=b.text.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').replace(/\s+$/,'');if(text.length>2000)err('메모는 2,000자 이내로 적어 주세요.');const old=await q(db,'SELECT version FROM cluster_actions WHERE code=? AND date=?',b.code,b.date).first();if(Number.isInteger(b.version)&&(old?.version||0)!==b.version)err('다른 기기에서 먼저 수정했습니다. 새로고침 후 다시 적어 주세요.',409);const t=now();
   if(!text.trim()){await q(db,'DELETE FROM cluster_actions WHERE code=? AND date=?',b.code,b.date).run();return {code:b.code,date:b.date,text:'',version:0,updatedAt:t};}
@@ -261,6 +280,7 @@ async function daily(db,user,input){await storeAllowed(db,user,input.code,true);
   if(path==='/api/sales/range'&&!post){const from=url.searchParams.get('from'),to=url.searchParams.get('to');if(!D.validDate(from)||!D.validDate(to)||from>to||Date.parse(to)-Date.parse(from)>366*86400000*3)err('3년 이내 조회기간을 선택해 주세요.');return json({daily:(await all(db,'SELECT * FROM cluster_daily WHERE date>=? AND date<=? ORDER BY date',from,to)).map(r=>({...JSON.parse(r.data),code:r.code,date:r.date,version:r.version}))});}
   if(path==='/api/daily'&&post)return json(await daily(db,user,await body(req)));
   if(path==='/api/daily/fpos'&&post)return json(await dailyFpos(db,user,await body(req)));
+  if(path==='/api/daily/fpos/batch'&&post)return json(await dailyFposBatch(db,user,await body(req)));
  if(path==='/api/daily/closed'&&post)return json(await dailyClosed(db,user,await body(req)));
   if(path==='/api/daily/history'&&!post){const code=url.searchParams.get('code'),date=url.searchParams.get('date');await storeAllowed(db,user,code,user.role!=='am');return json({history:(await all(db,'SELECT actor,action,before_data,after_data,created_at FROM cluster_audit WHERE subject=? ORDER BY created_at DESC LIMIT 100',code+'|'+date)).map(r=>({...r,before:JSON.parse(r.before_data||'null'),after:JSON.parse(r.after_data||'null'),before_data:undefined,after_data:undefined}))});}
   if(path==='/api/import/preview'&&post)return json(await preview(db,user,await body(req)));
