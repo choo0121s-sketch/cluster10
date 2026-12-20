@@ -98,7 +98,7 @@ function kpiSteps(value,b,sel,dayTarget,step,up){if(b?.loading)return step('집�
  const dl=b.days.map(md).join(', '),ex=b.excluded.length?step('제외한 날',b.excluded.slice(0,6).map(x=>md(x.date)+' '+x.why).join(' · ')+(b.excluded.length>6?' 외 '+(b.excluded.length-6)+'일':''),'정기휴무·미입력·0원·구매건수/판매수량 누락은 넣지 않습니다'):'';
  let out=step('적용 기준',b.fallback?'최근 '+b.n+'영업일 통합 (대체 기준)':'최근 '+kindName(b.kind)+' '+b.n+'영업일',(b.fallback?'최근 '+kindName(b.kind)+' 유효 자료가 '+b.sameDays+'일뿐이라 평일·주말을 합쳐 계산 · ':'')+'포함한 날 '+dl)+ex+
   step('합계','매출 '+won(b.sales)+'원 · 구매건수 '+n(b.trans)+'건 · 판매수량 '+n(b.units)+'개',b.n+'영업일 합계')+
-  step('기준 KPI','구매건수 '+n(b.count)+'건 · 객단가 '+won(b.atv)+'원 · 객수량 '+n(b.upt,2)+' · 평균단가 '+won(b.asp)+'원','구매건수 = 총구매건수 ÷ '+b.n+'일 · 객단가 = 총매출 ÷ 총구매건수 · 객수량 = 총판매수량 ÷ 총구매건수 · 평균단가 = 총매출 ÷ 총판매수량 (일별 값의 평균이 아님)');
+  step('기준 KPI','구매건수 '+n(b.count)+'건 · 객단가 '+won(b.atv)+'원 · 객수량 '+n(b.upt,2)+' · 평균단가 '+won(b.asp)+'원','구매건수 = 총구매건수 ÷ '+b.n+'일 · 객단가 = 상품 매출 ÷ 총구매건수 · 객수량 = 총판매수량 ÷ 총구매건수 · 평균단가 = 상품 매출 ÷ 총판매수량 (일별 값의 평균이 아님) · 상품 매출 = 판매현황 파일 등록일은 쇼핑백 제외 상품 순매출, 직접 입력일은 입력한 매출'+(b.mix?.mixed?' · 이 기준에는 파일 등록일 '+b.mix.fpos+'일과 직접 입력일 '+b.mix.manual+'일이 섞여 있습니다':''));
  const f=sel?D.focusExec(value,b,sel,up):null;
  if(f){const th=sel==='atv'?[won(value)+' ÷ '+n(b.count,1)+'건 → '+won(f.theory)+'원','도전 목표 ÷ 기준 구매건수, 원 단위 올림']:sel==='trans'?[won(value)+' ÷ '+won(b.atv)+' → '+n(f.theory)+'건','도전 목표 ÷ 기준 객단가, 올림']:[won(value)+' ÷ ('+n(b.count,1)+'건 × '+won(b.asp)+'원) → '+n(f.theory,2),'도전 목표 ÷ (기준 구매건수 × 기준 평균단가), 0.01 단위 올림'];
   out+=step('이론값',th[0],th[1]+' · 도전 목표 차이를 이 지표 하나로 모두 채울 때의 값입니다');

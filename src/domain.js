@@ -17,7 +17,10 @@ globalThis.ClusterDomain = (() => {
  const code=c=>aliases[c]||c;
  const actual=r=>finite(r.manualActual)?r.manualActual:finite(r.fposActual)?r.fposActual:null;
  // 상품 KPI 매출(객단가·평균단가 분자): 판매현황 파일로 저장한 날은 쇼핑백 제외 상품 순매출, 그 외(직접 입력)는 매출 실적. 파일 저장 뒤 매출을 직접 고쳤다면(총매출과 다르면) 매출 실적을 쓴다.
- const kpiAmt=r=>{const a=actual(r);return r&&r.fpos&&finite(r.fpos.prodAmt)&&finite(a)&&r.fpos.gross===a?r.fpos.prodAmt:a;};
+ const kpiProd=r=>!!(r&&r.fpos&&finite(r.fpos.prodAmt)&&finite(actual(r))&&r.fpos.gross===actual(r));
+ const kpiAmt=r=>kpiProd(r)?r.fpos.prodAmt:actual(r);
+ // 객단가·평균단가 기준이 섞였는지: 상품 매출(판매현황 등록일) 일수와 직접 입력 매출 일수. 매출 누계에는 영향 없음.
+ const kpiMix=rows=>{let fpos=0,manual=0;for(const r of rows||[]){if(!finite(actual(r))||!finite(r.transactions))continue;kpiProd(r)?fpos++:manual++;}return {fpos,manual,mixed:fpos>0&&manual>0};};
  const sum=(rows,key)=>rows.reduce((a,r)=>a+(finite(r[key])?r[key]:0),0);
  const complete=(rows,key)=>rows.length>0&&rows.every(r=>finite(r[key]));
  // 비교 가능 자료 쌍: 분자·분모가 모두 있는 날만 모은다 [분자 합, 분모 합, 일수]. 매장·기간 합산은 이 쌍을 더해 다시 나눈다(비율 단순 평균 금지).
@@ -34,7 +37,7 @@ globalThis.ClusterDomain = (() => {
   return {actual:r.length?total:null,target,prior,targetActual:P.target[2]?P.target[0]:null,priorActual:P.prior[2]?P.prior[0]:null,units,transactions,visitors,kids,
    achievement:pairRatio(P.target),yoy:pairRatio(P.prior),gap:pairGap(P.target),yoyGap:pairGap(P.prior),
    conversion:pairRatio(P.conversion),upt:pairRatio(P.upt),atv:pairRatio(P.atv),asp:pairRatio(P.asp),kidsShare:pairRatio(P.kidsShare),
-   entered:r.length,targetDays:P.target[2],priorDays:P.prior[2],targetExcluded:r.length-P.target[2],priorExcluded:r.length-P.prior[2],pairs:P};
+   kpiMix:kpiMix(r),entered:r.length,targetDays:P.target[2],priorDays:P.prior[2],targetExcluded:r.length-P.target[2],priorExcluded:r.length-P.prior[2],pairs:P};
  }
  // 정기휴무: 실적이 없고, AM/점장이 휴무로 지정했거나(closed:true), 지정 해제(closed:false)가 아니면서 판매리포트 원본에서 목표·전년 실적이 모두 빈칸(closedHint)이거나 목표·전년 모두 0원인 날. 목표 0원만으로는 휴무로 보지 않는다.
  function isClosed(r){return !!r&&!finite(actual(r))&&(r.closed===true||(r.closed!==false&&(r.closedHint===true||(r.target===0&&r.prior===0))));}
@@ -77,7 +80,7 @@ globalThis.ClusterDomain = (() => {
   const base={kind,used,fallback,need,sameDays:pick.length,days:use.map(r=>r.date),excluded};
   if(use.length<3)return {...base,ok:false};
   const sales=use.reduce((a,r)=>a+actual(r),0),kSales=use.reduce((a,r)=>a+kpiAmt(r),0),trans=use.reduce((a,r)=>a+r.transactions,0),units=use.reduce((a,r)=>a+r.units,0),n=use.length;
-  return {...base,ok:true,n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:kSales/trans,upt:units/trans,asp:kSales/units};}
+  return {...base,ok:true,mix:kpiMix(use),n,sales,trans,units,count:trans/n,salesDay:sales/n,unitsDay:units/n,atv:kSales/trans,upt:units/trans,asp:kSales/units};}
  const ceilTo=(x,step)=>Math.ceil(x/step-1e-9)*step;
  // 집중 KPI 하나만 바꾸고 나머지는 기준값 유지. 화면에 보이는 반올림 값으로 곱해도 의지 매출에 못 미치지 않도록 목표는 올림한다.
  function focusPlan(value,b,kpi){if(!b?.ok||!finite(value)||value<=0||!['trans','upt','asp','atv'].includes(kpi))return null;
@@ -89,7 +92,7 @@ globalThis.ClusterDomain = (() => {
   else{const goal=Math.max(Math.ceil(value/(b.count*b.upt)-1e-9),Math.ceil(value/(S.count*S.upt)-1e-9));o={base:b.asp,baseShown:S.asp,goal,extra:goal-S.asp,goalAtv:value/b.count,hold:{count:b.count,upt:b.upt}};}
   return {kpi,value,lift,level,shown:S,...o};}
  // ── 집중 KPI 고도화(12-14): 본사 주간 핵심지표로 매장별 개선폭을 구하고, 실행 목표 = min(이론값, 당일 도전값) ──
- const UP_WIN=10,UP_RANK=3,UP_LAST=5,UP_MIN=12,FOCUS_VER=2;
+ const UP_WIN=10,UP_RANK=3,UP_LAST=5,UP_MIN=12,FOCUS_VER=3;
  // 주간 자료 1주(매장)의 계산 가능 여부. 공란(null)과 실제 0을 구분한다.
  function weekCheck(w){if(!w)return '주간 자료 없음';if(w.conflict)return '같은 주차 값 충돌';const f=[w.actual,w.units,w.transactions];if(f.some(v=>v===null||v===undefined))return '공란';if(f.some(v=>!finite(v)))return '숫자 아님';
   if(w.transactions<=0)return '구매건수 0';if(w.units<=0)return '판매수량 0';if(w.actual<=0)return '매출 0 이하';return '';}
@@ -119,7 +122,8 @@ globalThis.ClusterDomain = (() => {
   return {...th,theory,base,uplift:u,challenge,exec,goal:exec,extra,mode,extraUnits:kpi==='upt'&&mode!=='keep'?Math.round(extra*b.count):0};}
  // 의지 목표 대비 실적: 매출 달성과 집중 KPI 달성을 따로 판정한다.
  function focusResult(plan,row){if(!plan?.focus||!finite(plan.focusGoal))return null;const a=actual(row),t=row?.transactions,u=row?.units;
-  const v=plan.focus==='atv'?(finite(t)&&t>0&&finite(a)?a/t:null):plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(a)?a/u:null);
+  const k=plan.focusVer>=3&&finite(a)?kpiAmt(row):a; // 3차(상품 매출 기준) 계획만 판매현황 등록일 쇼핑백 제외. 예전 계획은 매출 실적 그대로.
+  const v=plan.focus==='atv'?(finite(t)&&t>0&&finite(k)?k/t:null):plan.focus==='trans'?(finite(t)?t:null):plan.focus==='upt'?(finite(t)&&t>0&&finite(u)?u/t:null):(finite(u)&&u>0&&finite(k)?k/u:null);
   // 2차 산식(focusVer≥2): 화면에 약속한 실행 목표와 반올림 전 실적을 비교한다. 예전 계획은 예전 방식 그대로.
   const hit=v===null?null:plan.focusVer>=2?v>=plan.focusGoal:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:(plan.focus==='asp'||plan.focus==='atv')?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
   return {kpi:plan.focus,base:plan.focusBase,goal:plan.focusGoal,actual:v,diff:v===null?null:v-plan.focusGoal,hit,salesHit:finite(a)&&finite(plan.value)?a>=plan.value:null};}
@@ -190,8 +194,8 @@ globalThis.ClusterDomain = (() => {
   const P={};for(const key of ['target','prior','conversion','upt','atv','asp','kidsShare']){let a=0,b=0,n=0,stores=0;for(const it of items){let p=it.pairs?.[key];
     if(!p){const map={target:['actual','target'],prior:['actual','prior'],conversion:['transactions','visitors'],upt:['units','transactions'],atv:['actual','transactions'],asp:['actual','units'],kidsShare:['kids','actual']}[key];p=finite(it[map[0]])&&finite(it[map[1]])?[it[map[0]],it[map[1]],1]:[0,0,0];}
     if(p[2]){a+=p[0];b+=p[1];n+=p[2];stores++;}}P[key]=[a,b,n,stores];}
-  const withActual=items.filter(s=>finite(s.actual)).length;
-  return {...sums,target:P.target[3]?P.target[1]:null,prior:P.prior[3]?P.prior[1]:null,targetActual:P.target[3]?P.target[0]:null,priorActual:P.prior[3]?P.prior[0]:null,targetCount:P.target[3],priorCount:P.prior[3],
+  const withActual=items.filter(s=>finite(s.actual)).length,mx=items.reduce((a,it)=>({fpos:a.fpos+(it.kpiMix?.fpos||0),manual:a.manual+(it.kpiMix?.manual||0)}),{fpos:0,manual:0});mx.mixed=mx.fpos>0&&mx.manual>0;
+  return {...sums,kpiMix:mx,target:P.target[3]?P.target[1]:null,prior:P.prior[3]?P.prior[1]:null,targetActual:P.target[3]?P.target[0]:null,priorActual:P.prior[3]?P.prior[0]:null,targetCount:P.target[3],priorCount:P.prior[3],
    achievement:pairRatio(P.target),yoy:pairRatio(P.prior),gap:pairGap(P.target),yoyGap:pairGap(P.prior),
    conversion:pairRatio(P.conversion),upt:pairRatio(P.upt),atv:pairRatio(P.atv),asp:pairRatio(P.asp),kidsShare:pairRatio(P.kidsShare),
    targetExcludedStores:withActual-P.target[3],priorExcludedStores:withActual-P.prior[3],targetExcludedDays:items.reduce((a,x)=>a+(x.pairs?.target?.[2]?x.targetExcluded||0:0),0),priorExcludedDays:items.reduce((a,x)=>a+(x.pairs?.prior?.[2]?x.priorExcluded||0:0),0),
@@ -233,5 +237,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {FOCUS_VER,monthMissing,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekState,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {FOCUS_VER,kpiMix,kpiAmt,monthMissing,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekState,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();
