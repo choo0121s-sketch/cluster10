@@ -1215,7 +1215,7 @@ button.b-gap{min-height:32px;padding:0 10px;border-color:#e6c3bf;color:#9b2f2b;f
 .bt th.c-date{text-align:center}
 .bt tbody th{background:#fff;color:#22364f}
 .bt td b{font-weight:750;color:#12233c}
-.bt .we>*{background-color:#fef6d8}.bt .we th.c-date,.bt .we .day-toggle,.bt .we .day-plain{color:#a03a1e}
+.bt .we:not(.s-closed,.last)>th.c-date{background-color:#fef6d8}.bt .we th.c-date,.bt .we .day-toggle,.bt .we .day-plain{color:#a03a1e}
 .bt .s-closed>*{background-color:#f0f2f5;color:#5f6c7d}.bt .s-closed.we th.c-date .day-plain{color:#5f6c7d}
 .bt .s-closed .c-actual{text-align:center}
 .bt .s-future>*,.bt .s-load>*{color:#4d5f77}
@@ -1352,3 +1352,11 @@ html.ed-lock{overflow:hidden}
 @media(max-width:420px){.bt.week tbody td{letter-spacing:-.03em}}
 .portal-sales td.calc-d{white-space:normal;word-break:keep-all}
 .hc+.table-wrap{margin-top:10px}
+/* 날짜 글자는 모든 행에서 같은 위치, 오늘·직전 표시는 글자 오른쪽에 따로 얹는다 */
+.bt.day .day-t,.bt.day .day-plain{position:relative}
+.bt.day .b-tag{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:4px;padding:0 4px;white-space:nowrap;letter-spacing:0}
+@container bd (min-width:961px){.bt.day .c-date{width:156px;min-width:142px}}
+@container bd (max-width:960px){.bt.day .c-date{width:124px;min-width:110px}.bt.day .day-toggle{padding:2px 20px 2px 0}.bt.day .b-d:has(.day-plain){padding-right:20px}.bt.day .b-tag{margin-left:3px}}
+@container bd (max-width:480px){.bt.day .c-date{width:108px;min-width:92px}.bt.day .day-toggle{padding-right:28px}.bt.day .b-d:has(.day-plain){padding-right:28px}.bt.day .b-tag{margin-left:2px;padding:0 3px}}
+@container bd (max-width:720px){.bt.day.v-month tbody td{letter-spacing:-.03em}}
+@container bd (max-width:480px){.bt.day.v-month .c-date{min-width:88px}.bt.day.v-month tbody td{letter-spacing:-.04em}}

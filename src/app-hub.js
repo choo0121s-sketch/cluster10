@@ -39,7 +39,7 @@ function dayDetailHTML(code,date,show){const r=liveRow(code,date),a=D.actual(r);
  const cmp=(label,base,ch)=>{const has=D.finite(base),ok=has&&base>0,rate=ok?a/base:null;return '<tr'+(ch?' class="dd-ch"':'')+'><th scope="row">'+label+'</th><td class="num">'+(has?won(base)+'원':'—')+'</td><td class="num">'+(ok?'<span class="'+(ch?(rate>=1?'good':'dd-n'):tone(rate))+'">'+pct(rate)+'</span>':'—')+'</td><td class="num '+(ok?signTone(a-base):'')+'">'+(ok?signed(a-base):'—')+'</td></tr>';};
  const ch=p&&D.finite(p.value)&&p.value>0?cmp('도전 목표',p.value,true):'<tr class="dd-ch"><th scope="row">도전 목표</th><td class="num muted" colspan="3">이 날은 저장된 도전 목표가 없습니다</td></tr>';
  const tbl='<div class="table-wrap"><table class="dd-cmp"><caption class="sr-only">'+md(date)+' 매출 '+won(a)+'원 비교</caption><thead><tr><th>비교 기준</th><th class="num">기준 매출</th><th class="num">달성률</th><th class="num">차액</th></tr></thead><tbody>'+cmp('본사 일 목표',r.target)+cmp('전년 동요일',r.prior)+ch+'</tbody></table></div>';
- const kpi='<dl class="dd-kpi">'+[['객단가',D.finite(k.atv)?won(k.atv)+'원':'—'],['객수량',D.finite(k.upt)?n(k.upt,2)+'개':'—'],['구매건수',D.finite(k.transactions)?n(k.transactions)+'건':'—']].map(([t,v])=>'<div><dt>'+t+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
+ const kpi='<dl class="dd-kpi">'+[['구매건수',D.finite(k.transactions)?n(k.transactions)+'건':'—'],['객수량',D.finite(k.upt)?n(k.upt,2)+'개':'—'],['객단가',D.finite(k.atv)?won(k.atv)+'원':'—']].map(([t,v])=>'<div><dt>'+t+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>';
  const sub=['판매수량 '+(D.finite(k.units)?n(k.units)+'개':'—'),'평균단가 '+(D.finite(k.asp)?won(k.asp)+'원':'—'),...(show?.vis?['입점객 '+(D.finite(k.visitors)?n(k.visitors)+'명':'—'),'구매율 '+pct(k.conversion)]:[]),...(show?.kids&&D.finite(r.kids)?['키즈 매출 '+won(r.kids)+'원 ('+pct(k.kidsShare)+')']:[])];
  let focus='',basis='';if(p){const sel=p.focus||null,f=x?.focus;
   focus='<div class="dd-focus"><h5>당시 집중 KPI</h5>'+(!sel?'<p class="muted">집중 KPI를 고르지 않은 날입니다.</p>':'<p><b>'+KPI_NAME[sel]+'</b> <span class="dd-goal">실행 목표 '+(f?kpiFmt(sel,f.goal)+(p.focusMode==='keep'?' (최근 수준 유지)':''):'산출 대기')+'</span> → 실적 '+kpiActualText(sel,x,f)+' '+focusVerdict(sel,f)+'</p>')+'</div>';
@@ -52,7 +52,7 @@ function planResultHTML(code,date){return dayDetailHTML(code,date,kpiShow(code,l
 
 
 // ── 의지 KPI · 금일 집중 KPI (추가 개선) ─────────────────
-const KPI_NAME={atv:'객단가',upt:'객수량',trans:'구매건수',asp:'평균단가'},KPI_WILL={atv:'도전 객단가',upt:'도전 객수량',trans:'도전 구매건수',asp:'도전 평균단가'},KPI_PICK=['atv','upt','trans'];
+const KPI_NAME={atv:'객단가',upt:'객수량',trans:'구매건수',asp:'평균단가'},KPI_WILL={atv:'도전 객단가',upt:'도전 객수량',trans:'도전 구매건수',asp:'도전 평균단가'},KPI_PICK=['trans','upt','atv'];
 // 집중 KPI별 현장 실행 항목: 매출 = 구매건수 × 객단가, 객단가 = 객수량 × 평균단가. 각 지표에 직접 닿는 활동만 둔다(asp는 예전 기록 표시용).
 const KPI_ACTIONS={atv:['상위 가격대 상품 비교 제안','정상가 주력 상품 판매 강화','기능성 상품 가치 설명','고단가 상품 노출 강화','할인 상품보다 정상가 상품 먼저 제안'],upt:['코디네이션 판매 제안','이너·삭스 연관 상품 추가 제안','세트 구매 제안','다컬러 구매 제안','추가 구매 상품 계산대 주변 진열'],trans:['입점 고객 맞이 강화','피팅룸 응대 강화','사이즈 결품 점검·대응','결품 상품 고객 주문 연결','망설이는 고객 구매 결정 돕기'],asp:['고단가 주력 상품 집중 판매','정상가 상품 판매 강화','신상품 노출 확대','고단가 상품 코디네이션 제안','주력 상품 상담 판매 강화']};
 function kpiFmt(k,v){return !D.finite(v)?'—':k==='trans'?n(v)+'건':k==='upt'?n(v,2)+'개':won(v)+'원';}
@@ -91,7 +91,7 @@ function focusBoard(code,date,value,b,sel,dayTarget,up){const mine=code===myStor
  else if(f){const keep=f.mode==='keep',ex=keep?'<em class="fk-extra keep">최근 수준 유지</em>':'<em class="fk-extra">'+kpiDelta(sel,f.extra)+'</em>';
   const line=keep?(f.theory<=f.base?'최근 '+KPI_NAME[sel]+' 수준이면 충분합니다. 지금 흐름을 지켜 주세요.':'최근 '+KPI_NAME[sel]+' 수준 유지가 목표입니다.'):KPI_LINE[sel]+(sel==='upt'&&f.extraUnits>0?' · 약 '+n(f.extraUnits)+'개 추가':'');
   body='<div class="fk-main"><p class="fk-flow"><span class="fk-base">최근 '+kpiFmt(sel,f.baseShown)+'</span><span class="fk-arrow" aria-hidden="true">→</span><b class="fk-goal">'+kpiFmt(sel,f.exec)+'</b>'+ex+'</p><p class="fk-line">'+esc(line)+'</p></div>';}
- else body='<dl class="fk-base3">'+[['객단가',won(b.atv)+'원'],['객수량',n(b.upt,2)+'개'],['구매건수',n(b.count)+'건']].map(([k,v])=>'<div><dt>최근 '+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="fk-line">'+(mine?'지표를 하나 고르면 오늘의 실행 목표가 표시됩니다.':'이 매장은 집중 KPI를 고르지 않았습니다.')+'</p>';
+ else body='<dl class="fk-base3">'+[['구매건수',n(b.count)+'건'],['객수량',n(b.upt,2)+'개'],['객단가',won(b.atv)+'원']].map(([k,v])=>'<div><dt>최근 '+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl><p class="fk-line">'+(mine?'지표를 하나 고르면 오늘의 실행 목표가 표시됩니다.':'이 매장은 집중 KPI를 고르지 않았습니다.')+'</p>';
  const caution=D.finite(lift)&&lift>1.3?'<p class="fk-caution">'+(sel&&KPI_CAUTION[sel]?KPI_CAUTION[sel]:'오늘 도전 목표가 최근 일평균 매출보다 '+n((lift-1)*100,0)+'% 높습니다.')+'</p>':'';
  return '<div class="will-ways focus">'+h+tabs+body+caution+'</div>';}
 function kpiSteps(value,b,sel,dayTarget,step,up){if(b?.loading)return step('집중 KPI 기준','불러오는 중','최근 실적을 불러오고 있습니다');if(!b?.ok)return step('집중 KPI 기준','계산 보류','최근 같은 유형 영업일과 최근 7영업일 모두 유효 실적이 3일 미만');
