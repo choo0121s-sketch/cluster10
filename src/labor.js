@@ -53,6 +53,10 @@ globalThis.ClusterLabor=(()=>{
   // 인건비 누계 끝날 = 매출이 확인된 마지막 날. 뒤쪽 정기휴무일은 매출이 없어도 확인된 날이므로 포함한다.
   const after=gaps.find(d=>d>latest),basis=!latest?'':after?D.plus(after,-1):to;return {latest,ref,gaps,basis,inner:gaps.some(d=>d<basis)};}
 
+ // ── 휴무일 매출 목표 ── HUB 예상 착지 = 입력일 실적 ÷ 입력일 목표 × 월 목표 합계. 정기휴무일에 목표가 남아 있으면 그 금액이 월 목표에만 들어가 착지가 커진다.
+ // HUB 산식은 그대로 두고, 인건비에서는 그런 달을 판단 보류로 둔다(이미 지난 휴무일과 앞으로 올 휴무일 모두).
+ const shutTargets=days=>(days||[]).filter(r=>D.isClosed(r)&&finite(r.target)&&r.target>0).map(r=>({date:r.date,target:r.target}));
+
  // ── 계산식 ①~⑩ ──
  // m: D.monthly 결과(HUB), budget:{budget,rate}, initial/current: 저장된 계획(current.checks = 등록할 때 남은 검사 항목), ref: 확인해야 할 마지막 날
  function calc({month,m,budget,initial,current,ref=refOf(month)}){
@@ -68,13 +72,16 @@ globalThis.ClusterLabor=(()=>{
   const need=plan!==null&&rate!==null?plan/rate*VAT:null;                                   // ⑧ 목표율 유지 필요 월매출
   const more=need!==null&&forecast!==null?need-forecast:null;                               // ⑨ 추가 필요 매출(0 이하면 없음)
   const base0=target!==null?target:finite(initial?.target)?initial.target:null;
-  const rate0=ratio(plan0,base0===null?null:base0/VAT),mws=holdsIn(current?.checks);
-  const holds=[!budget&&'nobudget',!current&&'noplan',target===null&&'notarget',latest&&missing?'missing':!latest||forecast===null?'nosales':forecast<=0?'zero':'',mws.length&&'mws'].filter(Boolean);
+  const rate0=ratio(plan0,base0===null?null:base0/VAT),mws=holdsIn(current?.checks),shut=shutTargets(m?.days);
+  // 월 마감이 끝났으면(말일까지 빠짐없음) 예상 착지는 실제 월 매출과 같아야 한다. 1원 넘게 다르면 판단하지 않는다.
+  const closed=!!basis&&!missing&&basis===D.dates(month).at(-1),closeGap=closed&&forecast!==null&&sales!==null&&Math.abs(forecast-sales)>1?forecast-sales:0;
+  const holds=[!budget&&'nobudget',!current&&'noplan',target===null&&'notarget',latest&&missing?'missing':!latest||forecast===null?'nosales':forecast<=0?'zero':'',shut.length?'shut':closeGap?'closegap':'',mws.length&&'mws'].filter(Boolean);
   return {month,rate,avail,plan0,plan,rate0,budgetGap0:avail!==null&&plan0!==null?avail-plan0:null,latest,basis,ref,gaps,missing,sales,forecast,target,cost,cumRate,cumDiff:cumRate!==null&&rate!==null?cumRate-rate:null,
-   expRate,diff:expRate!==null&&rate!==null?expRate-rate:null,fit,room,budgetRoom,need,more,planDiff:plan!==null&&plan0!==null?plan-plan0:null,provisional:holds.length>0,hold:holds[0]||'',holds,mws,changed:!!(initial&&current&&initial.id!==current.id)};}
- const HOLD={nobudget:'본사 기준 미등록',noplan:'MWS 미등록',notarget:'매출 목표 미등록',nosales:'매출 입력 전',missing:'매출 미입력',zero:'매출 0원',mws:'MWS 확인 필요'};
+   expRate,diff:expRate!==null&&rate!==null?expRate-rate:null,fit,room,budgetRoom,need,more,planDiff:plan!==null&&plan0!==null?plan-plan0:null,provisional:holds.length>0,hold:holds[0]||'',holds,mws,shut,closed,closeGap,changed:!!(initial&&current&&initial.id!==current.id)};}
+ const HOLD={nobudget:'본사 기준 미등록',noplan:'MWS 미등록',notarget:'매출 목표 미등록',nosales:'매출 입력 전',missing:'매출 미입력',zero:'매출 0원',shut:'휴무일 목표 확인',closegap:'마감 매출 불일치',mws:'MWS 확인 필요'};
  const md=d=>Number(d.slice(5,7))+'.'+d.slice(8);
- const holdText=(c,k=c.hold,full=false)=>k==='missing'?'매출 '+c.missing+'일 미입력'+(full?'('+c.gaps.slice(0,3).map(md).join(', ')+(c.missing>3?' 외 '+(c.missing-3)+'일':'')+')':''):k==='mws'&&full?'MWS 확인 필요: '+c.mws.map(x=>CHECKS[x.id][1]).join(', '):HOLD[k]||'계산 자료 부족';
+ const some=a=>a.slice(0,3).map(md).join(', ')+(a.length>3?' 외 '+(a.length-3)+'일':'');
+ const holdText=(c,k=c.hold,full=false)=>k==='missing'?'매출 '+c.missing+'일 미입력'+(full?'('+some(c.gaps)+')':''):k==='shut'&&full?'정기휴무일 '+c.shut.length+'일에 매출 목표가 남아 있음('+some(c.shut.map(x=>x.date))+')':k==='closegap'&&full?'마감 실적과 예상 착지가 다름':k==='mws'&&full?'MWS 확인 필요: '+c.mws.map(x=>CHECKS[x.id][1]).join(', '):HOLD[k]||'계산 자료 부족';
  // 판단은 세 가지뿐이다: 초과 예상 / 목표율 이내 / 자료 확인 필요. ±몇 %p 폭이나 채용 결론은 넣지 않는다.
  const direction=c=>c.hold||!finite(c.diff)?'hold':c.diff>0?'over':'in';
 
@@ -107,5 +114,5 @@ globalThis.ClusterLabor=(()=>{
   const init=plans.filter(x=>x.kind==='initial'&&x.seq<=P.v.seq).at(-1)||plans[0],m=D.monthly([...by.values()],month,tue);
   const c=calc({month,m,budget:B.v,initial:{...init.data,id:init.id},current:{...P.v.data,id:P.v.id,checks:P.v.checks},ref:tue});if(c.holds.some(h=>h!=='mws')||c.cumRate===null||c.expRate===null)return {wait:'calc',why:c.hold};
   return {record:{month,basis:c.basis,sales:c.sales,ach:m.achievement,cost:c.cost,cumRate:c.cumRate,forecast:c.forecast,plan:c.plan,expRate:c.expRate,rate:c.rate,diff:c.diff,room:c.room,avail:c.avail,seq:P.v.seq,...(c.mws.length?{hold:'mws'}:{}),...(P.late||B.late?{late:true}:{})}};}
- return {VAT,REASONS,CHECKS,RANK,LEVEL,HOLD,TOL,DAY_TOL,holdsIn,holdText,refOf,nextChecks,sum,dayOf,cleanPlan,cleanChecks,levelOf,judge,samePlan,calc,direction,cluster,merge,compare,wednesdays,kst,check};
+ return {VAT,REASONS,CHECKS,RANK,LEVEL,HOLD,shutTargets,TOL,DAY_TOL,holdsIn,holdText,refOf,nextChecks,sum,dayOf,cleanPlan,cleanChecks,levelOf,judge,samePlan,calc,direction,cluster,merge,compare,wednesdays,kst,check};
 })();

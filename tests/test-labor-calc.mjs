@@ -1,7 +1,7 @@
 // 인건비 계산식 ①~⑩, 변경 반영 규칙, 수요일 점검 계산
 import assert from 'node:assert/strict';import '../src/domain.js';import '../src/labor.js';
 const D=ClusterDomain,L=ClusterLabor;let n=0;const eq=(a,b,m)=>{assert.ok(Math.abs(a-b)<1e-6*Math.max(1,Math.abs(b)),(m||'')+' '+a+' ≠ '+b);n++;},is=(a,b,m)=>{assert.deepEqual(a,b,m);n++;};
-const month='2026-12',days=31,rows=(last,o={})=>D.dates(month).map((date,i)=>({date,target:5000000,prior:4800000,...(i<last&&!(o.gap||[]).includes(i+1)&&!(o.shut||[]).includes(i+1)?{manualActual:o.sale??4400000}:{}),...((o.shut||[]).includes(i+1)?{closed:true}:{})}));
+const month='2026-12',days=31,rows=(last,o={})=>D.dates(month).map((date,i)=>({date,target:5000000,prior:4800000,...(i<last&&!(o.gap||[]).includes(i+1)&&!(o.shut||[]).includes(i+1)?{manualActual:o.sale??4400000}:{}),...((o.shut||[]).includes(i+1)?{closed:true,target:o.shutTarget??0}:{})}));
 const plan=(v=700000,o={})=>({id:o.id||'p1',target:155000000,budget:23000000,rate:.15,plan:v*days,rowTotal:v*days,cost:Array(days).fill(v),hours:Array(days).fill(40),avail:null,work:Array(days).fill(5),staff:{own:3,contract:2,ar:1,arActive:1},...o});
 const budget={budget:23000000,rate:.15},lastOf=r=>r.filter(x=>D.finite(D.actual(x))||x.closed).at(-1)?.date||'2026-12-10',go=(r,o={})=>L.calc({month,ref:lastOf(r),m:D.monthly(r,month,'2026-12-31'),budget,initial:plan(),current:plan(),...o});
 let c=go(rows(10));
@@ -13,7 +13,7 @@ c=go(rows(10,{gap:[4]}));is([c.cumRate,c.hold,c.provisional],[null,'missing',tru
 // 정기휴무일 인건비는 포함, 누계 기준일은 매출과 같다
 c=go(rows(10,{shut:[9]}));eq(c.cost,7000000);eq(c.sales,9*4400000);is(c.hold,'');c=go(rows(10,{shut:[10]}));is([c.latest,c.basis,c.hold],['2026-12-09','2026-12-10','']);eq(c.cost,7000000,'끝날이 휴무면 그날 인건비도 포함');
 // 말일·윤년
-c=go(rows(31));eq(c.cost,c.plan);eq(c.cumRate,c.expRate);const f=D.dates('2028-02').map(date=>({date,target:100,prior:1,manualActual:100}));is(f.length,29);eq(L.calc({month:'2028-02',ref:'2028-02-29',m:D.monthly(f,'2028-02','2028-02-29'),budget,initial:null,current:{cost:Array(29).fill(1)}}).cost,29);
+c=go(rows(31));eq(c.cost,c.plan);eq(c.cumRate,c.expRate);is([c.closed,c.closeGap],[true,0]);const f=D.dates('2028-02').map(date=>({date,target:100,prior:1,manualActual:100}));is(f.length,29);eq(L.calc({month:'2028-02',ref:'2028-02-29',m:D.monthly(f,'2028-02','2028-02-29'),budget,initial:null,current:{cost:Array(29).fill(1)}}).cost,29);
 // 클러스터: 합계를 다시 나눈다. 비교할 수 없는 매장은 빼고 이유를 남긴다
 const a={code:'A',c:go(rows(10))},b={code:'B',c:go(rows(10,{sale:9000000}),{current:plan(500000)})},z={code:'Z',c:go(rows(10),{budget:null})},k=L.cluster([a,b,z]);
 eq(k.cumRate,(7000000+5000000)/((44000000+90000000)/1.1));eq(k.expRate,(a.c.plan+b.c.plan)/((a.c.forecast+b.c.forecast)/1.1));ok0(Math.abs(k.expRate-(a.c.expRate+b.c.expRate)/2)>1e-4);is([k.n,k.total,k.over],[2,3,1]);is(k.excluded,[{code:'Z',why:'본사 기준 미등록'}]);eq(k.avail,46000000);is([k.availN,k.availAll],[2,46000000]);eq(k.room,a.c.room+b.c.room);
@@ -28,7 +28,7 @@ const P=(v,at,seq,kind='change')=>({id:'p'+seq,seq,kind,decidedAt:at,data:plan(v
 is(L.check({wed:'2026-12-16',rows:rows(14),plans,budgets:B}).wait,'sales');let r=L.check({wed:'2026-12-16',rows:rows(20),plans,budgets:B}).record;is([r.basis,r.seq,r.month],['2026-12-15',2,month]);eq(r.sales,15*4400000);eq(r.cost,15*900000);
 r=L.check({wed:'2026-12-09',rows:rows(20),plans,budgets:B}).record;is([r.basis,r.seq],['2026-12-08',1]);eq(r.cost,8*700000);eq(r.forecast,155000000*.88);is(r.late,undefined);
 r=L.check({wed:'2026-12-02',rows:rows(20),plans:[P(700000,'2026-12-04T01:00:00Z',1,'initial')],budgets:B}).record;is(r.late,true);is(L.check({wed:'2026-12-02',rows:rows(20),plans:[P(1,'2026-12-10T01:00:00Z',1,'initial')],budgets:B}).wait,'plan');
-is(L.check({wed:'2026-12-16',rows:rows(14,{shut:[]}).map(x=>x.date==='2026-12-15'?{...x,closed:true}:x),plans,budgets:B}).record.basis,'2026-12-15');
+is(L.check({wed:'2026-12-16',rows:rows(14,{shut:[]}).map(x=>x.date==='2026-12-15'?{...x,closed:true,target:0}:x),plans,budgets:B}).record.basis,'2026-12-15');
 // ── 2차 ── 기준일: 이번 달은 어제까지, 지난달은 말일까지, 아직 시작하지 않은 달은 확인할 날 없음
 is([L.refOf(month,'2026-12-26'),L.refOf(month,'2026-12-01'),L.refOf(month,'2027-01-01'),L.refOf('2027-01','2027-01-01'),L.refOf('2027-01','2027-01-02'),L.refOf('2027-01','2026-12-31')],['2026-12-25','','2026-12-31','','2027-01-01','']);
 // 마지막 영업일 누락: 누계는 확인된 날까지 보여주되 잠정, 판단 보류. 입력하면 바로 풀린다
@@ -49,4 +49,14 @@ const leave=plan(),lv={...leave,cost:leave.cost.map((v,i)=>i<18?v:v-90000),hours
 is(L.nextChecks([],{meta:{checks:[{id:'postleave',n:1}]}},q,false),[{id:'pastold'}]);is(L.nextChecks([],{meta:{checks:[{id:'postleave',n:1}]}},q,true),[]);is(L.nextChecks([{id:'arnone'}],{meta:{checks:[]}},q,false),[{id:'arnone'}]);
 // 보류 계획의 수요일 기록에는 보류 표시가 남는다
 is(L.check({wed:'2026-12-09',rows:rows(20),plans:[{...plans[0],checks:[{id:'diff'}]}],budgets:B}).record.hold,'mws');
+// ── 최종 보완 ── 휴무일 목표가 남으면 예상 착지가 커져 판단이 뒤집힌다: 같은 실적·같은 인건비로 초과 ↔ 이내
+const flip={budget:{budget:23000000,rate:.1},initial:plan(397548),current:plan(397548)},clean0=go(rows(10,{shut:[9]}),flip),dirty=go(rows(10,{shut:[9],shutTarget:5000000}),flip);
+is([clean0.hold,L.direction(clean0)],['','over']);is([clean0.sales,clean0.cost],[dirty.sales,dirty.cost]);ok0(clean0.expRate>.1&&dirty.expRate<.1);eq(dirty.forecast/clean0.forecast,31/30,'휴무일 목표만큼만 커짐');is([dirty.hold,L.direction(dirty),dirty.provisional],['shut','hold',true]);is(L.holdText(dirty,'shut',true),'정기휴무일 1일에 매출 목표가 남아 있음(12.09)');
+is(L.cluster([{code:'A',c:clean0},{code:'S',c:dirty}]).excluded,[{code:'S',why:'휴무일 목표 확인'}]);eq(L.cluster([{code:'A',c:clean0},{code:'S',c:dirty}]).expRate,clean0.expRate);
+is(go(rows(10,{shut:[20],shutTarget:5000000}),{...flip,ref:'2026-12-10'}).hold,'shut','앞으로 올 휴무일도');is(go(rows(10,{shut:[9]}).map(x=>x.closed?{...x,target:0,prior:0,closed:undefined,closedHint:true}:x),flip).hold,'','원본이 빈칸인 휴무일');is(go(rows(10,{shut:[9],shutTarget:5000000}).map(x=>x.date==='2026-12-09'?{...x,manualActual:0}:x),flip).hold,'','0원을 입력하면 영업일로 계산');
+// 월 마감 뒤 예상 착지 = 실제 월 매출. 휴무일 목표가 있으면 어긋나고 판단하지 않는다
+c=go(rows(31,{shut:[9,23]}));is([c.closed,c.closeGap,c.hold],[true,0,'']);eq(c.forecast,c.sales);c=go(rows(31,{shut:[9],shutTarget:5000000}));eq(c.closeGap,30*4400000/30);is(c.hold,'shut');c=go(rows(30,{shut:[31]}));is([c.closed,c.closeGap],[true,0],'말일이 휴무');is(go(rows(30),{ref:'2026-12-31'}).closed,false);
+c=L.calc({month,ref:'2026-12-31',m:{...D.monthly(rows(31),month,'2026-12-31'),forecast:1.3e8},budget,initial:plan(),current:plan()});is([c.hold,L.direction(c)],['closegap','hold']);
+// 수요일 기록은 휴무일 목표를 바로잡을 때까지 기다린다
+is(L.check({wed:'2026-12-16',rows:rows(20,{shut:[9],shutTarget:5000000}),plans,budgets:B}).wait,'calc');ok0(L.check({wed:'2026-12-16',rows:rows(20,{shut:[9]}),plans,budgets:B}).record);
 console.log('PASS labor-calc '+n);
