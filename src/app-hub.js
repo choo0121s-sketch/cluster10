@@ -139,7 +139,7 @@ function requiredStep(m,step){if(!m||!m.requiredStatus)return '';const st=m.requ
 // ── 내 매장 화면 ────────────────────────────────────
 function myStoreView(){const mine=myStore();if(!mine||A.picking)return storePicker();const code=viewCode(),isMine=code===mine,mode=monthMode();A.tab=A.tab||'input';A.analysisCode=code;
  let body='';if(A.tab==='input'){const m=monthStats(code);body=navyBoard(code)+(mode==='future'&&isMine?monthTargetPanel(code):'')+dayBoard(code,m,isMine)+weekBoard(code,m)+(isMine&&mode!=='future'?monthTargetPanel(code):'');}
- else if(A.tab==='daily')body=hubDailyView(code,isMine);else body=trendView(code);
+ else if(A.tab==='daily')body=hubDailyView(code,isMine);else if(A.tab==='labor')body=laborHubView(code,isMine);else body=trendView(code);
  return (isMine?taskStrip(code):'')+storeBar(code,isMine)+(isMine?'':otherStoreBanner(code))+'<div class="hub-bar">'+tabBar()+monthNav()+'</div>'+body;}
 function planResultModal(code,date){const h=planResultHTML(code,date);modal(storeName(code)+' · '+md(date)+' 실적 결과',h||empty('이 날짜에는 입력된 실적이 없습니다.'),button('닫기','close'));}
 
