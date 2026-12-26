@@ -127,6 +127,19 @@ globalThis.ClusterDomain = (() => {
   // 2차 산식(focusVer≥2): 화면에 약속한 실행 목표와 반올림 전 실적을 비교한다. 예전 계획은 예전 방식 그대로.
   const hit=v===null?null:plan.focusVer>=2?v>=plan.focusGoal:plan.focus==='upt'?Math.round(v*100)/100>=plan.focusGoal:(plan.focus==='asp'||plan.focus==='atv')?Math.round(v)>=plan.focusGoal:v>=plan.focusGoal;
   return {kpi:plan.focus,base:plan.focusBase,goal:plan.focusGoal,actual:v,diff:v===null?null:v-plan.focusGoal,hit,salesHit:finite(a)&&finite(plan.value)?a>=plan.value:null};}
+ // ── 도전 목표 저장값(화면과 서버 공용) ── 집중 KPI는 점장이 고른 경우에만 남긴다.
+ function willSnapshot(value,b,sel,up){if(!b?.ok)return {};const t=focusPlan(value,b,'trans'),f=sel?focusExec(value,b,sel,up):null;
+  return {basisKind:b.used,basisTarget:b.kind,basisFallback:b.fallback||undefined,basisDays:b.n,basisDates:b.days,basisSales:b.sales,basisTrans:b.trans,basisUnits:b.units,baseCount:b.count,baseUpt:b.upt,atv:b.atv,asp:b.asp,lift:t?.lift,needCount:t?.goal,
+   ...(up?.ok?{upliftWeek:up.lastWeek,upliftFrom:up.firstWeek||undefined,upliftN:up.n,upAtv:up.median.atv,upUpt:up.median.upt,upTrans:up.median.trans}:{}),
+   ...(f?{focus:sel,focusVer:FOCUS_VER,focusMode:f.mode,focusBase:f.base,focusTheory:f.theory,focusChallenge:f.challenge,focusUplift:f.uplift,...(finite(f.exec)?{focusGoal:f.exec,focusExtra:f.extra,focusExtraUnits:f.extraUnits||undefined}:{}),focusAtv:f.goalAtv,focusUnits:f.needUnits}:{})};}
+ const willRecord=(r,value,pc,snap)=>({status:r.status,value,dayTarget:r.dayTarget,prior:pc.prior,priorStatus:pc.status,rate:r.status==='ok'?r.rate:1,...snap});
+ // 그날 계획에 한 번 남긴 본사 개선폭. 있으면 그대로 쓴다.
+ const willFrozen=p=>p&&validDate(p.upliftWeek)&&finite(p.upAtv)&&finite(p.upUpt)&&finite(p.upTrans)?{ok:true,frozen:true,n:p.upliftN,need:UP_MIN,median:{atv:p.upAtv,upt:p.upUpt,trans:p.upTrans},lastWeek:p.upliftWeek,firstWeek:p.upliftFrom||null}:null;
+ // 서버 자동 산출: 화면(challengePanel)과 같은 함수·같은 순서로 다음 영업일의 도전 목표를 낸다. 산출할 수 없으면 null.
+ // rows = 한 매장의 36일 전~월말 일별 자료, planOf(date) = 이미 저장된 계획, focus를 주면 그 집중 KPI로(안 주면 저장된 선택 유지).
+ function willNext(rows,weeks,planOf,now=today(),focus){const month=now.slice(0,7),mine=rows.filter(r=>r.date.slice(0,7)===month),r=recommend(mine,now);if(!r.date||r.status!=='ok')return null;
+  const value=Math.round(r.value),prev=planOf(r.date)||null,sel=focus===undefined?prev?.focus||'':focus||'',from=plus(r.date,-36),b=kpiBasis(rows.filter(x=>x.date>=from&&x.date<r.date),r.date),pc=priorCompare(value,mine.find(x=>x.date===r.date)||{},mine);
+  const up=b.ok?willFrozen(prev)||kpiUplift(kpiWeeksOn(weeks,r.date),r.date):null;return {date:r.date,plan:willRecord(r,value,pc,willSnapshot(value,b,sel,up))};}
  // 의지 매출과 전년 동요일(FPOS 판매리포트의 전년 비교 기준) 비교. 비율은 원값으로 계산하고 표시할 때만 반올림한다.
  // status: ok | zero(전년 0원) | closed(전년 동요일 휴무: 원본 목표·전년 모두 빈칸) | none(그날 전년 자료 없음) | new(이달 전년 자료 전체 없음: 신규 매장·미등록)
  function priorCompare(value,row,monthRows){const p=row?.prior;
@@ -237,5 +250,5 @@ globalThis.ClusterDomain = (() => {
   if(finite(row.visitors)&&row.transactions>row.visitors)throw Error('구매건수가 입점객 수보다 큽니다. 원본 수치를 확인해 주세요.');
   if(finite(row.kids)&&row.kids>row.manualActual)throw Error('키즈 매출이 전체 매출보다 큽니다.');return row;
  }
- return {FOCUS_VER,kpiMix,kpiAmt,monthMissing,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekState,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
+ return {willSnapshot,willRecord,willFrozen,willNext,FOCUS_VER,kpiMix,kpiAmt,monthMissing,weekCheck,kpiUplift,kpiWeeksOn,focusExec,dayKind,kpiBasis,kpiDayCheck,focusPlan,focusResult,isClosed,priorCompare,monthClose,between,period,recommend,willBasis,willPlan,requiredRatio,weeks,weekState,weekStartOf,channels:['마트','백화점','가두점'],channelDraft:{MBM021:'백화점',MCL052:'백화점',MCM029:'백화점',MCM020:'백화점',MCM018:'백화점',MCL034:'마트',MBM030:'마트',MCM035:'마트',MCL047:'마트',MBL024:'가두점',MBL019:'가두점'},normalizeChannel:v=>{const t=String(v??'').replace(/\s/g,'');return !t?null:/백화/.test(t)?'백화점':/마트|할인|대형/.test(t)?'마트':/가두|로드|단독/.test(t)?'가두점':null;},roster,aliases,hqTypes,present,finite,ratio,today,plus,validDate,validMonth,days,dates,monday,weekday,code,actual,sum,metrics,monthly,aggregate,seed,migrateLegacy,mergeLegacy,validateDaily};
 })();

@@ -64,13 +64,8 @@ function basisLabel(b){return b.fallback?'최근 '+b.n+'영업일 통합 기준 
 // 본사 주간 핵심지표(매장별 개선폭). 그날 계획에 한 번 남긴 개선폭은 그날 안에 자료가 갱신돼도 바꾸지 않는다.
 const KW={map:new Map(),busy:new Set()};
 function wantKpiWeeks(code){if(KW.map.has(code))return KW.map.get(code);if(!KW.busy.has(code)){KW.busy.add(code);api('/api/kpi-weeks?code='+encodeURIComponent(code)).then(b=>KW.map.set(code,{weeks:b.weeks||[]})).catch(()=>KW.map.set(code,{weeks:[],error:true})).finally(()=>{KW.busy.delete(code);if(typeof render==='function'&&!document.activeElement?.matches?.('input,textarea'))render();});}return null;}
-function dayUplift(code,date){const p=WILL.map.get(willKey(code,date));if(p&&D.validDate(p.upliftWeek)&&D.finite(p.upAtv)&&D.finite(p.upUpt)&&D.finite(p.upTrans)){const k=wantKpiWeeks(code),live=k&&!k.error?D.kpiUplift(D.kpiWeeksOn(k.weeks,date),date):null;return {ok:true,frozen:true,newer:!!(live?.ok&&live.lastWeek&&live.lastWeek!==p.upliftWeek),n:p.upliftN,need:12,median:{atv:p.upAtv,upt:p.upUpt,trans:p.upTrans},lastWeek:p.upliftWeek,firstWeek:p.upliftFrom||null};}
+function dayUplift(code,date){const p=WILL.map.get(willKey(code,date)),fz=D.willFrozen(p);if(fz){const k=wantKpiWeeks(code),live=k&&!k.error?D.kpiUplift(D.kpiWeeksOn(k.weeks,date),date):null;return {...fz,newer:!!(live?.ok&&live.lastWeek&&live.lastWeek!==p.upliftWeek)};}
  const k=wantKpiWeeks(code);if(!k)return {ok:false,loading:true,n:0,need:12};const on=D.kpiWeeksOn(k.weeks,date),u=D.kpiUplift(on,date);if(k.error)return {...u,error:true};const pending=on.length!==k.weeks.length||on.some((w,i)=>w!==k.weeks[i]);return pending?{...u,pending:true}:u;}
-// 계획에 남길 값. 집중 KPI는 점장이 고른 경우에만 남긴다.
-function willSnapshot(value,b,sel,up){if(!b?.ok)return {};const t=D.focusPlan(value,b,'trans'),f=sel?D.focusExec(value,b,sel,up):null;
- return {basisKind:b.used,basisTarget:b.kind,basisFallback:b.fallback||undefined,basisDays:b.n,basisDates:b.days,basisSales:b.sales,basisTrans:b.trans,basisUnits:b.units,baseCount:b.count,baseUpt:b.upt,atv:b.atv,asp:b.asp,lift:t?.lift,needCount:t?.goal,
-  ...(up?.ok?{upliftWeek:up.lastWeek,upliftFrom:up.firstWeek||undefined,upliftN:up.n,upAtv:up.median.atv,upUpt:up.median.upt,upTrans:up.median.trans}:{}),
-  ...(f?{focus:sel,focusVer:D.FOCUS_VER,focusMode:f.mode,focusBase:f.base,focusTheory:f.theory,focusChallenge:f.challenge,focusUplift:f.uplift,...(D.finite(f.exec)?{focusGoal:f.exec,focusExtra:f.extra,focusExtraUnits:f.extraUnits||undefined}:{}),focusAtv:f.goalAtv,focusUnits:f.needUnits}:{})};}
 function levelNote(lift){if(!D.finite(lift))return '';if(lift<=1)return '도전 목표가 최근 영업 흐름과 비슷하거나 낮습니다. 지금 흐름을 지키는 데 집중하세요.';
  if(lift>1.3)return '도전 목표가 최근 영업 흐름 대비 높습니다(최근 일평균 매출의 '+pct(lift)+'). 한 지표만으로는 채우기 어려울 수 있습니다.';return '';}
 const KPI_LINE={atv:'상위 가격대 비교 제안과 정상가 주력 상품 판매에 집중하기',upt:'코디네이션·연관 상품 제안으로 한 점 더 구매로 잇기',trans:'고객 맞이·피팅 응대로 구매 결정 돕기'};
