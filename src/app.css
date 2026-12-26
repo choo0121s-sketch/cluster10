@@ -1116,8 +1116,8 @@ tr.day-detail .plan-res{white-space:normal}
 .sb-btn.over{outline:3px solid #6e9fd5;outline-offset:3px}
 /* 탭 · 조회 월 한 줄 */
 .portal-sales .hub-bar{padding:0;margin:0 0 12px;gap:4px 16px;flex-wrap:nowrap}
-.portal-sales .hub-bar .hub-tabs{display:flex;gap:6px;align-self:flex-end;border:0;flex-wrap:nowrap}
-.portal-sales .hub-bar .hub-tabs button{min-height:42px;padding:0 10px;border:0;border-radius:0;background:transparent;color:#4a5d76;font-size:15px;font-weight:600;box-shadow:none;margin-bottom:-1px;border-bottom:3px solid transparent;white-space:nowrap}
+.portal-sales .hub-bar .hub-tabs{display:flex;gap:6px;align-self:flex-end;margin-bottom:-1px;border:0;flex-wrap:nowrap;overflow-y:hidden}
+.portal-sales .hub-bar .hub-tabs button{min-height:42px;padding:0 10px;border:0;border-radius:0;background:transparent;color:#4a5d76;font-size:15px;font-weight:600;box-shadow:none;border-bottom:3px solid transparent;white-space:nowrap}
 .portal-sales .hub-bar .hub-tabs button:hover{color:var(--navy)}
 .portal-sales .hub-bar .hub-tabs button.active{color:#1d3f6e;font-weight:750;border-bottom-color:#22497a}
 .portal-sales .month-pop summary{border-color:transparent;background:transparent;padding:0 8px;min-height:42px}
@@ -1295,7 +1295,7 @@ html.ed-lock{overflow:hidden}
  .portal-sales .content{padding-top:14px}
  .portal-sales .content:has(.will) .store-bar{display:flex}.portal-sales .content:has(.will) .store-bar h1{font-size:24px}
  .sb-acts{width:100%;margin:0;gap:8px}.sb-btn{flex:1 1 auto;padding:0 10px;font-size:14.5px}
- .portal-sales .hub-bar{flex-wrap:wrap}.portal-sales .hub-bar .hub-tabs{width:100%;order:2;border-top:0;gap:0;margin:0;padding:0}.portal-sales .hub-bar .hub-tabs button{margin:0}.portal-sales .month-nav{order:1}
+ .portal-sales .hub-bar{flex-wrap:wrap}.portal-sales .hub-bar .hub-tabs{width:100%;order:2;border-top:0;gap:0;margin:0;padding:0}.portal-sales .month-nav{order:1}
  .day-board,.week-board,.portal-sales #daily-panel{padding:14px 10px 12px;margin-inline:0}
  .ed-head{padding:14px 16px 8px}.ed-tabs{padding:0 10px}.ed-body{padding:16px 16px 28px}}
 @media print{#entry-drawer,.sb-acts,.b-tools,.b-nav,.b-seg{display:none!important}}
@@ -1306,3 +1306,49 @@ html.ed-lock{overflow:hidden}
 .b-wrap:has(>table.more),.week-board .b-wrap{overflow-x:auto}
 .bt.more thead th,.bt.week thead th{position:static}
 .bt.more .b-row .c-date{position:sticky;left:0;z-index:2}
+
+/* ═══ 2026-12-26 최종 마무리 ═══ */
+.nv-by{font-size:12px;font-weight:500;color:#b3c2d6}
+.nv-cmp thead small{display:block;margin:0;font-size:12px;color:#b3c2d6}
+.nv-cmp-n{margin:10px 0 0;font-size:13px;color:#b9c7da}
+/* 날짜 칸 전체가 상세 보기 버튼. 행 높이는 PC에서 그대로 */
+.bt.day tbody th.c-date:has(.day-toggle){padding:0}
+.bt.day .b-d:has(.day-toggle){display:flex;height:100%}
+.bt.day .day-toggle{display:flex;box-sizing:border-box;width:100%;min-height:31px;padding:2px 8px;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px 6px;border-radius:0}
+.bt.day .day-toggle:focus-visible{outline-offset:-2px}
+.bt.day .day-t{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:4px;transition:text-decoration-color .15s ease}
+.bt.day .day-toggle[aria-expanded=true] .day-t{text-decoration-color:currentColor}
+@media(hover:hover){.bt.day .can:hover .day-t{text-decoration-color:currentColor}.bt.day .day-toggle:hover{background:#1d3f6e14}}
+@media(pointer:coarse){.bt.day .day-toggle{min-height:43px}.bt.day tbody tr.b-row>*{height:44px}}
+/* 월별 추이: 좁은 화면은 달마다 묶어 보여 가로로 넘치지 않게 한다 */
+.portal-sales .panel:has(>.trend-table){container:tr/inline-size}
+.portal-sales .trend-table th,.portal-sales .trend-table td{padding-inline:10px;white-space:nowrap}
+.portal-sales .trend-table td .sub{white-space:nowrap}
+@container tr (max-width:820px){.portal-sales .trend-table{overflow:visible}.portal-sales .trend-table table,.portal-sales .trend-table tbody{display:block;min-width:0;width:100%}.portal-sales .trend-table thead{display:none}.portal-sales .trend-table tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;padding:12px;border-bottom:1px solid var(--line)}.portal-sales .trend-table td{display:block;padding:0;border:0;text-align:left;font-variant-numeric:tabular-nums}.portal-sales .trend-table td:first-child{grid-column:1/-1;display:flex;align-items:center;gap:8px}.portal-sales .trend-table td[data-l]::before{content:attr(data-l);display:block;font-size:12.5px;font-weight:500;color:var(--muted)}.portal-sales .trend-table tr.selected{background:#eef4fb}.portal-sales .trend-table tr.selected td{background:transparent}}
+@container tr (max-width:480px){.portal-sales .trend-table tr{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:12px 10px}}
+@container tr (max-width:820px){.portal-sales .trend-table tr.selected td:first-child{box-shadow:none}}
+.portal-sales .trend-table+.meta{margin-top:10px}
+/* 추이 그래프 */
+.hc-read{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px;margin:0 0 12px;font-size:14px;color:#4a5d76;font-variant-numeric:tabular-nums}
+.hc-read b{font-size:17px;color:var(--navy)}
+.hc-unit{margin-left:auto;font-size:13px}
+.hc-box{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;padding:8px 18px 0 0}
+.hc-y{position:relative;width:52px;height:190px}
+.hc-y span,.hc-x span{position:absolute;font-size:13px;line-height:1;color:#4a5d76;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hc-y span{right:0;transform:translateY(-50%)}
+.hc-x{grid-column:2;position:relative;height:30px}.hc-x span{top:12px;transform:translateX(-50%)}
+.hc-plot{position:relative;height:190px;cursor:crosshair;touch-action:pan-y;outline:none}
+.hc-plot:focus-visible{outline:2px solid #2f5b8f;outline-offset:4px;border-radius:2px}
+.hc-plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hc-plot path{fill:none;stroke:#3f6da3;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.hc-grid{position:absolute;left:0;right:0;height:1px;background:#e1e8f1}
+.hc-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#3f6da3}
+.hc-now{width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid #fff;background:#1d3f6e;box-shadow:0 0 0 1px #1d3f6e;pointer-events:none}
+@container nv (min-width:961px) and (max-width:1240px){.nv-cells{grid-template-columns:minmax(0,.86fr) minmax(0,.98fr) minmax(0,1.1fr)}.nv-bar{gap:6px 12px}.nv-seg button{padding:0 10px}.nv-kpi{gap:4px 12px}.nv-kpi>div{gap:5px}.nv-kpi dt{font-size:13px}.nv-kpi dd{font-size:16px}.nv-kpi dd i{font-size:13px}.nv .hb-tg{padding:0 5px;gap:4px;font-size:13px}}
+@container nv (max-width:520px){.nv-cmp th,.nv-cmp td{padding:8px 3px;white-space:nowrap;letter-spacing:-.02em}.nv-cmp tr>:first-child{padding-left:0}}
+@container nv (min-width:1101px) and (max-width:1240px){.nv-cells{grid-template-columns:auto auto auto}.nv-s{margin-left:-7px}.nv-s>span{padding:0 6px}}
+@container nv (min-width:521px) and (max-width:720px){.nv-kpi{display:flex;justify-content:space-between;gap:4px 10px}}
+@container nv (max-width:400px){.nv .nv-cmp{font-size:12.5px}.nv-cmp th,.nv-cmp td{padding:8px 2px}}
+@media(max-width:420px){.bt.week tbody td{letter-spacing:-.03em}}
+.portal-sales td.calc-d{white-space:normal;word-break:keep-all}
+.hc+.table-wrap{margin-top:10px}
