@@ -31,7 +31,7 @@ r=read([{...base,staff:[...team(),{role:'스태프',pay:2600000,mark:{3:'미정'
 r=read([{...base,p22:1}]);ok(ids(r).includes('daysum'),'합계 칸이 옛 계산');
 // 6. 화면 기준 대조
 r=read([base]);let j=L.judge(r,{budget:{budget:20000000.4,rate:.15},hubTarget:150000000});assert.equal(j.level,'ok');n++;
-j=L.judge(r,{budget:{budget:21000000,rate:.16},hubTarget:140000000});assert.deepEqual([...j.checks].map(c=>c.id),['budget','rate','target']);assert.equal(j.level,'warn');n++;
+j=L.judge(r,{budget:{budget:21000000,rate:.16},hubTarget:140000000});assert.deepEqual([...j.checks].map(c=>c.id),['budget','rate','target']);assert.equal(j.level,'note');n++;
 j=L.judge(r,{});assert.deepEqual([...j.checks].map(c=>c.id),['nobudget','notarget']);n++;
 j=L.judge(r,{budget:{budget:2e7,rate:.15},hubTarget:15e7,current:{...r.plan}});assert.deepEqual([...j.checks].map(c=>c.id),['same']);assert.equal(j.level,'ok');n++;
 // 7. 본사 파일: 열 이동, 연월 추정, 누락·중복·빈 값·오류
@@ -40,4 +40,10 @@ let h=I.hq(X,hqFile(rows),{stores,name:'27년 1월 직영매장 가용인건비.
 h=I.hq(X,hqFile(rows,{shift:3,name:'2027년 1월 가용인건비'}),{stores});ok(h.rows.every(x=>x.ok)&&h.month==='2027-01','열이 옮겨져도 제목으로');
 h=I.hq(X,hqFile([...rows.slice(1).map((x,i)=>i===0?{...x,budget:null}:i===1?{...x,rate:15.2}:x),rows[5]]),{stores});const bad=Object.fromEntries(h.rows.map(x=>[x.code,x]));ok(!bad.MBL019.ok&&/없습니다/.test(bad.MBL019.issues[0]),'누락 매장');ok(!bad.MCL034.ok&&bad.MCL034.budget===null,'빈 값은 0이 아님');ok(/단위/.test(bad.MBL024.issues[0]),'비율 단위');ok(/2번/.test(bad.MBM021.issues[0]),'중복');
 assert.throws(()=>I.hq(X,workbook([base]),{stores}),/찾지 못했습니다/);assert.throws(()=>I.mws(X,hqFile(rows),{month:'2026-12',stores}),/MWS/);assert.throws(()=>I.mws(X,new Uint8Array([1,2,3]),{month:'2026-12',stores}));n+=3;
+// ── 2차 ── 등급: 매출 목표 합계 차이·명단만 있는 직원은 안내, 근무는 있는데 0원은 판단 보류, 원 단위 차이는 오류 아님
+const lv=r=>L.levelOf([...r.checks]);r=read([{...base,sales:Array(31).fill(1000000)}]);assert.deepEqual(ids(r),['salesum']);ok(lv(r)==='note','매출 합계 차이');
+r=read([{...base,staff:[...team(),{role:'파트너',pay:0}]}]);ok(ids(r).includes('zeropay')&&lv(r)==='hold','0원 급여');
+r=read([{...base,staff:[...team(),{role:'파트너',pay:2000000,leave:'2026-11-30'}]}]);assert.deepEqual(ids(r),['idle']);ok(lv(r)==='note','퇴사한 직원이 명단에만 있음');
+const sum0=L.sum(read([base]).plan.cost);r=read([{...base,c10:sum0+40}]);assert.deepEqual(ids(r),[]);r=read([{...base,c10:sum0+500}]);ok(ids(r).includes('diff')&&lv(r)==='hold','설명되지 않는 차이');
+r=read([{...base,staff:[...team(),{role:'스태프',pay:2600000,leave:'2026-12-13',over:true}]}]);ok(lv(r)==='hold'&&r.plan,'퇴사 뒤 근무는 등록 가능·판단 보류');r=read([{...base,error:[5]}]);ok(lv(r)==='stop','수식 오류는 등록 불가');n+=3;
 console.log('PASS labor-import '+n);

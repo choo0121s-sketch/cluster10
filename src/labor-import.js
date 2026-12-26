@@ -74,16 +74,16 @@ globalThis.ClusterLaborImport=(()=>{
   if(broken.length){add('cells',{n:broken.n,why:broken.slice(0,3).join(', ')+(broken.n>3?' 외 '+(broken.n-3)+'칸':'')});return;}
   const total=L.sum(cost);if(!(total>0)){add('cells',{why:'일별 계획 인건비가 모두 0원입니다'});return;}
   // 합계 대조(엑셀이 계산해 둔 값끼리 맞는지)
-  const off=[];if(p.rowTotal!==null&&!near(p.rowTotal,total))off.push('월 합계 칸 '+Math.round(p.rowTotal).toLocaleString('ko-KR')+'원, 일별을 더하면 '+Math.round(total).toLocaleString('ko-KR')+'원');
-  if(sales&&p.target!==null&&sales.every(v=>v!==null)&&!near(L.sum(sales),p.target))off.push('일별 매출 목표 합계와 월 매출 목표가 다릅니다');
+  const off=[];if(p.rowTotal!==null&&!near(p.rowTotal,total,L.TOL))off.push('월 합계 칸 '+Math.round(p.rowTotal).toLocaleString('ko-KR')+'원, 일별을 더하면 '+Math.round(total).toLocaleString('ko-KR')+'원');
+  if(sales&&p.target!==null&&sales.every(v=>v!==null)&&!near(L.sum(sales),p.target,1000))add('salesum',{a:p.target,b:L.sum(sales)});
   if(planRate!==null&&p.target>0&&!near(p.plan/(p.target/L.VAT),planRate,1e-6))off.push('계획 인건비율 칸이 월 계획 인건비와 맞지 않습니다');
   const staff={own:null,contract:null,ar:null,arActive:null};staffCount(g,staff);
   const P=people(g,month,dates,{d1904,off});const work=P?.work||null;
-  if(P){if(P.perDay&&dates.some((_,i)=>!near(P.perDay[i],cost[i])))off.push('일별 인건비가 직원별 금액의 합과 다릅니다');if(P.sum!==null&&!near(P.sum,p.plan))off.push('월 계획 인건비가 직원별 총계의 합과 다릅니다');staff.arActive=P.arActive;
+  if(P){if(P.perDay&&dates.some((_,i)=>!near(P.perDay[i],cost[i],L.DAY_TOL)))off.push('일별 인건비가 직원별 금액의 합과 다릅니다');if(P.sum!==null&&!near(P.sum,p.plan,L.TOL))off.push('월 계획 인건비가 직원별 총계의 합과 다릅니다');staff.arActive=P.arActive;
    for(const c of P.checks)add(c.id,c);}
   else out.info.push('직원별 근무표를 찾지 못해 근무 누락·입퇴사 검사는 하지 못했습니다.');
   if(off.length)add('daysum',{why:off.join(' / ')+'. 엑셀에서 다시 계산(F9)하고 저장해 주세요'});
-  if(!near(p.plan,total)){const gap=total-p.plan,ex=P?.explain||[],known=ex.reduce((a,x)=>a+x.amt,0);add('diff',{a:p.plan,b:total,explain:ex.filter(x=>!near(x.amt,0)),rest:near(known,gap,2)?0:gap-known});}
+  if(!near(p.plan,total,L.TOL)){const gap=total-p.plan,ex=P?.explain||[],known=ex.reduce((a,x)=>a+x.amt,0);add('diff',{a:p.plan,b:total,explain:ex.filter(x=>!near(x.amt,0)),rest:near(known,gap,L.TOL)?0:gap-known});}
   out.plan={...p,cost,hours,avail:avail&&avail.every(v=>v!==null)?avail:null,work,staff};}
 
  function staffCount(g,staff){const r0=find(g,(t,r,c)=>t==='인원'&&norm(g.v(r+1,c))==='인건비',10,22,0,20);if(!r0)return;let own=null,ct=0,seen=false;for(let c=r0.c+1;c<r0.c+12;c++){const a=norm(g.v(r0.r-1,c)),b=norm(g.v(r0.r-2,c)),v=g.num(r0.r,c);if(v===null)continue;if(b==='소계'&&own===null)own=v;else if(a==='AR')staff.ar=v;else if(own!==null&&/점장|스태프/.test(a)){ct+=v;seen=true;}}staff.own=own;if(seen)staff.contract=ct;for(const k of ['own','contract','ar'])if(!Number.isInteger(staff[k]))staff[k]=null;}
@@ -93,14 +93,14 @@ globalThis.ClusterLaborImport=(()=>{
  function people(g,month,dates,{d1904}){const head=(r0,r1)=>{const h=find(g,t=>t==='직책',r0,r1,15,45);if(!h)return null;const m={r:h.r,role:h.c};for(let c=Math.max(0,h.c-4);c<h.c+30;c++){const t=norm(g.v(h.r,c));if(t==='이름')m.name=c;else if(t==='입사일')m.join=c;else if(t==='퇴사일')m.leave=c;else if(t==='근무일수')m.days=c;else if(t==='인건비총계')m.total=c;}
     const a=[];for(let c=h.c+8;c<Math.min(g.width(h.r),h.c+70);c++){const d=isoOf(g.num(h.r,c),d1904);if(d===dates[0]&&!a.length)a.push(c);else if(a.length&&a.length<dates.length&&d===dates[a.length])a.push(c);else if(a.length)break;}m.cols=a;return m;};
   const A=head(0,12);if(!A||A.cols.length!==dates.length||A.total===undefined||A.join===undefined||A.leave===undefined)return null;const B=head(A.r+5,A.r+60);
-  const end=B?B.r:A.r+33,first=dates[0],last=dates.at(-1),explain={postleave:{id:'postleave',rows:[],amt:0},blank:{id:'blank',rows:[],amt:0},other:{id:'other',rows:[],amt:0}},hits={blank:[],prejoin:[],postleave:[],arhours:[],arnone:[],mark:[]},work=dates.map(()=>0);let sum=0,arActive=0,cells=0;
+  const end=B?B.r:A.r+33,first=dates[0],last=dates.at(-1),explain={postleave:{id:'postleave',rows:[],amt:0},blank:{id:'blank',rows:[],amt:0},other:{id:'other',rows:[],amt:0}},hits={blank:[],prejoin:[],postleave:[],arhours:[],arnone:[],zeropay:[],idle:[],mark:[]},work=dates.map(()=>0);let sum=0,arActive=0,cells=0;
   // 하루별 직원 금액 표(날짜 줄 바로 위 '실적' 줄): 직원 표 첫 줄과 짝이 되는 줄을 그대로 쓴다.
   const rowsOf=(M,r0,r1,ar)=>{for(let r=r0;r<r1&&r<g.rows;r++){const role=norm(g.v(r,M.role)),total=g.num(r,M.total)||0,marks=M.cols.map(c=>g.filled(r,c)?g.v(r,c):null),n=marks.filter(x=>x!==null).length;if(ar?!role:!role&&!total)continue;cells++;sum+=total;
     const j=isoOf(g.num(r,M.join),d1904),l=isoOf(g.num(r,M.leave),d1904),row=r+1,days=M.days===undefined?null:g.num(r,M.days),pay=n&&days>0?total/days*n:0;
     const before=j?dates.filter((d,i)=>marks[i]!==null&&d<j).length:0,after=l?dates.filter((d,i)=>marks[i]!==null&&d>l).length:0,who=role||(ar?'아르바이트':'직원');if(before)hits.prejoin.push({row,n:before,who});if(after)hits.postleave.push({row,n:after,who});
     if(ar){const H=marks.filter(x=>x!==null);if(!H.length){if(role)hits.arnone.push({row,n:1,who});}else{arActive++;const bad=H.filter(x=>typeof x!=='number'||!(x>0&&x<=12)).length;if(bad)hits.arhours.push({row,n:bad,who});}marks.forEach((x,i)=>{if(x!==null)work[i]++;});}
-    else{const blank=dates.filter((d,i)=>marks[i]===null&&(!j||d>=j)&&(!l||d<=l)&&!shut.has(i)).length;if(blank&&(total>0||role))hits.blank.push({row,n:blank,who,all:!n});const odd=marks.filter(x=>x!==null&&!KNOWN.test(norm(x))).length;if(odd)hits.mark.push({row,n:odd,who});marks.forEach((x,i)=>{const t=norm(x);if(x!==null&&/오전|중간|오후|출장/.test(t))work[i]++;});}
-    const gap=pay-total;if(Math.abs(gap)>1){const e=after?explain.postleave:gap<0?explain.blank:explain.other;e.rows.push(row);e.amt+=gap;}}};
+    else{const blank=dates.filter((d,i)=>marks[i]===null&&(!j||d>=j)&&(!l||d<=l)&&!shut.has(i)).length;if(total>0){if(blank)hits.blank.push({row,n:blank,who,all:!n});}else if(!n)hits.idle.push({row,n:1,who});const odd=marks.filter(x=>x!==null&&!KNOWN.test(norm(x))).length;if(odd)hits.mark.push({row,n:odd,who});marks.forEach((x,i)=>{const t=norm(x);if(x!==null&&/오전|중간|오후|출장/.test(t))work[i]++;});}
+    if(n&&!(total>0)&&!(ar&&marks.every(x=>x===null||x===0)))hits.zeropay.push({row,n,who});const gap=pay-total;if(Math.abs(gap)>1){const e=after?explain.postleave:gap<0?explain.blank:explain.other;e.rows.push(row);e.amt+=gap;}}};
   // 모든 직원이 비워 둔 날은 매장 휴무로 보고 누락으로 세지 않는다.
   const staffRows=[];for(let r=A.r+1;r<end;r++)if(norm(g.v(r,A.role)))staffRows.push(r);const shut=new Set(A.cols.map((c,i)=>staffRows.length&&staffRows.every(r=>!g.filled(r,c))?i:-1).filter(i=>i>=0));
   rowsOf(A,A.r+1,end-1,false);if(B&&B.total!==undefined&&B.cols.length===dates.length)rowsOf(B,B.r+2,g.rows,true);if(!cells)return null;

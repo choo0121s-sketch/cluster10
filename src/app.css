@@ -1448,3 +1448,35 @@ html.ed-lock{overflow:hidden}
 @container bw (min-width:561px) and (max-width:640px){.lb-am th,.lb-am td{padding-inline:5px}}
 @media(max-width:600px){.lb-cmp{font-size:12.5px}.lb-cmp th,.lb-cmp td{padding-inline:4px;letter-spacing:-.01em}.lb-cmp tbody th{min-width:56px}.lb-req{padding-inline:14px}}
 .lb-checks .pill{align-self:start}.lb-files label{white-space:nowrap}.lb-step .count.full{background:#dcefe3;color:#1d5a38}.lb-step .lb-t th,.lb-step .lb-t td{padding-inline:9px}
+/* ── 인건비 2차(2026-12-27): 낮은 요약판, 판단 보류 표시, 등록 묶음 ── */
+.lb-bar{align-items:center;margin-bottom:12px}.lb-bar h1{margin:0 auto 0 0;font-size:22px;line-height:1.3;letter-spacing:-.02em;color:var(--navy)}
+.lb-sumb .nv-cells{padding:12px 0 10px}.lb-sumb .lb-c{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:0 12px}.lb-sumb .nv-v{margin:0}.lb-sumb .nv-v>b,.lb-sumb .nv-c.main .nv-v>b{line-height:38px}.lb-sumb .nv-v.none>b{font-size:15px}
+.lb-sumb .lb-dl{grid-column:1/-1;margin-top:4px}.lb-sumb .lb-dl>div{padding:3px 0}.lb-dl dt small{font-size:12.5px;color:#93a6c0}
+.lb-inc b+b{padding-left:10px;border-left:1px solid #ffffff3a}.lb-inc{padding-block:7px}
+.lb-board .nv-miss,.lb-judge .nv-miss{color:#ffd98a;font-style:normal}.lb-board em.nv-miss{font-size:12.5px;font-weight:700}
+.lb-judge>.lb-hold{grid-column:1/-1;margin:8px 0 0;padding:8px 0 0;border-top:1px solid #ffffff1a;list-style:none;font-size:14px;line-height:1.6;color:#dbe4f0;word-break:keep-all}.lb-hold b{color:#ffd98a;margin-right:6px}
+.lb-judge h3 em{font-size:12.5px}
+.lb-am .hold td{color:#56677c}.lb-am .hold td>b{font-weight:600}.lb-w{color:#8a5a12!important}.lb-flow small{display:block}.lb-mv{display:grid;justify-items:end;line-height:1.4}.lb-mv small{display:block}
+.lb-t td.lb-st{white-space:nowrap}.lb-t td.lb-st .lb-w{margin-left:6px}
+.lb-shift{margin:12px 0;font-size:14px;line-height:1.6;color:#3f5166;word-break:keep-all}
+.lb-top p b{color:#1d3352}
+.lb-prog{flex-wrap:wrap;justify-content:space-between;padding:10px 14px;border:1px solid #cdd8e5;border-radius:8px;background:#f5f8fc;font-variant-numeric:tabular-nums}.lb-prog progress{flex:1 1 160px}
+.lb-drop.off{opacity:.55;pointer-events:none}
+.lb-grp{margin:14px 0 0}.lb-grp .lb-files{margin-top:6px;border-color:#cdd8e5;background:#fff}.lb-grp .lb-files li+li{border-color:#e3eaf3}.lb-grp .lb-files span{color:#3f5166}.lb-grp.stop .lb-files{border-color:#e3b5a6;background:#fff6f3}.lb-grp.hold .lb-files{border-color:#e0c98f;background:#fff9ea}.lb-grp small{font-weight:500;color:#56677c;font-size:13px}
+.lb-note-in small{font-size:12.5px;color:#56677c;line-height:1.5}
+@media(pointer:fine) and (min-width:900px){.lb-am tbody td,.lb-am .lb-name{padding-block:6px;line-height:22px}.lb-am tbody tr{height:35px}.lb-am .lb-name{min-height:0}}
+@container nv (max-width:860px){.lb-sumb .nv-v>b,.lb-sumb .nv-c.main .nv-v>b{line-height:34px}}
+@container nv (max-width:720px){.lb-sumb .lb-c,.lb-sumb .nv-c.main,.lb-sumb .nv-c:not(.main){padding:9px 18px}.lb-sumb .lb-dl{grid-column:2;margin:0}}
+@container nv (max-width:520px){.lb-sumb .lb-c,.lb-sumb .nv-c.main,.lb-sumb .nv-c:not(.main){grid-template-columns:minmax(0,1fr) auto;padding:10px 16px}.lb-sumb .nv-h{grid-column:1;grid-row:1;align-self:center}.lb-sumb .nv-v{grid-column:2;grid-row:1}.lb-sumb .lb-dl{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){.lb-bar h1{width:100%}}
+.lb-sumb .nv-v.none>b,.lb-sumb .nv-c.main .nv-v.none>b{font-size:15px}.lb-bar .lb-ctl label{display:flex;align-items:center;gap:10px;white-space:nowrap}
+@media(pointer:fine) and (min-width:900px){.lb-am th,.lb-am td{padding-inline:9px}.lb-t.lb-am td.l{min-width:0}.lb-filter .seg button{min-height:34px;padding-block:4px}.lb-filter{margin:0 0 8px}.lb-sumb{margin-bottom:12px}.content:has(.lb-bar){padding-top:18px}}
+.lb-t td.lb-st{white-space:normal;word-break:keep-all}.lb-t td.lb-st .pill,.lb-t td.lb-st small{white-space:nowrap}.lb-t.lb-am td.lb-st{min-width:200px}.lb-top p{word-break:keep-all}
+@container bw (max-width:680px){.lb-flow .w3{display:none}}
+.lb-flow.more :is(.w1,.w2,.w3){display:table-cell!important}
+@container bw (max-width:960px){.lb-flow .w1{display:none}}
+@container bw (max-width:560px){.lb-flow .w4{display:none}.lb-flow .c-date small{white-space:normal}}
+@container bw (min-width:861px) and (max-width:1100px){.lb-am:not(.more) th,.lb-am:not(.more) td{padding-inline:7px}.lb-am:not(.more) tbody th.c-date{padding:0}}
+.lb-am .lb-name.long{max-width:13.5em;white-space:normal;word-break:keep-all}
+@container bw (max-width:400px){.lb-flow:not(.more) th,.lb-flow:not(.more) td{padding-inline:3px;font-size:12.5px;letter-spacing:-.02em}}
+.lb-flow.more .w4{display:table-cell!important}

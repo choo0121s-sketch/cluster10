@@ -5,7 +5,7 @@ const ClusterLaborAPI=(()=>{
  const isDup=e=>/UNIQUE|constraint/i.test(String(e?.message||''));
  const text=(v,max)=>String(v??'').replace(/\s+/g,' ').trim().slice(0,max);
  // 사유 메모에 주민번호·전화번호·계좌처럼 보이는 숫자가 있으면 저장하지 않는다.
- const memoOf=v=>{const t=text(v,200);if(/\d{6}\s*-?\s*[1-4]\d{6}|01\d[\s-]?\d{3,4}[\s-]?\d{4}|\d{3,}-\d{2,}-\d{4,}/.test(t))err('메모에 전화번호·주민번호 같은 개인정보는 적을 수 없습니다.');return t;};
+ const memoOf=v=>{const t=text(v,200);if(/\d{6}\s*-?\s*[1-4]\d{6}|01\d[\s-]?\d{3,4}[\s-]?\d{4}|\d{3,}-\d{2,}-\d{4,}/.test(t))err('메모에 전화번호·주민번호 같은 개인정보는 적을 수 없습니다.');if(/[가-힣]{2,3}\s?(?<!날)씨(?![가-힣])|(월급|급여|연봉|시급|일당)\D{0,4}\d/.test(t))err('메모에 직원 이름이나 개인 급여는 적지 마세요. ‘스태프 1명’처럼 직책과 인원으로 적어 주세요.');return t;};
  const only=(b,keys)=>{const x=Object.keys(b).filter(k=>!keys.includes(k));if(x.length)err('허용되지 않은 항목이 포함되어 있습니다.');};
  const monthOk=m=>{if(!D.validMonth(m))err('적용 연월을 확인해 주세요.');return m;};
  const clean=(p,m)=>{try{return L.cleanPlan(p,m);}catch(e){err(e.message);}};
@@ -40,13 +40,13 @@ const ClusterLaborAPI=(()=>{
   W.push(audit(db,user,action,code+'|'+month,{seq,kind,sum:meta.sum,from}),q(db,'DELETE FROM cluster_commit_guard WHERE id=?',guard));
   try{await db.batch(W);}catch(e){if(isDup(e))err('그 사이 현재 계획이나 요청 상태가 바뀌었습니다. 새로고침해서 다시 비교해 주세요.',409);throw e;}return {ok:true,id:fromPending||id,seq};}
 
- function gate(plan,checks,confirmed){let list=L.cleanChecks(checks);if(Math.abs(L.sum(plan.cost)-(plan.plan??NaN))>1&&!list.some(c=>c.id==='diff'))list=[...list,{id:'diff'}];const lv=L.levelOf(list);if(lv==='stop')err('등록할 수 없는 문제가 남아 있습니다. 파일을 고쳐 다시 올려 주세요.');if(lv==='warn'&&confirmed!==true)err('확인이 필요한 항목이 있습니다. 내용을 확인한 뒤 등록해 주세요.');return list.filter(c=>!['same','replace'].includes(c.id));}
+ function gate(plan,checks,confirmed){let list=L.cleanChecks(checks);const has=id=>list.some(c=>c.id===id),total=L.sum(plan.cost);if(Math.abs(total-(plan.plan??NaN))>L.TOL&&!has('diff'))list=[...list,{id:'diff'}];if(Math.abs(total-(plan.rowTotal??total))>L.TOL&&!has('daysum'))list=[...list,{id:'daysum'}];const lv=L.levelOf(list);if(lv==='stop')err('등록할 수 없는 문제가 남아 있습니다. 파일을 고쳐 다시 올려 주세요.');if(lv!=='ok'&&confirmed!==true)err('확인이 필요한 항목이 있습니다. 내용을 확인한 뒤 등록해 주세요.');return list.filter(c=>!['same','replace','pastold'].includes(c.id));}
  const fromOk=(from,month)=>{if(!D.validDate(from)||!from.startsWith(month))err('변경 적용일을 확인해 주세요.');return from;};
 
  // MWS 등록(AM): 처음 등록·월초 계획 정정·AM 직접 변경
  async function register(db,user,b){am(user);only(b,['code','month','mode','plan','checks','confirmed','base','from','past','note']);const month=monthOk(b.month);await storeAllowed(db,user,b.code,true);if(b.code==='MBM016')err('담당 매장이 아닙니다.');const plan=clean(b.plan,month),checks=gate(plan,b.checks,b.confirmed),S=await one(db,month,b.code),cur=S.current,base=cur?.id||'';
   if((b.base||'')!==base)err('그 사이 현재 계획이 바뀌었습니다. 새로고침해서 다시 확인해 주세요.',409);if(cur&&L.samePlan(plan,cur.data))return {ok:true,same:true,seq:cur.seq};
-  if(b.mode==='change'){if(!cur)err('먼저 월초 계획을 등록해 주세요.');const from=fromOk(b.from,month),c=L.compare(cur.data,plan,from),past=b.past===true,data=past?{...plan}:c.merged;return put(db,user,{code:b.code,month,kind:'am-change',data,meta:metaOf(data,{checks,note:memoOf(b.note),past,pastDiff:c.pastDiff,file:L.sum(plan.cost)}),from,base,seq:cur.seq+1,action:'labor-plan'});}
+  if(b.mode==='change'){if(!cur)err('먼저 월초 계획을 등록해 주세요.');const from=fromOk(b.from,month),c=L.compare(cur.data,plan,from),past=b.past===true,data=past?{...plan}:c.merged;return put(db,user,{code:b.code,month,kind:'am-change',data,meta:metaOf(data,{checks:L.nextChecks(checks,cur,c,past),note:memoOf(b.note),past,pastDiff:c.pastDiff,carry:past?0:c.carry,file:L.sum(plan.cost)}),from,base,seq:cur.seq+1,action:'labor-plan'});}
   if(b.mode!=='initial')err('등록 구분을 확인해 주세요.');if(cur&&cur.kind!=='initial')err('이미 승인된 변경 계획이 있어 월초 계획은 고칠 수 없습니다. ‘현재 계획 변경’으로 등록해 주세요.',409);
   return put(db,user,{code:b.code,month,kind:'initial',data:plan,meta:metaOf(plan,{checks,...(cur?{fix:true}:{})}),base,seq:(cur?.seq||0)+1,action:'labor-plan'});}
 
@@ -62,15 +62,15 @@ const ClusterLaborAPI=(()=>{
  async function cancel(db,user,b){only(b,['id','code']);const r=await pendingOf(db,b.id);if(r.code!==b.code)err('다른 매장의 요청입니다.',403);await storeAllowed(db,user,r.code,true);return close(db,user,r,'cancelled',{},'labor-cancel');}
  async function decide(db,user,b){am(user);only(b,['id','approve','past','base','note']);const r=await pendingOf(db,b.id);if(b.approve!==true){const why=memoOf(b.note);if(!why)err('반려 사유를 적어 주세요.');return close(db,user,r,'rejected',{reject:why},'labor-reject');}
   const S=await one(db,r.month,r.code),cur=S.current;if(!cur||b.base!==cur.id)err('요청을 비교하는 동안 현재 계획이 바뀌었습니다. 새로고침해서 다시 비교해 주세요.',409);const next=JSON.parse(r.data),c=L.compare(cur.data,next,r.effective_from),past=b.past===true,data=past?{...next}:c.merged,old=JSON.parse(r.meta);
-  return put(db,user,{code:r.code,month:r.month,kind:'change',data,meta:{...old,...metaOf(data),past,pastDiff:c.pastDiff,before:c.before,after:L.sum(data.cost),file:L.sum(next.cost)},from:r.effective_from,base:cur.id,seq:cur.seq+1,action:'labor-approve',fromPending:r.id});}
+  return put(db,user,{code:r.code,month:r.month,kind:'change',data,meta:{...old,...metaOf(data),checks:L.nextChecks(old.checks,cur,c,past),past,pastDiff:c.pastDiff,carry:past?0:c.carry,before:c.before,after:L.sum(data.cost),file:L.sum(next.cost)},from:r.effective_from,base:cur.id,seq:cur.seq+1,action:'labor-approve',fromPending:r.id});}
  async function restore(db,user,b){am(user);only(b,['id','base','from','note']);const r=await q(db,"SELECT * FROM cluster_labor_plans WHERE id=? AND status='approved'",String(b.id||'')).first();if(!r)err('되돌릴 승인 계획을 찾을 수 없습니다.',404);const S=await one(db,r.month,r.code),cur=S.current;if(b.base!==cur.id)err('그 사이 현재 계획이 바뀌었습니다. 새로고침해 주세요.',409);if(cur.id===r.id)err('이미 현재 적용 중인 계획입니다.');
-  const old=JSON.parse(r.data),from=b.from?fromOk(b.from,r.month):'',data=from?L.merge(cur.data,old,from):old;return put(db,user,{code:r.code,month:r.month,kind:'restore',data,meta:metaOf(data,{ref:r.seq,note:memoOf(b.note)}),from,base:cur.id,seq:cur.seq+1,action:'labor-restore'});}
+  const old=JSON.parse(r.data),was=JSON.parse(r.meta).checks||[],from=b.from?fromOk(b.from,r.month):'',data=from?L.merge(cur.data,old,from):old,checks=from?L.nextChecks(was,cur,L.compare(cur.data,old,from),false):was;return put(db,user,{code:r.code,month:r.month,kind:'restore',data,meta:metaOf(data,{checks,ref:r.seq,note:memoOf(b.note)}),from,base:cur.id,seq:cur.seq+1,action:'labor-restore'});}
 
  // 수요일 점검 기록: 화요일까지 마감이 끝난 매장만 한 번 저장하고 이후 고치지 않는다(INSERT … DO NOTHING).
  // 부르는 때: 인건비 화면을 열 때, 실적을 저장한 직후, 예약 실행(배포 후 Cloudflare Cron). 한 번에 최대 LIMIT건만 계산한다(무료 등급 CPU 10ms 안). 남은 매장은 다음 호출에서 이어서 기록한다.
  const LIMIT=4;
  async function tick(db,codes=null){const today=D.today(),weds=L.wednesdays(today),months=[...new Set(weds.map(w=>D.plus(w,-1).slice(0,7)))],J=JSON.stringify;
-  const heads=await all(db,"SELECT id,code,month,seq,kind,decided_at FROM cluster_labor_plans WHERE status='approved' AND month IN (SELECT value FROM json_each(?))"+(codes?' AND code IN (SELECT value FROM json_each(?))':'')+' ORDER BY code,seq',J(months),...(codes?[J(codes)]:[]));if(!heads.length)return {saved:0};
+  const heads=await all(db,"SELECT id,code,month,seq,kind,decided_at,json_extract(meta,'$.checks') AS checks FROM cluster_labor_plans WHERE status='approved' AND month IN (SELECT value FROM json_each(?))"+(codes?' AND code IN (SELECT value FROM json_each(?))':'')+' ORDER BY code,seq',J(months),...(codes?[J(codes)]:[]));if(!heads.length)return {saved:0};
   const have=new Set((await all(db,'SELECT code,date FROM cluster_labor_checks WHERE date>=?',weds.at(-1))).map(r=>r.code+'|'+r.date)),by=new Map();for(const h of heads){const k=h.code+'|'+h.month;(by.get(k)||by.set(k,[]).get(k)).push(h);}
   let jobs=[];for(const w of weds)for(const [k,list] of by){const [code,month]=k.split('|');if(D.plus(w,-1).slice(0,7)!==month||have.has(code+'|'+w))continue;if(L.kst(list[0].decided_at)>=D.plus(w,7))continue;jobs.push({w,code,month,list});}if(!jobs.length)return {saved:0};
   const cs=[...new Set(jobs.map(j=>j.code))],ms=[...new Set(jobs.map(j=>j.month))].sort();
@@ -79,7 +79,7 @@ const ClusterLaborAPI=(()=>{
   // 마감이 안 된 매장은 계산 전에 거른다(무료 요금제 CPU 절약).
   jobs=jobs.filter(j=>{const tue=D.plus(j.w,-1),m=new Map((R.get(j.code+'|'+j.month)||[]).map(r=>[r.date,r]));return D.between(j.month+'-01',tue).every(d=>{const r=m.get(d);return r&&(D.finite(D.actual(r))||D.isClosed(r));});}).slice(0,LIMIT);if(!jobs.length)return {saved:0};
   const ids=[...new Set(jobs.flatMap(j=>j.list.map(h=>h.id)))],data=new Map((await all(db,'SELECT id,data FROM cluster_labor_plans WHERE id IN (SELECT value FROM json_each(?))',J(ids))).map(r=>[r.id,JSON.parse(r.data)])),out=[],t=now();
-  for(const j of jobs){const x=L.check({wed:j.w,rows:R.get(j.code+'|'+j.month)||[],plans:j.list.map(h=>({id:h.id,seq:h.seq,kind:h.kind,decidedAt:h.decided_at,data:data.get(h.id)})),budgets:bud.filter(b=>b.code===j.code&&b.month===j.month).map(b=>({budget:b.budget,rate:b.rate,createdAt:b.created_at}))});if(x.record)out.push({code:j.code,date:j.w,month:j.month,data:JSON.stringify(x.record),created_at:t});}
+  for(const j of jobs){const x=L.check({wed:j.w,rows:R.get(j.code+'|'+j.month)||[],plans:j.list.map(h=>({id:h.id,seq:h.seq,kind:h.kind,decidedAt:h.decided_at,checks:JSON.parse(h.checks||'[]'),data:data.get(h.id)})),budgets:bud.filter(b=>b.code===j.code&&b.month===j.month).map(b=>({budget:b.budget,rate:b.rate,createdAt:b.created_at}))});if(x.record)out.push({code:j.code,date:j.w,month:j.month,data:JSON.stringify(x.record),created_at:t});}
   if(out.length)await q(db,"INSERT INTO cluster_labor_checks(code,date,month,data,created_at) SELECT json_extract(value,'$.code'),json_extract(value,'$.date'),json_extract(value,'$.month'),json_extract(value,'$.data'),json_extract(value,'$.created_at') FROM json_each(?) WHERE 1 ON CONFLICT(code,date) DO NOTHING",J(out)).run();return {saved:out.length};}
  const quiet=async(db,codes)=>{try{return await tick(db,codes);}catch(e){console.warn('Labor check skipped',e?.name||'Error');return {saved:0};}};
 
