@@ -9,25 +9,25 @@ function fposClear(){FP.st=null;const el=$('#sales-file');if(el)el.value='';}
 function fposBox(code,date,closed){if(portal!=='sales'||code!==myStore())return '';const s=FP.st;
  if(s&&s.code!==code)fposClear();
  const st=FP.st;
- if(!st)return '<div class="fpos-box"><label class="drop-zone fpos-drop" data-drop="sales"><span class="fp-title"><b>판매현황 엑셀 불러오기</b><em class="fp-tip">끌어다 놓기 또는 눌러서 선택</em></span><span class="fp-path">FPOS 판매현황 → 판매기간 설정 → 조회구분 ‘상세현황’ → 조회 → 엑셀 저장</span><span>저장된 <b class="fp-sheet">Sheet1</b> 파일을 그대로 불러오세요. 여러 날짜의 실적도 일자별로 자동 등록할 수 있습니다. <span class="fp-tip">※ 품번 필터 없이 전체 상품 조회</span></span><input id="sales-file" type="file" accept=".xls,.xlsx" aria-label="FPOS 판매현황 엑셀 선택"></label></div><p class="entry-or"><span>또는 직접 입력</span></p>';
+ if(!st)return '<div class="fpos-box"><label class="drop-zone fpos-drop" data-drop="sales"><span class="fp-title"><b>판매현황 엑셀 불러오기</b><em class="fp-tip">끌어다 놓기 또는 눌러서 선택</em></span><span class="fp-path">FPOS 판매현황 → 판매기간 설정 → 조회구분 ‘상세현황’ → 조회 → 엑셀 저장</span><span>저장된 <b class="fp-sheet">Sheet1</b> 파일을 그대로 불러오세요. 여러 날짜의 실적도 일자별로 자동 등록할 수 있습니다. <span class="fp-tip">※ 품번 필터 없이 전체 상품 조회</span></span><input id="sales-file" type="file" accept=".xls,.xlsx" aria-label="FPOS 판매현황 엑셀 선택"></label></div>';
  if(st.loading)return '<div class="fpos-box"><div class="fpos-preview loading" role="status"><p><b>'+esc(st.name)+'</b> 읽는 중…</p><p class="meta">이 기기 브라우저에서 합계만 계산하고 있습니다.</p></div></div>';
- if(st.error)return '<div class="fpos-box"><div class="fpos-preview error" role="alert"><div class="fp-head"><h3>판매현황 확인</h3>'+pill('저장 안 됨','bad')+'</div><p class="fp-err">'+esc(st.error)+'</p><p class="meta">'+esc(st.name)+' · 아무것도 저장하지 않았습니다.</p><div class="buttons">'+button('다른 파일 선택','fpos-cancel',{},'mini')+'</div></div></div><p class="entry-or"><span>또는 직접 입력</span></p>';
+ if(st.error)return '<div class="fpos-box"><div class="fpos-preview error" role="alert"><div class="fp-head"><h3>판매현황 확인</h3>'+pill('저장 안 됨','bad')+'</div><p class="fp-err">'+esc(st.error)+'</p><p class="meta">'+esc(st.name)+' · 아무것도 저장하지 않았습니다.</p><div class="buttons">'+button('다른 파일 선택','fpos-cancel',{},'mini')+'</div></div></div>';
  if(st.multi)return fposMultiBox(st,code);
  const p=st.parsed,sm=p.summary,ex=st.existing||{},had=D.finite(D.actual(ex)),eq=had&&ex.manualActual===sm.gross&&ex.transactions===sm.rcptProd&&ex.units===sm.prodQty,same=eq&&ex.fpos?.fp===st.fp,fill=eq&&!same,diff=had&&!same?sm.gross-D.actual(ex):null,other=p.date!==date;
  const tag=same?pill('이미 같은 값으로 등록됨','good'):fill?pill('정보 추가','warn'):had?pill('정정 · 기존 값과 다름','warn'):pill('저장 전','warn');
  const cells=[['매장',esc(storeName(p.code))+'<small>'+esc(p.code)+'</small>'],['영업일',md(p.date)],['총매출',won(sm.gross)+'원'],['판매수량',n(sm.prodQty)+'개<small>쇼핑백 '+n(sm.bagQty)+'개 제외</small>'],['구매건수',n(sm.rcptProd)+'건<small>상품 포함 영수증'+(sm.rcptBagOnly?' · 쇼핑백만 '+n(sm.rcptBagOnly)+'건 제외':'')+'</small>']];
  const chg=had&&!same&&!fill?[['매출',D.actual(ex),sm.gross,'원'],['판매수량',ex.units,sm.prodQty,'개'],['구매건수',ex.transactions,sm.rcptProd,'건']].filter(([,a,b])=>(a??null)!==b):[];
  return '<div class="fpos-box"><section class="fpos-preview" aria-labelledby="fp-h"><div class="fp-head"><h3 id="fp-h">판매현황 확인</h3>'+tag+'</div><dl class="fp-grid">'+cells.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>'+
-  (other?'<p class="fp-note">파일의 영업일 <b>'+md(p.date)+'</b> 실적으로 저장됩니다(위에서 고른 날짜 '+md(date)+'와 다름).</p>':'')+
+  (other?'<p class="fp-note">파일의 영업일 <b>'+md(p.date)+'</b> 실적으로 저장됩니다(직접 입력에서 고른 날짜 '+md(date)+'와 다름).</p>':'')+
   (chg.length?'<p class="fp-diff" role="note">'+chg.map(([k,a,b,u])=>k+' '+(D.finite(a)?(u==='원'?won(a):n(a)):'빈칸')+' → <b>'+(u==='원'?won(b):n(b))+u+'</b>'+(D.finite(a)&&k==='매출'?' ('+(diff>0?'+':diff<0?'−':'')+won(Math.abs(diff))+'원)':'')).join(' · ')+(ex.src==='fpos'?' · 이전 판매현황 등록값':' · 직접 입력값')+'</p>':'')+
   (fill?'<p class="fp-note">'+FP_FILL+'</p>':'')+
   (p.warnings||[]).map(w=>'<p class="fp-warn">'+esc(w)+'</p>').join('')+(st.saveError?'<p class="fp-err" role="alert">'+esc(st.saveError)+'</p>':'')+
   '<div class="buttons fp-btns">'+(same?button('닫기','fpos-cancel',{},'primary'):button(had&&!fill?'정정 내용 확인':'실적 저장','fpos-save',{},'primary'))+button('상세','fpos-detail',{},'')+(same?'':button('취소','fpos-cancel',{},'link-btn'))+'</div>'+
-  '<p class="meta">파일 원본과 거래 내역은 서버로 보내지 않습니다. 매출·판매수량·구매건수 합계만 저장되며 키즈 매출 칸은 바꾸지 않습니다.</p></section></div><p class="entry-or"><span>또는 직접 입력</span></p>';}
+  '<p class="meta">파일 원본과 거래 내역은 서버로 보내지 않습니다. 매출·판매수량·구매건수 합계만 저장되며 키즈 매출 칸은 바꾸지 않습니다.</p></section></div>';}
 async function fposRow(code,date){const b=await api('/api/sales/range?from='+date+'&to='+date);return (b.daily||[]).find(r=>r.code===code&&r.date===date)||null;}
 const fposFp=(sm,ver)=>(ver||'fpos-2')+':'+['gross','qty','bagQty','bagAmt','prodAmt','prodQty','rcpt','rcptProd','rcptPos','rcptZero','rcptNeg','rcptBagOnly'].map(k=>sm[k]).join(',');
 async function fposSelect(file){const code=myStore();if(!file)return;if(!code)throw Error('매장을 먼저 선택해 주세요.');if(!/\.(xls|xlsx)$/i.test(file.name))throw Error('.xls 또는 .xlsx 파일만 불러올 수 있습니다.');if(file.size>40*1024*1024)throw Error('40MB 이하 파일만 불러올 수 있습니다.');
- FP.st={code,name:file.name,loading:true};render();
+ if(A.dirty&&$('#daily-form'))throw Error('직접 입력 중인 수치가 있습니다. 저장하거나 취소한 뒤 파일을 불러와 주세요.');openEntry('file');FP.st={code,name:file.name,loading:true};render();
  try{const parsed=await parseFile(file,{codes:activeStores().map(s=>s.code),code,mode:'sales',today:D.today()});if(FP.st?.code!==code)return;if(parsed.type!=='sales')throw Error('FPOS 판매현황(일별 거래 내역) 양식이 아닙니다.');
   const keep={type:parsed.type,ver:parsed.ver,code:parsed.code,date:parsed.date,from:parsed.from,to:parsed.to,check:parsed.check,rowCount:parsed.rowCount,summary:parsed.summary,extras:parsed.extras,days:(parsed.days||[]).map(x=>({date:x.date,summary:x.summary,extras:x.extras,rowCount:x.rowCount})),warnings:parsed.warnings||[],notes:parsed.notes||[]};
   if(keep.days.length>1){const rows=await fposRows(keep.code,keep.from,keep.to);if(FP.st?.code!==code)return;FP.st=fposMultiState(code,file.name,keep,rows);render();return;}
@@ -51,7 +51,7 @@ async function fposSave(confirmed){const st=FP.st;if(!st?.parsed||A.fposBusy)ret
  const sm0=p.summary,fill=had&&ex.manualActual===sm0.gross&&ex.transactions===sm0.rcptProd&&ex.units===sm0.prodQty;
  if(had&&!fill&&!confirmed){const sm=p.summary,v=(x,u)=>D.finite(x)?(u==='원'?won(x):n(x))+u:'빈칸',rows=[['매출',D.actual(ex),sm.gross,'원'],['판매수량',ex.units,sm.prodQty,'개'],['구매건수',ex.transactions,sm.rcptProd,'건']];
   modal('실적 정정 확인 · '+storeName(p.code)+' '+md(p.date),'<p>이미 등록된 실적을 판매현황 파일 값으로 바꿉니다.</p><div class="table-wrap"><table class="fp-table fp-cmp"><thead><tr><th>항목</th><th class="num">기존</th><th class="num">파일</th></tr></thead><tbody>'+rows.map(([k,a,b,u])=>'<tr><th scope="row">'+k+'</th><td class="num">'+v(a,u)+'</td><td class="num">'+((a??null)!==b?'<b>'+v(b,u)+'</b>':v(b,u))+'</td></tr>').join('')+'</tbody></table></div><p class="meta">매출 차이 '+signed(sm.gross-D.actual(ex))+'. 기존 값은 수정이력에 남습니다. 키즈 매출 칸과 메모·월 목표는 바뀌지 않습니다.</p>',button('취소','close')+button('정정 저장','fpos-confirm',{},'primary'));return;}
- A.fposBusy=true;try{const r=await api('/api/daily/fpos',{code:p.code,date:p.date,version:ex.version||0,ver:p.ver,summary:p.summary});closeModal();fposClear();A.unlocked=null;await refresh();notify(r.same?'이미 같은 값으로 등록되어 있어 새로 저장하지 않았습니다.':storeName(p.code)+' '+md(p.date)+' 실적을 판매현황 파일로 저장했습니다.');}
+ A.fposBusy=true;try{const r=await api('/api/daily/fpos',{code:p.code,date:p.date,version:ex.version||0,ver:p.ver,summary:p.summary});closeModal();closeEntry();await refresh();notify(r.same?'이미 같은 값으로 등록되어 있어 새로 저장하지 않았습니다.':storeName(p.code)+' '+md(p.date)+' 실적을 판매현황 파일로 저장했습니다.');}
  catch(e){closeModal();if(FP.st===st){st.saveError=(e instanceof TypeError||/fetch|network|load failed/i.test(e.message||''))?'네트워크 연결이 끊겨 저장하지 못했습니다. 연결을 확인하고 다시 눌러 주세요. (저장된 내용 없음)':(e.message||'저장하지 못했습니다. 다시 시도해 주세요.');if(/다른 기기/.test(st.saveError)){try{st.existing=await fposRow(p.code,p.date);await refresh();}catch{}}}render();}
  finally{A.fposBusy=false;}}
 async function fposAct(act,d){if(act==='fpos-cancel'){fposClear();render();return;}if(act==='fpos-pick'||act==='fpos-pick-all'){fposPick(act,d);return;}if(act==='fpos-mdetail')return fposMultiDetail();if(act==='fpos-msave')return fposMultiSave(false);if(act==='fpos-mconfirm')return fposMultiSave(true);if(act==='fpos-detail')return fposDetail();if(act==='fpos-save')return fposSave(false);if(act==='fpos-confirm')return fposSave(true);}
@@ -94,7 +94,7 @@ function fposMultiBox(st,code){const p=st.parsed,days=p.days,cnt=k=>days.filter(
   (p.warnings||[]).map(w=>'<p class="fp-warn">'+esc(w)+'</p>').join('')+(st.saveError?'<p class="fp-err" role="alert">'+esc(st.saveError)+'</p>':'')+(st.progress?'<p class="fp-note" role="status">'+esc(st.progress)+'</p>':'')+
   '<div class="fp-selsum'+(sel?'':' none')+'" aria-live="polite"><b>저장 대상 · '+(sel?'선택 '+sel+'일':'선택한 날짜 없음')+'</b>'+(sel?'<span>'+fpSumLine(S)+'</span>':'<span>기존 동일·저장 완료 날짜는 저장 대상에서 빠집니다.</span>')+'</div>'+
   '<div class="buttons fp-btns">'+button('선택한 실적 일괄 저장'+(sel?' ('+sel+'일)':''),'fpos-msave',{},'primary'+(sel?'':' is-disabled'))+button('상세','fpos-mdetail',{},'')+button(doneN&&!failN?'닫기':'취소','fpos-cancel',{},'link-btn')+'</div>'+
-  '<p class="meta">파일 원본과 거래 내역은 서버로 보내지 않습니다. 날짜별 매출·판매수량·구매건수 합계만 저장되며 키즈 매출 칸은 바꾸지 않습니다.</p></section></div><p class="entry-or"><span>또는 직접 입력</span></p>';}
+  '<p class="meta">파일 원본과 거래 내역은 서버로 보내지 않습니다. 날짜별 매출·판매수량·구매건수 합계만 저장되며 키즈 매출 칸은 바꾸지 않습니다.</p></section></div>';}
 // 넓은 화면은 표(6열), 좁은 화면(≤700px)은 날짜별 목록. 숫자와 단위는 한 덩어리로 줄바꿈하지 않는다.
 function fposMultiDetail(){const st=FP.st;if(!st?.multi)return;const p=st.parsed,S=k=>p.days.reduce((a,x)=>a+x.summary[k],0),tot={gross:S('gross'),bagQty:S('bagQty'),bagAmt:S('bagAmt'),prodAmt:S('prodAmt'),prodQty:S('prodQty'),rcptProd:S('rcptProd'),rcptBagOnly:S('rcptBagOnly'),rcpt:S('rcpt'),rcptPos:S('rcptPos'),rcptZero:S('rcptZero'),rcptNeg:S('rcptNeg')};
  const nw=t=>'<span class="nw">'+t+'</span>',cells=s=>[won(s.gross),nw(n(s.bagQty)+'개')+'<small>'+nw(won(s.bagAmt)+'원')+'</small>',won(s.prodAmt),n(s.prodQty),n(s.rcptProd)];
@@ -120,7 +120,7 @@ async function fposMultiSave(confirmed){const st=FP.st;if(!st?.multi||A.fposBusy
   st.fail=new Map();for(const x of r.results){if(x.ok){st.done.set(x.date,x.same?'same':'saved');st.sel.delete(x.date);st.conflict.delete(x.date);}else{st.fail.set(x.date,x.error||'저장하지 못했습니다');if(x.status===409)st.conflict.add(x.date);}}
   const rows=await fposRows(p.code,p.from,p.to).catch(()=>st.rows);if(FP.st!==st)return;const next=fposMultiState(st.code,st.name,p,rows,st);FP.st=next;
   await refresh();
-  if(!r.failed){notify(storeName(p.code)+' 판매현황 '+r.saved+'일 저장'+(r.same?' · 기존 동일 '+r.same+'일 건너뜀':'')+'했습니다.');fposClear();render();}
+  if(!r.failed){notify(storeName(p.code)+' 판매현황 '+r.saved+'일 저장'+(r.same?' · 기존 동일 '+r.same+'일 건너뜀':'')+'했습니다.');closeEntry();render();}
   else{next.saveError='저장 '+r.saved+'일'+(r.same?' · 동일 '+r.same+'일':'')+' · 실패 '+r.failed+'일('+r.results.filter(x=>!x.ok).map(x=>shortDay(x.date)).join(', ')+'). 실패한 날짜만 다시 저장할 수 있습니다.';render();}}
  catch(e){closeModal();if(FP.st===st){st.saveError=(e instanceof TypeError||/fetch|network|load failed/i.test(e.message||''))?'네트워크 연결이 끊겨 결과를 확인하지 못했습니다. 다시 누르면 이미 저장된 날짜는 같은 값으로 건너뛰고 나머지만 저장합니다.':(e.message||'저장하지 못했습니다. 다시 시도해 주세요.');}render();}
  finally{A.fposBusy=false;}}

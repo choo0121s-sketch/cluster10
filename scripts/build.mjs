@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';import { createHash } from 'node:crypto';import path from 'node:path';
 const root=fileURLToPath(new URL('../',import.meta.url)),dest=path.join(root,'dist');
 const read=p=>readFile(path.join(root,p),'utf8');
-const app=(await Promise.all(['core','records','imports','reports','am','hub','fpos','main'].map(n=>read('src/app-'+n+'.js')))).join('\n');
+const app=(await Promise.all(['core','records','imports','reports','am','hub','board','fpos','main'].map(n=>read('src/app-'+n+'.js')))).join('\n');
 const sources={'/assets/domain.js':['src/domain.js','text/javascript'],'/assets/importer.js':['src/importer.js','text/javascript'],'/assets/import-worker.js':['src/import-worker.js','text/javascript'],'/assets/xlsx.js':['vendor/xlsx.full.min.js','text/javascript'],'/assets/legacy-migration.js':['src/legacy-migration.js','text/javascript'],'/assets/app.css':['src/app.css','text/css'],'/workspace/access.js':['src/access.js','text/javascript']};
 const assets={'/assets/app.js':{body:app,mime:'text/javascript; charset=utf-8'}};for(const [url,[p,mime]]of Object.entries(sources))assets[url]={body:await read(p),mime:mime+'; charset=utf-8'};
 // 배포 버전 = 화면·스크립트·서버 코드 내용의 지문. 내용이 바뀌면 값이 바뀌어 옛 화면이 새 버전을 알아챈다.
